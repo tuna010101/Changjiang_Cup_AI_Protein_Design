@@ -1,0 +1,290 @@
+{
+  "fig1": {
+    "n_designs": 53,
+    "n_clusters_in_pool": 53,
+    "n_selected": 20,
+    "af2_pass": 50,
+    "c1_esm_mean": 0.8984,
+    "c1_orth_min": 0.8484,
+    "c1_chai": 0.8089,
+    "family_counts": {
+      "PXDesign": 35,
+      "Mosaic-Boltz2": 4,
+      "BindCraft": 5,
+      "Directed Evo": 7,
+      "Mosaic-Protenix": 1,
+      "RFdiffusion3": 1
+    },
+    "files": {
+      "png": "docs/figures/supplementary/supp_fig2_four_model_landscape.png",
+      "pdf": "docs/figures/supplementary/supp_fig2_four_model_landscape.pdf",
+      "png_bytes": 361623,
+      "pdf_bytes": 32393
+    }
+  },
+  "fig2": {
+    "nodes": [
+      {
+        "label": "母本",
+        "role": "selected",
+        "esm_max": 0.8284,
+        "esm_min": 0.8091,
+        "ptx_min": null,
+        "btz_min": null,
+        "chai": 0.6793,
+        "net_sub": 0
+      },
+      {
+        "label": "r2",
+        "role": "selected",
+        "esm_max": 0.8443,
+        "esm_min": 0.838,
+        "ptx_min": 0.7965,
+        "btz_min": 0.7895,
+        "chai": 0.6321,
+        "net_sub": 7
+      },
+      {
+        "label": "r3",
+        "role": "selected",
+        "esm_max": 0.8481,
+        "esm_min": 0.8413,
+        "ptx_min": 0.7936,
+        "btz_min": 0.7949,
+        "chai": 0.5913,
+        "net_sub": 7
+      },
+      {
+        "label": "r4",
+        "role": "selected",
+        "esm_max": 0.8483,
+        "esm_min": 0.8444,
+        "ptx_min": 0.7996,
+        "btz_min": 0.8044,
+        "chai": 0.4172,
+        "net_sub": 7
+      },
+      {
+        "label": "r5",
+        "role": "selected",
+        "esm_max": 0.8488,
+        "esm_min": 0.8427,
+        "ptx_min": 0.7938,
+        "btz_min": 0.785,
+        "chai": 0.4774,
+        "net_sub": 7
+      },
+      {
+        "label": "r6",
+        "role": "selected",
+        "esm_max": 0.8492,
+        "esm_min": 0.8425,
+        "ptx_min": 0.7963,
+        "btz_min": 0.7969,
+        "chai": 0.4312,
+        "net_sub": 9
+      },
+      {
+        "label": "r7",
+        "role": "selected",
+        "esm_max": 0.8495,
+        "esm_min": 0.8445,
+        "ptx_min": 0.7937,
+        "btz_min": 0.7904,
+        "chai": 0.4301,
+        "net_sub": 6
+      },
+      {
+        "label": "r8",
+        "role": "selected",
+        "esm_max": 0.852,
+        "esm_min": 0.8466,
+        "ptx_min": 0.7933,
+        "btz_min": 0.7589,
+        "chai": 0.4168,
+        "net_sub": 6
+      },
+      {
+        "label": "r9",
+        "role": "selected",
+        "esm_max": 0.8533,
+        "esm_min": 0.8493,
+        "ptx_min": 0.7961,
+        "btz_min": 0.7822,
+        "chai": 0.4553,
+        "net_sub": 7
+      },
+      {
+        "label": "r10",
+        "role": "selected",
+        "esm_max": 0.8548,
+        "esm_min": 0.8489,
+        "ptx_min": 0.7956,
+        "btz_min": 0.7836,
+        "chai": 0.4625,
+        "net_sub": 9
+      },
+      {
+        "label": "r11",
+        "role": "selected",
+        "esm_max": 0.8549,
+        "esm_min": 0.851,
+        "ptx_min": 0.7953,
+        "btz_min": 0.7614,
+        "chai": 0.4275,
+        "net_sub": 7
+      },
+      {
+        "label": "r12*",
+        "role": "unpromoted_best",
+        "esm_max": 0.8536,
+        "esm_min": 0.849,
+        "ptx_min": 0.7944,
+        "btz_min": 0.781,
+        "chai": 0.4896,
+        "net_sub": 7
+      },
+      {
+        "label": "r13†",
+        "role": "step3",
+        "esm_max": 0.8534,
+        "esm_min": 0.8479,
+        "ptx_min": 0.795,
+        "btz_min": 0.7773,
+        "chai": 0.4219,
+        "net_sub": 8
+      }
+    ],
+    "files": {
+      "png": "docs/figures/fig2_directed_evo_divergence.png",
+      "pdf": "docs/figures/fig2_directed_evo_divergence.pdf",
+      "png_bytes": 265450,
+      "pdf_bytes": 33232
+    }
+  },
+  "fig3": {
+    "rows": [
+      {
+        "conformer": "3DI2_B",
+        "core193": 0.661,
+        "n_core": 193,
+        "epi16": 0.201,
+        "n_epi": 16,
+        "V58": 0.229,
+        "L80": 0.185,
+        "Y139": 0.099
+      },
+      {
+        "conformer": "3DI2_D",
+        "core193": 0.653,
+        "n_core": 193,
+        "epi16": 0.196,
+        "n_epi": 16,
+        "V58": 0.244,
+        "L80": 0.151,
+        "Y139": 0.06
+      },
+      {
+        "conformer": "3UP1_A",
+        "core193": 0.965,
+        "n_core": 193,
+        "epi16": 0.396,
+        "n_epi": 16,
+        "V58": 0.998,
+        "L80": 0.183,
+        "Y139": 0.277
+      },
+      {
+        "conformer": "3UP1_B",
+        "core193": 1.642,
+        "n_core": 193,
+        "epi16": 1.556,
+        "n_epi": 16,
+        "V58": 2.051,
+        "L80": 1.101,
+        "Y139": 4.546
+      },
+      {
+        "conformer": "5J11_B",
+        "core193": 0.887,
+        "n_core": 193,
+        "epi16": 0.638,
+        "n_epi": 16,
+        "V58": 0.45,
+        "L80": 0.492,
+        "Y139": 0.682
+      },
+      {
+        "conformer": "7OPB_A",
+        "core193": 0.755,
+        "n_core": 193,
+        "epi16": 0.497,
+        "n_epi": 16,
+        "V58": 1.214,
+        "L80": 0.26,
+        "Y139": 0.147
+      },
+      {
+        "conformer": "6P50_C",
+        "core193": 1.435,
+        "n_core": 90,
+        "epi16": 0.688,
+        "n_epi": 11,
+        "V58": 1.341,
+        "L80": 0.68,
+        "Y139": null
+      },
+      {
+        "conformer": "6P67_G",
+        "core193": 0.841,
+        "n_core": 193,
+        "epi16": 0.793,
+        "n_epi": 16,
+        "V58": 1.356,
+        "L80": 1.034,
+        "Y139": 0.357
+      }
+    ],
+    "files": {
+      "png": "docs/figures/supplementary/supp_fig3_multipdb_receptor_plasticity.png",
+      "pdf": "docs/figures/supplementary/supp_fig3_multipdb_receptor_plasticity.pdf",
+      "png_bytes": 529732,
+      "pdf_bytes": 40011
+    }
+  },
+  "fig4": {
+    "literature_n": {
+      "AlphaProteo": 3,
+      "PXDesign": 1,
+      "Cao 2022": 2,
+      "RFdiffusion": 32,
+      "Top-20": 20
+    },
+    "literature_median": {
+      "AlphaProteo": 0.8698,
+      "PXDesign": 0.8434,
+      "Cao 2022": 0.7981,
+      "RFdiffusion": 0.7322,
+      "Top-20": 0.8239
+    },
+    "c1_esm_mean": 0.8984,
+    "cascade": {
+      "master": 528,
+      "chemistry": 394,
+      "glycan_epitope": 393,
+      "consensus_designs": 84,
+      "consensus_clusters": 51,
+      "novelty": "53/53",
+      "af2ig": "50/53",
+      "portfolio": 20
+    },
+    "files": {
+      "png": "docs/figures/supplementary/supp_fig4_literature_gates_and_repro.png",
+      "pdf": "docs/figures/supplementary/supp_fig4_literature_gates_and_repro.pdf",
+      "png_bytes": 261836,
+      "pdf_bytes": 27703
+    }
+  },
+  "openmm": [],
+  "fig5_present": true
+}

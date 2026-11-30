@@ -1,0 +1,127 @@
+# Pre-contest public snapshot.
+# Keep credentials, sequences, structures, weights, caches and scratch off the remote.
+
+# Credentials, auth exports, and browser profiles
+cursor-auth-export.zip
+*auth*export*
+*token*
+*secret*
+*credential*
+*.key
+*.pem
+*.p12
+*.env
+.env
+.env.*
+id_ed25519*
+id_rsa*
+*.pfx
+browser_farm/
+runs/browser_farm/
+runs/browser_handoff/
+**/browser_farm/
+**/browser_handoff/
+
+# Private source PDF. Read locally; do not publish the file.
+GPT-6-Protein-Biology.pdf
+
+# Scratch, environments, caches, and logs
+stdout
+nohup.out
+logs/
+envs/
+.venv/
+**/.venv/
+cache/
+.cache/
+**/.cache/
+.ruff_cache/
+__pycache__/
+**/__pycache__/
+*.pyc
+*.pyo
+.ipynb_checkpoints/
+wandb/
+*.pid
+*.lock
+*.log
+
+# Contest drop. Filled by a person at the deadline, never by a draft script.
+submission/
+
+# Structures, trajectories, archives, weights
+*.cif
+*.pdb
+*.npz
+*.dcd
+*.xtc
+*.trr
+*.tar
+*.tar.gz
+*.tgz
+*.zip
+*.pt
+*.pth
+*.ckpt
+*.bin
+*.safetensors
+*.parquet
+
+# Sequences and MSAs.
+# P16871 and other receptor sequences can be re-fetched. Designed chains stay unpublished until the deadline.
+*.fasta
+*.fa
+*.faa
+*.a3m
+
+# Tables that embed a sequence column, intermediate generation dumps, plus the blind-test answer key.
+runs/**/esmfold2_summary.csv
+runs/**/orthogonal_summary.csv
+runs/**/chai1_summary.csv
+runs/**/pyrosetta.csv
+runs/**/interface.csv
+runs/master_leaderboard_v3/*.csv
+runs/leaderboard_v4_readonly/*.csv
+runs/analysis/
+runs/cloud_inbox/
+runs/cloud_submissions*/
+runs/evo_queue/
+runs/portfolio_nov30/astra_payload/
+runs/portfolio_nov30/scripts/run_*5090*.sh
+runs/portfolio_nov30/scripts/p1_multipdb_astra_launch.py
+scripts/dispatch/
+scripts/auto_m2_fastrelax_b1_bcw.sh
+scripts/morning_m1_chain.sh
+scripts/build_all_7_portal_packages.py
+scripts/reupload_all_7_portal.py
+other_tracks/remote_gpu_queue*.sh
+other_tracks/shared_vhh/colab_*
+other_tracks/shared_vhh/netsolp_*
+other_tracks/shared_vhh/pxdesign_remote_setup.md
+other_tracks/**/candidates.csv
+other_tracks/**/scores.csv
+other_tracks/**/*scores.csv
+other_tracks/**/*controls*.csv
+other_tracks/**/*official*.csv
+other_tracks/**/portfolio_20*.csv
+other_tracks/**/r1_manifest.csv
+other_tracks/**/master_pool*.csv
+other_tracks/**/orthogonal*.csv
+other_tracks/**/runs/01_generation/
+other_tracks/**/runs/01_cloud_inputs/
+other_tracks/**/runs/02_wave1_cloud*/
+other_tracks/**/runs/rfantibody_*/
+data/benchmark/blind_42_ground_truth.csv
+data/experimental/**/*.csv
+data/experimental/**/provenance.json
+data/target/target_analysis.json
+other_tracks/**/data/*spec.json
+other_tracks/**/literature/raw/
+other_tracks/**/literature/papers/
+other_tracks/**/literature/hf_datasets/
+other_tracks/**/literature/*.json
+other_tracks/track02_tnfa/scripts/02b_build_vhh_frameworks.py
+other_tracks/track02_tnfa/scripts/graft_rfab_clean.py
+
+# Local virtualenvs checked out under tools/
+tools/**/.venv/

@@ -1,0 +1,1706 @@
+#!/usr/bin/env python
+"""Predicted C1-IL-7Ra atomic binding figure.
+
+Panel A is the full predicted complex. Panels B and C are pocket
+close-ups (polar anchor, hotspot core) with gallery glass surfaces.
+The 9XEA membrane view and the C42 interface move to the supplement.
+Labels are English. There is no footer.
+"""
+
+from __future__ import annotations
+
+import argparse
+import csv
+import json
+import os
+import sys
+
+os.environ["CUDA_VISIBLE_DEVICES"] = ""
+
+from pathlib import Path
+
+import matplotlib
+
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt
+import numpy as np
+from matplotlib import font_manager as fm
+from matplotlib.lines import Line2D
+from matplotlib.patches import Circle, Rectangle
+from PIL import Image
+
+import pymol
+
+pymol.finish_launching(["pymol", "-cq"])
+from pymol import cmd
+
+SCRIPT_DIR = Path(__file__).resolve().parent
+if str(SCRIPT_DIR) not in sys.path:
+    sys.path.insert(0, str(SCRIPT_DIR))
+
+import f4p_style
+
+ROOT = Path("/root/autodl-tmp/changjiang")
+PORT = ROOT / "runs/portfolio_nov30"
+INP = PORT / "p1_md_openmm/inputs"
+PDB = PORT / "multi_pdb_panel/pdbs"
+REND = PORT / "pymol_renders"
+FIG_DIR = ROOT / "docs/figures"
+SUPP_DIR = FIG_DIR / "supplementary"
+FUNNEL = PORT / "funnel_report.tsv"
+MD_SUMMARY = PORT / "p1_md_openmm/md_summary.csv"
+
+C1_PDB = INP / "boltz2_core_L96_b011_r0__mpnn_surf_6.pdb"
+C42_PDB = INP / "il7ra_wide_L92_rank_1.pdb"
+CRYSTAL = PDB / "3DI3.pdb"
+MEMBRANE_PDB = PORT / "exp_9xea_tmd/9xea_tmd_hero_model.pdb"
+MEMBRANE_JSON = PORT / "exp_9xea_tmd/9xea_tmd_hero_model.json"
+FOLD_TSV = PORT / "exp_9xea_tmd/9xea_folding_summary.tsv"
+
+FINAL_PNG = FIG_DIR / "main_fig2_hero_atomic_binding.png"
+FINAL_PDF = FIG_DIR / "main_fig2_hero_atomic_binding.pdf"
+SUPP_PNG = SUPP_DIR / "supp_fig5_9xea_and_c42.png"
+SUPP_PDF = SUPP_DIR / "supp_fig5_9xea_and_c42.pdf"
+
+FIG_W, FIG_H = 16.0, 9.2
+SUPP_W, SUPP_H = 16.0, 7.4
+WIDTH_RATIOS = (0.34, 0.66)
+POCKET_FOV_A = 20.0
+
+LATO = "/usr/share/fonts/truetype/lato/Lato-Regular.ttf"
+LATO_B = "/usr/share/fonts/truetype/lato/Lato-Bold.ttf"
+
+INK = "#1C1C1C"
+MUTED = "#4A5562"
+HAIR = "#64748B"
+DASH = "#3C3489"
+SLATE_SURF = "#DCE3EC"
+SLATE_CART = "#5B7088"
+BODY_SURF = "#B8C5D4"
+BIN_SURF = "#1D69A6"
+BIN_CART = "#0B3E73"
+GOLD = "#E69F00"
+CRIMSON = "#D63E2F"
+STICK_GOLD = "#7A4E00"
+STICK_RED = "#7A1E16"
+GLYCAN = "#6A3D9A"
+WINE = "#882255"
+SAND = "#C4A882"
+SAND_DEEP = "#8C7355"
+BOX_EDGE = "#334155"
+
+AA = {
+    "ALA": "Ala", "ARG": "Arg", "ASN": "Asn", "ASP": "Asp", "CYS": "Cys",
+    "GLN": "Gln", "GLU": "Glu", "GLY": "Gly", "HIS": "His", "ILE": "Ile",
+    "LEU": "Leu", "LYS": "Lys", "MET": "Met", "PHE": "Phe", "PRO": "Pro",
+    "SER": "Ser", "THR": "Thr", "TRP": "Trp", "TYR": "Tyr", "VAL": "Val",
+}
+POS_ATOMS = {("LYS", "NZ"), ("ARG", "NH1"), ("ARG", "NH2"), ("ARG", "NE")}
+NEG_ATOMS = {("ASP", "OD1"), ("ASP", "OD2"), ("GLU", "OE1"), ("GLU", "OE2")}
+HOT_RES = (58, 80, 139)
+
+
+def aa_name(resn: str, resi: int) -> str:
+    return f"{AA.get(resn, resn.title())}{int(resi)}"
+
+
+def hex_rgb(color: str) -> list[float]:
+    text = color.strip().lstrip("#")
+    return [int(text[i:i + 2], 16) / 255.0 for i in (0, 2, 4)]
+
+
+def pymol_hex(color: str) -> str:
+    return "0x" + color.strip().lstrip("#")
+
+
+def norm(vec: np.ndarray) -> np.ndarray:
+    vec = np.asarray(vec, dtype=float)
+    length = float(np.linalg.norm(vec))
+    if length < 1e-8:
+        raise RuntimeError("Zero-length vector in the camera setup")
+    return vec / length
+
+
+def rodrigues(vec: np.ndarray, axis: np.ndarray, degrees: float) -> np.ndarray:
+    axis = norm(axis)
+    theta = np.deg2rad(degrees)
+    return (
+        vec * np.cos(theta)
+        + np.cross(axis, vec) * np.sin(theta)
+        + axis * float(np.dot(axis, vec)) * (1.0 - np.cos(theta))
+    )
+
+
+def read_atoms(path: Path) -> list[dict]:
+    rows = []
+    with path.open() as handle:
+        for line in handle:
+            if not line.startswith(("ATOM", "HETATM")):
+                continue
+            name = line[12:16].strip()
+            elem = (line[76:78].strip() or name[:1]).upper()
+            rows.append(
+                {
+                    "chain": line[21],
+                    "resi": int(line[22:26]),
+                    "resn": line[17:20].strip(),
+                    "name": name,
+                    "elem": elem,
+                    "xyz": np.array(
+                        [float(line[30:38]), float(line[38:46]), float(line[46:54])],
+                        dtype=float,
+                    ),
+                }
+            )
+    return rows
+
+
+def atom_index(atoms: list[dict]) -> dict:
+    return {(a["chain"], a["resi"], a["name"]): a for a in atoms}
+
+
+def pair_record(a: dict, b: dict, kind: str) -> dict:
+    dist = float(np.linalg.norm(a["xyz"] - b["xyz"]))
+    return {
+        "kind": kind,
+        "dist": dist,
+        "a": a,
+        "b": b,
+        "name": f"{aa_name(a['resn'], a['resi'])}\u2013{aa_name(b['resn'], b['resi'])}",
+        "atoms": f"{a['name']}\u2013{b['name']}",
+    }
+
+
+def _is_salt(a: dict, b: dict) -> bool:
+    left = (a["resn"], a["name"])
+    right = (b["resn"], b["name"])
+    return (left in POS_ATOMS and right in NEG_ATOMS) or (left in NEG_ATOMS and right in POS_ATOMS)
+
+
+def polar_pairs(atoms: list[dict], cutoff: float = 3.6) -> list[dict]:
+    rec = [a for a in atoms if a["chain"] == "A" and a["elem"] in ("N", "O")]
+    bnd = [a for a in atoms if a["chain"] == "B" and a["elem"] in ("N", "O")]
+    found = []
+    for left in rec:
+        for right in bnd:
+            dist = float(np.linalg.norm(left["xyz"] - right["xyz"]))
+            if dist <= cutoff + 1e-6:
+                kind = "salt" if _is_salt(left, right) else "hb"
+                found.append(pair_record(left, right, kind))
+    found.sort(key=lambda row: row["dist"])
+    return found
+
+
+def unique_pairs(rows: list[dict]) -> list[dict]:
+    best: dict[tuple, dict] = {}
+    for row in rows:
+        key = (row["a"]["resi"], row["a"]["resn"], row["b"]["resi"], row["b"]["resn"], row["kind"])
+        if key not in best or row["dist"] < best[key]["dist"]:
+            best[key] = row
+    return sorted(best.values(), key=lambda row: row["dist"])
+
+
+def hotspot_pairs(atoms: list[dict], cutoff: float = 4.2) -> list[dict]:
+    rec = [a for a in atoms if a["chain"] == "A" and a["elem"] != "H"]
+    bnd = [a for a in atoms if a["chain"] == "B" and a["elem"] != "H"]
+    found = []
+    for resi in HOT_RES:
+        pocket = [a for a in rec if a["resi"] == resi]
+        for left in pocket:
+            for right in bnd:
+                dist = float(np.linalg.norm(left["xyz"] - right["xyz"]))
+                if dist <= cutoff + 1e-6:
+                    found.append(pair_record(left, right, "pack"))
+    found.sort(key=lambda row: (row["a"]["resi"], row["dist"]))
+    return found
+
+
+def shortest_hotspot(rows: list[dict]) -> list[dict]:
+    best: dict[int, dict] = {}
+    for row in rows:
+        resi = int(row["a"]["resi"])
+        if resi not in best or row["dist"] < best[resi]["dist"]:
+            best[resi] = row
+    return [best[resi] for resi in HOT_RES if resi in best]
+
+
+def named_pair(atoms: list[dict], spec: tuple, kind: str, expect: float) -> dict:
+    index = atom_index(atoms)
+    left = index.get(spec[0])
+    right = index.get(spec[1])
+    if left is None or right is None:
+        raise RuntimeError(f"Missing atoms for {spec}")
+    row = pair_record(left, right, kind)
+    if abs(row["dist"] - expect) > 0.03:
+        raise RuntimeError(
+            f"{row['name']} {row['atoms']} is {row['dist']:.3f} A, expected {expect:.2f}"
+        )
+    row["expect"] = expect
+    return row
+
+
+def c1_views(atoms: list[dict]) -> dict[str, list[dict]]:
+    """Measured C1 contacts. Distances are checked against the structure."""
+    salt = named_pair(atoms, (("A", 102, "OD2"), ("B", 93, "NZ")), "salt", 2.21)
+    flank_thr = named_pair(atoms, (("A", 104, "OG1"), ("B", 93, "NZ")), "hb", 3.44)
+    flank_gly = named_pair(atoms, (("A", 55, "O"), ("B", 65, "NE2")), "hb", 3.42)
+    val58 = named_pair(atoms, (("A", 58, "CG1"), ("B", 8, "O")), "pack", 3.43)
+    leu80 = named_pair(atoms, (("A", 80, "CA"), ("B", 16, "OD1")), "pack", 3.40)
+    tyr_asn = named_pair(atoms, (("A", 139, "OH"), ("B", 16, "CB")), "pack", 3.56)
+    tyr_val = named_pair(atoms, (("A", 139, "O"), ("B", 20, "CG1")), "pack", 3.87)
+    tyr_leu = named_pair(atoms, (("A", 139, "CE1"), ("B", 17, "N")), "pack", 3.94)
+    leu81 = named_pair(atoms, (("A", 81, "N"), ("B", 16, "OD1")), "hb", 2.71)
+    phe79 = named_pair(atoms, (("A", 79, "O"), ("B", 16, "ND2")), "hb", 3.05)
+    return {
+        "salt": [salt, flank_thr, flank_gly],
+        "hot": [val58, leu80, tyr_asn, tyr_val, tyr_leu, leu81, phe79],
+    }
+
+
+def select_c42(atoms: list[dict]) -> list[dict]:
+    polars = unique_pairs(polar_pairs(atoms, 3.6))
+    hots = hotspot_pairs(atoms, 4.2)
+    drawn: list[dict] = []
+    seen = set()
+    for row in polars:
+        key = (row["a"]["resi"], row["b"]["resi"])
+        if key in seen:
+            continue
+        drawn.append(row)
+        seen.add(key)
+        if len(drawn) >= 4:
+            break
+    for row in shortest_hotspot(hots):
+        key = (row["a"]["resi"], row["b"]["resi"])
+        if key in seen:
+            continue
+        drawn.append(row)
+        seen.add(key)
+    return drawn
+
+
+def receptor_axis(atoms: list[dict]) -> np.ndarray:
+    cas = [a for a in atoms if a["chain"] == "A" and a["name"] == "CA"]
+    coords = np.stack([a["xyz"] for a in cas])
+    axis = np.linalg.svd(coords - coords.mean(axis=0), full_matrices=False)[2][0]
+    high = np.mean([a["xyz"] for a in cas if a["resi"] > 150], axis=0)
+    low = np.mean([a["xyz"] for a in cas if a["resi"] < 80], axis=0)
+    if float(np.dot(axis, high - low)) < 0.0:
+        axis = -axis
+    return norm(axis)
+
+
+def _apply_roll(right: np.ndarray, up: np.ndarray, degrees: float) -> tuple[np.ndarray, np.ndarray]:
+    toward = norm(np.cross(right, up))
+    up2 = norm(rodrigues(up, toward, degrees))
+    right2 = norm(np.cross(up2, toward))
+    return right2, up2
+
+
+def load_performance() -> dict:
+    funnel = list(csv.DictReader(FUNNEL.open(), delimiter="\t"))
+    by_id = {row["design_id"]: row for row in funnel}
+    c1 = by_id["boltz2_core_L96_b011_r0__mpnn_surf_6"]
+    md = list(csv.DictReader(MD_SUMMARY.open()))
+    md_by = {row["design_id"]: row for row in md}
+    m1 = md_by["boltz2_core_L96_b011_r0__mpnn_surf_6"]
+    m42 = md_by["il7ra_wide_L92_rank_1"]
+    esm = float(c1["esm_mean"])
+    ipae = float(c1["true_ig_ipae_A_mean"])
+    if abs(esm - 0.89844) > 5e-4 or abs(ipae - 4.839) > 5e-3:
+        raise RuntimeError(f"C1 headline metrics drifted: ESM {esm} ipAE {ipae}")
+    hero = json.loads(MEMBRANE_JSON.read_text(encoding="utf-8"))
+    height = float(hero["min_binder_to_membrane_A"])
+    if abs(height - 55.436) > 0.02 or float(hero["membrane_z_A"]) != 0.0:
+        raise RuntimeError("9XEA membrane height is not the verified value")
+    with FOLD_TSV.open(newline="") as handle:
+        folds = list(csv.DictReader(handle, delimiter="\t"))
+    one = [row for row in folds if row["stoichiometry"] == "1:1" and row["receptor_form"] == "V253G"]
+    if len(one) != 6 or any(row["pocket_perturbed"] != "0" for row in one):
+        raise RuntimeError("V253G pocket audit failed")
+    hero_row = next(row for row in one if row["cluster_raw"] == "1")
+    delta = float(hero_row["delta_iptm_v253g_minus_wt"])
+    if abs(delta) > 5e-4:
+        raise RuntimeError(f"Membrane delta ipTM is {delta}")
+    return {
+        "esm": esm,
+        "ipae": ipae,
+        "epi1": float(m1["md_epi16_contact_persistence"]),
+        "hb1": float(m1["md_hbond_mean"]),
+        "sb1": float(m1["md_saltbridge_mean"]),
+        "height": height,
+        "delta": delta,
+        "fold42": float(m42["md_binder_internal_rmsd_A"]),
+        "epi42": float(m42["md_epi16_contact_persistence"]),
+        "hb42": float(m42["md_hbond_mean"]),
+        "sb42": float(m42["md_saltbridge_mean"]),
+    }
+
+
+def c1_metric_lines(stats: dict) -> list[str]:
+    return [
+        "C1 predicted complex",
+        f"5-seed ESM {stats['esm']:.3f}    AF2-IG ipAE {stats['ipae']:.2f} \u00c5",
+        (
+            f"10 ns MD    {100 * stats['epi1']:.1f}% epitope contacts"
+            f"    {stats['hb1']:.1f} H-bonds    {stats['sb1']:.1f} salt bridges"
+        ),
+        f"9XEA    +{stats['height']:.1f} \u00c5 above the outer leaflet    \u0394ipTM {stats['delta']:.3f}",
+    ]
+
+
+def c42_metric_lines(stats: dict) -> list[str]:
+    return [
+        "C42    10 ns MD",
+        f"Fold {stats['fold42']:.2f} \u00c5    {100 * stats['epi42']:.1f}% epitope contacts",
+        f"{stats['hb42']:.1f} H-bonds    {stats['sb42']:.1f} salt bridges",
+    ]
+
+
+def print_contacts(c1_atoms, views, c42_drawn) -> None:
+    salt = views["salt"][0]
+    print(
+        f"AUDIT Asp102 OD2-Lys93 NZ = {salt['dist']:.3f} A"
+        f"  one-decimal label {salt['dist']:.1f} A"
+        f"  two-decimal rounding {salt['dist']:.2f} A",
+        flush=True,
+    )
+    print("C1 contacts drawn", flush=True)
+    for key in ("salt", "hot"):
+        for row in views[key]:
+            print(
+                f"  {key:4s}  {row['dist']:.3f}  {row['name']}  {row['atoms']}  {row['kind']}",
+                flush=True,
+            )
+    print("C42 contacts drawn", flush=True)
+    for row in c42_drawn:
+        print(f"  {row['dist']:.3f}  {row['name']}  {row['atoms']}  {row['kind']}", flush=True)
+
+
+def studio(quality: dict) -> None:
+    """Gallery glass shader. Transparency values are surface transparency."""
+    cmd.bg_color("white")
+    cmd.set("ray_opaque_background", 1)
+    cmd.set("opaque_background", 1)
+    cmd.set("orthoscopic", 1)
+    cmd.set("depth_cue", 0)
+    cmd.set("fog", 0)
+    cmd.set("ray_shadows", 0)
+    cmd.set("ambient_occlusion_mode", 0)
+    cmd.set("light_count", 2)
+    cmd.set("ambient", 0.42)
+    cmd.set("direct", 0.60)
+    cmd.set("specular", 0.15)
+    cmd.set("spec_reflect", 0.22)
+    cmd.set("shininess", 28)
+    cmd.set("reflect", 0.10)
+    cmd.set("ray_trace_mode", 0)
+    cmd.set("ray_trace_gain", 0.0)
+    cmd.set("antialias", int(quality["aa"]))
+    cmd.set("cartoon_fancy_helices", 1)
+    cmd.set("cartoon_smooth_loops", 1)
+    cmd.set("cartoon_sampling", int(quality["cartoon"]))
+    cmd.set("cartoon_discrete_colors", 1)
+    cmd.set("cartoon_side_chain_helper", 0)
+    cmd.set("cartoon_transparency", 0)
+    cmd.set("cartoon_oval_length", 1.28)
+    cmd.set("cartoon_oval_width", 0.25)
+    cmd.set("cartoon_loop_radius", 0.20)
+    cmd.set("cartoon_tube_radius", 0.30)
+    cmd.set("surface_quality", int(quality["surf"]))
+    cmd.set("surface_mode", 1)
+    cmd.set("solvent_radius", 1.4)
+    cmd.set("transparency_mode", 1)
+    cmd.set("two_sided_lighting", 1)
+    cmd.set("ray_transparency_shadows", 0)
+    cmd.set("stick_radius", 0.17)
+    cmd.set("stick_quality", 12)
+    cmd.set("stick_ball", 0)
+    cmd.set("sphere_quality", 2)
+    cmd.set("sphere_scale", 0.25)
+    cmd.set("dash_radius", 0.055)
+    cmd.set("dash_gap", 0.12)
+    cmd.set("dash_length", 0.15)
+    cmd.set("dash_round_ends", 1)
+    cmd.set("hash_max", 280)
+    cmd.set("max_threads", 16)
+    cmd.set("label_size", 0)
+    cmd.set("cartoon_gap_cutoff", 0)
+    cmd.set_color("slate_surf", hex_rgb(SLATE_SURF))
+    cmd.set_color("slate_cart", hex_rgb(SLATE_CART))
+    cmd.set_color("body_surf", hex_rgb(BODY_SURF))
+    cmd.set_color("bin_surf", hex_rgb(BIN_SURF))
+    cmd.set_color("bin_cart", hex_rgb(BIN_CART))
+    cmd.set_color("gold_if", hex_rgb(GOLD))
+    cmd.set_color("red_if", hex_rgb(CRIMSON))
+    cmd.set_color("stick_gold", hex_rgb(STICK_GOLD))
+    cmd.set_color("stick_red", hex_rgb(STICK_RED))
+    cmd.set_color("dash_ink", hex_rgb(DASH))
+    cmd.set_color("glycan_c", hex_rgb(GLYCAN))
+    cmd.set_color("wine_c", hex_rgb(WINE))
+    cmd.set_color("sand_tmd", hex_rgb(SAND))
+    cmd.set_color("sand_deep", hex_rgb(SAND_DEEP))
+
+
+def paint(selection: str, surface_hex: str, cartoon_hex: str, transparency: float) -> None:
+    sname = "s_" + surface_hex.replace("#", "")
+    cname = "k_" + cartoon_hex.replace("#", "")
+    cmd.set_color(sname, hex_rgb(surface_hex))
+    cmd.set_color(cname, hex_rgb(cartoon_hex))
+    cmd.set("surface_color", sname, selection)
+    cmd.set("cartoon_color", cname, selection)
+    cmd.set("transparency", float(transparency), selection)
+    cmd.set("cartoon_transparency", 0.0, selection)
+
+
+def px_per_angstrom(view, height: int) -> float:
+    depth = abs(float(view[11]))
+    fov = float(view[17])
+    half = depth * np.tan(np.deg2rad(fov / 2.0))
+    if half < 1e-6:
+        raise RuntimeError(f"Cannot scale this view (depth {depth}, fov {fov})")
+    return (float(height) / 2.0) / half
+
+
+def project_points(coords: np.ndarray, view, width: int, height: int) -> np.ndarray:
+    raw = np.asarray(view[0:9], dtype=float)
+    rotation = raw.reshape(3, 3, order="F")
+    origin = np.asarray(view[12:15], dtype=float)
+    camera_origin = np.asarray(view[9:12], dtype=float)
+    scale = px_per_angstrom(view, height)
+    pts = np.atleast_2d(np.asarray(coords, dtype=float))
+    camera = (rotation @ (pts - origin).T).T + camera_origin
+    px = width / 2.0 + camera[:, 0] * scale
+    py = height / 2.0 - camera[:, 1] * scale
+    return np.stack([px, py], axis=1)
+
+
+def apply_fov(right, up, origin, width: int, height: int, vertical_A: float):
+    right = norm(np.asarray(right, dtype=float))
+    up = norm(np.asarray(up, dtype=float))
+    up = norm(up - right * float(np.dot(up, right)))
+    toward = norm(np.cross(right, up))
+    fov = 20.0
+    depth = (float(vertical_A) / 2.0) / np.tan(np.deg2rad(fov / 2.0))
+    matrix = np.column_stack([right, up, toward])
+    view = list(cmd.get_view())
+    view[0:9] = matrix.flatten().tolist()
+    view[9:12] = [0.0, 0.0, -float(depth)]
+    view[12:15] = [float(origin[0]), float(origin[1]), float(origin[2])]
+    view[15] = float(-depth - 80.0)
+    view[16] = float(depth + 80.0)
+    view[17] = fov
+    cmd.set_view(view)
+    cmd.viewport(int(width), int(height))
+    got = list(cmd.get_view())
+    scale = px_per_angstrom(got, height)
+    return got, scale, toward
+
+
+def ray_png(path: Path, width: int, height: int):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    cmd.viewport(int(width), int(height))
+    view = list(cmd.get_view())
+    cmd.png(str(path), int(width), int(height), dpi=300, ray=1)
+    return view
+
+
+def crop_white(path: Path, pad: int = 16, thresh: int = 248) -> dict:
+    image = Image.open(path).convert("RGB")
+    arr = np.asarray(image)
+    mask = np.any(arr < int(thresh), axis=2)
+    if not bool(mask.any()):
+        raise RuntimeError(f"{path.name} is blank")
+    ys = np.flatnonzero(mask.any(axis=1))
+    xs = np.flatnonzero(mask.any(axis=0))
+    top = max(0, int(ys[0]) - pad)
+    left = max(0, int(xs[0]) - pad)
+    bot = min(arr.shape[0] - 1, int(ys[-1]) + pad)
+    right = min(arr.shape[1] - 1, int(xs[-1]) + pad)
+    cropped = image.crop((left, top, right + 1, bot + 1))
+    dpi = image.info.get("dpi", (300, 300))
+    cropped.save(path, format="PNG", dpi=dpi)
+    image.close()
+    return {
+        "dx": -left,
+        "dy": -top,
+        "width": int(cropped.size[0]),
+        "height": int(cropped.size[1]),
+    }
+
+
+def centroid(selection: str) -> np.ndarray:
+    coords = cmd.get_coords(selection)
+    if coords is None or len(coords) == 0:
+        raise RuntimeError(f"Empty selection: {selection}")
+    return np.asarray(coords, dtype=float).mean(axis=0)
+
+
+def atom_xyz(selection: str) -> np.ndarray:
+    got = cmd.get_atom_coords(selection, state=1, quiet=1)
+    arr = np.asarray(got, dtype=float)
+    if arr.size < 3:
+        raise RuntimeError(f"Missing atom coordinates: {selection}")
+    if arr.ndim == 1:
+        return arr[:3]
+    return arr.reshape(-1, 3)[0]
+
+
+def min_heavy(sel_a: str, sel_b: str) -> float:
+    left = np.asarray(cmd.get_coords(sel_a), dtype=float)
+    right = np.asarray(cmd.get_coords(sel_b), dtype=float)
+    best = 1e9
+    for start in range(0, len(left), 48):
+        block = left[start:start + 48]
+        best = min(best, float(np.linalg.norm(block[:, None, :] - right[None, :, :], axis=2).min()))
+    return best
+
+
+def _screen(a: np.ndarray, b: np.ndarray, right: np.ndarray, up: np.ndarray) -> float:
+    delta = np.asarray(a, dtype=float) - np.asarray(b, dtype=float)
+    return float(np.hypot(np.dot(delta, right), np.dot(delta, up)))
+
+
+def hide_front_cap(origin: np.ndarray, toward: np.ndarray, stick_sel: str, radius: float = 5.5) -> int:
+    """Bare the side chains, and remove only the shell that sits in front of them."""
+    stick = np.asarray(cmd.get_coords(stick_sel), dtype=float)
+    if stick is None or len(stick) == 0:
+        raise RuntimeError("Cutaway found no stick atoms")
+    model = cmd.get_model("mol and polymer")
+    xyz = np.array([at.coord for at in model.atom], dtype=float)
+    dist = np.linalg.norm(xyz[:, None, :] - stick[None, :, :], axis=2)
+    nearest = dist.min(axis=1)
+    which = dist.argmin(axis=1)
+    atom_cam = (xyz - origin) @ toward
+    stick_cam = (stick - origin) @ toward
+    # Peel the solvent shell off the sticks themselves, and also any polygon
+    # that is clearly between the camera and those sticks.
+    hide_mask = nearest < 2.15
+    hide_mask |= (nearest < radius) & (atom_cam > stick_cam[which] + 1.2)
+    picked = [model.atom[i] for i in np.flatnonzero(hide_mask)]
+    print(f"  cutaway hides {len(picked)} / {len(model.atom)} atoms", flush=True)
+    if not picked:
+        return 0
+    parts = []
+    for at in picked:
+        chain = str(at.chain).strip() or "A"
+        resi = str(at.resi).strip()
+        name = str(at.name).strip()
+        parts.append(f"(chain {chain} and resi {resi} and name {name})")
+    cmd.select("front_cap", parts[0])
+    for start in range(1, len(parts), 20):
+        chunk = " or ".join(parts[start:start + 20])
+        cmd.select("front_cap", f"front_cap or ({chunk})")
+    cmd.hide("surface", "front_cap")
+    return len(picked)
+
+
+def _residue_gap(ys: list[float]) -> float:
+    ordered = sorted(ys)
+    if len(ordered) < 2:
+        return 4.0
+    return float(min(np.diff(ordered)))
+
+
+def score_pocket(bonds, cas, right, up, toward, origin) -> dict:
+    def scr(xyz: np.ndarray) -> np.ndarray:
+        delta = np.asarray(xyz, dtype=float) - origin
+        return np.array(
+            [float(np.dot(delta, right)), float(np.dot(delta, up)), float(np.dot(delta, toward))],
+            dtype=float,
+        )
+
+    rec_x: dict[tuple, list[float]] = {}
+    bnd_x: dict[tuple, list[float]] = {}
+    rec_y: dict[tuple, list[float]] = {}
+    bnd_y: dict[tuple, list[float]] = {}
+    lengths = []
+    mids = []
+    front = 0
+    front_n = 0
+    ca_map = {(a["chain"], a["resi"]): a["xyz"] for a in cas}
+    contact_keys = set()
+    for row in bonds:
+        for key, bucket_x, bucket_y in (
+            ("a", rec_x, rec_y),
+            ("b", bnd_x, bnd_y),
+        ):
+            atom = row[key]
+            ident = (atom["chain"], atom["resi"])
+            contact_keys.add(ident)
+            point = scr(atom["xyz"])
+            bucket_x.setdefault(ident, []).append(point[0])
+            bucket_y.setdefault(ident, []).append(point[1])
+            ca = ca_map.get(ident)
+            if ca is not None:
+                front_n += 1
+                if point[2] > scr(ca)[2] - 0.15:
+                    front += 1
+        aa = scr(row["a"]["xyz"])
+        bb = scr(row["b"]["xyz"])
+        lengths.append(float(np.hypot(aa[0] - bb[0], aa[1] - bb[1])))
+        mids.append(0.5 * (aa + bb))
+    sep = float(np.mean([np.mean(v) for v in bnd_x.values()]) - np.mean([np.mean(v) for v in rec_x.values()]))
+    gap = min(_residue_gap([np.mean(v) for v in rec_y.values()]), _residue_gap([np.mean(v) for v in bnd_y.values()]))
+    occ = 0
+    for ca in cas:
+        ident = (ca["chain"], ca["resi"])
+        if ident in contact_keys:
+            continue
+        point = scr(ca["xyz"])
+        for mid in mids:
+            if point[2] > mid[2] + 1.3 and float(np.hypot(point[0] - mid[0], point[1] - mid[1])) < 2.1:
+                occ += 1
+                break
+    mean_l = float(np.mean(lengths))
+    min_l = float(np.min(lengths))
+    front_frac = front / max(front_n, 1)
+    mid_xy = [mid[:2] for mid in mids]
+    if len(mid_xy) >= 2:
+        mid_sep = min(
+            float(np.hypot(*(mid_xy[i] - mid_xy[j])))
+            for i in range(len(mid_xy))
+            for j in range(i + 1, len(mid_xy))
+        )
+    else:
+        mid_sep = 4.0
+    score = (
+        2.4 * sep + 3.4 * gap + 2.0 * mean_l + 0.8 * min_l
+        + 1.2 * mid_sep + 8.0 * front_frac - 9.0 * occ
+    )
+    if sep < 1.6:
+        score -= 30.0
+    if min_l < 1.7:
+        score -= 22.0
+    if gap < 0.9:
+        score -= 10.0
+    if front_frac < 0.5:
+        score -= 6.0
+    return {
+        "score": score,
+        "sep": sep,
+        "gap": gap,
+        "mean_l": mean_l,
+        "min_l": min_l,
+        "occ": occ,
+        "front": front_frac,
+        "mid_sep": mid_sep,
+        "right": right,
+        "up": up,
+        "toward": toward,
+        "origin": origin,
+    }
+
+
+def pocket_camera(bonds: list[dict], atoms: list[dict]) -> dict:
+    origin = np.mean([row[key]["xyz"] for row in bonds for key in ("a", "b")], axis=0)
+    rec = np.mean([row["a"]["xyz"] for row in bonds], axis=0)
+    bnd = np.mean([row["b"]["xyz"] for row in bonds], axis=0)
+    lateral = norm(bnd - rec)
+    axis = receptor_axis(atoms)
+    seed = np.cross(lateral, axis)
+    if float(np.linalg.norm(seed)) < 1e-3:
+        seed = np.cross(lateral, np.array([1.0, 0.0, 0.0]))
+    seed = norm(seed)
+    cas = [
+        a for a in atoms
+        if a["name"] == "CA" and float(np.linalg.norm(a["xyz"] - origin)) < 16.0
+    ]
+    found = []
+    for deg in range(0, 360, 6):
+        toward0 = norm(rodrigues(seed, lateral, float(deg)))
+        right0 = lateral - toward0 * float(np.dot(lateral, toward0))
+        if float(np.linalg.norm(right0)) < 0.28:
+            continue
+        right0 = norm(right0)
+        if float(np.dot(right0, lateral)) < 0.0:
+            right0 = -right0
+        up0 = norm(np.cross(toward0, right0))
+        for twist in (-18.0, -8.0, 0.0, 8.0, 18.0):
+            right, up = _apply_roll(right0, up0, twist)
+            if float(np.dot(right, lateral)) < 0.45:
+                continue
+            toward = norm(np.cross(right, up))
+            found.append(score_pocket(bonds, cas, right, up, toward, origin))
+    if not found:
+        raise RuntimeError("Pocket camera search failed")
+    winner = max(found, key=lambda item: item["score"])
+    print(
+        f"  pocket camera sep {winner['sep']:.2f} A  gap {winner['gap']:.2f} A  "
+        f"bond {winner['min_l']:.2f}-{winner['mean_l']:.2f} A  mid {winner['mid_sep']:.2f} A  "
+        f"front {winner['front']:.2f}  occ {winner['occ']}  score {winner['score']:.2f}",
+        flush=True,
+    )
+    return winner
+
+
+def _sel_atom(row_atom: dict) -> str:
+    return (
+        f"mol and chain {row_atom['chain']} and resi {row_atom['resi']} "
+        f"and name {row_atom['name']}"
+    )
+
+
+def _show_residue_sticks(bonds: list[dict]) -> str:
+    backbone = {("N",), ("C",), ("O",)}
+    keep_backbone: dict[tuple, set[str]] = {}
+    residues = []
+    for row in bonds:
+        for key in ("a", "b"):
+            atom = row[key]
+            ident = (atom["chain"], atom["resi"])
+            residues.append(ident)
+            if atom["name"] in ("N", "C", "O", "CA"):
+                keep_backbone.setdefault(ident, set()).add(atom["name"])
+    shown = []
+    for chain, resi in sorted(set(residues)):
+        base = f"mol and chain {chain} and resi {resi}"
+        cmd.show("sticks", f"{base} and not name N+C+O+H")
+        cmd.show("sticks", f"{base} and name CA")
+        for name in sorted(keep_backbone.get((chain, resi), ())):
+            cmd.show("sticks", f"{base} and name {name}")
+        shown.append(f"({base})")
+    cmd.set("stick_radius", 0.20, "mol")
+    cmd.color("stick_gold", "mol and chain A and elem C")
+    cmd.color("stick_red", "mol and chain B and elem C")
+    cmd.util.cnc("mol and chain A")
+    cmd.util.cnc("mol and chain B")
+    cmd.color("stick_gold", "mol and chain A and elem C")
+    cmd.color("stick_red", "mol and chain B and elem C")
+    for row in bonds:
+        for key in ("a", "b"):
+            sel = _sel_atom(row[key])
+            cmd.show("spheres", sel)
+            cmd.set("sphere_scale", 0.32, sel)
+            cmd.set("sphere_transparency", 0.0, sel)
+    return " or ".join(shown) if shown else "none"
+
+
+def _draw_dashes(bonds: list[dict]) -> list[dict]:
+    records = []
+    for index, row in enumerate(bonds):
+        sel_a = _sel_atom(row["a"])
+        sel_b = _sel_atom(row["b"])
+        xyz_a = atom_xyz(sel_a)
+        xyz_b = atom_xyz(sel_b)
+        dist = float(np.linalg.norm(xyz_a - xyz_b))
+        if abs(dist - row["dist"]) > 0.05:
+            raise RuntimeError(f"PyMOL distance {dist:.3f} drifted from {row['dist']:.3f} for {row['name']}")
+        key = f"bond_{index}"
+        cmd.distance(key, sel_a, sel_b, mode=0)
+        cmd.hide("labels", key)
+        cmd.set("dash_color", pymol_hex(DASH), key)
+        cmd.set("dash_radius", 0.07, key)
+        cmd.set("dash_gap", 0.13, key)
+        cmd.set("dash_length", 0.18, key)
+        records.append(
+            {
+                "label": f"{dist:.1f} \u00c5",
+                "dist": dist,
+                "xyz_a": xyz_a,
+                "xyz_b": xyz_b,
+                "name": row["name"],
+                "atoms": row["atoms"],
+            }
+        )
+        print(f"    {row['name']} {row['atoms']} {dist:.3f} A -> label {dist:.1f} A", flush=True)
+    return records
+
+
+def render_pocket(
+    path: Path,
+    pdb: Path,
+    bonds: list[dict],
+    atoms: list[dict],
+    quality: dict,
+    width: int,
+    height: int,
+    vertical_A: float,
+) -> dict:
+    cmd.reinitialize()
+    studio(quality)
+    cmd.load(str(pdb), "mol")
+    cmd.remove("solvent")
+    cmd.remove("hydro")
+    focus = " or ".join(_sel_atom(row[key]) for row in bonds for key in ("a", "b"))
+    cmd.select("focus", focus)
+    rec_ids = "+".join(str(resi) for resi in sorted({row["a"]["resi"] for row in bonds}))
+    bnd_ids = "+".join(str(resi) for resi in sorted({row["b"]["resi"] for row in bonds}))
+    cmd.select("shell", "byres (mol and polymer within 8.0 of focus)")
+    cmd.select("tgt_if", f"mol and chain A and resi {rec_ids}")
+    cmd.select("bin_if", f"mol and chain B and resi {bnd_ids}")
+    cmd.select("tgt_body", "shell and chain A and not tgt_if")
+    cmd.select("bin_body", "shell and chain B and not bin_if")
+    cmd.hide("everything", "mol")
+    cmd.show("cartoon", "shell")
+    cmd.show("surface", "shell")
+    paint("tgt_body", BODY_SURF, SLATE_CART, 0.76)
+    paint("bin_body", BIN_SURF, BIN_CART, 0.72)
+    paint("tgt_if", GOLD, SLATE_CART, 0.36)
+    paint("bin_if", CRIMSON, BIN_CART, 0.34)
+    cmd.hide("cartoon", "tgt_if or bin_if or (mol within 4.2 of focus)")
+    stick_sel = _show_residue_sticks(bonds)
+    camera = pocket_camera(bonds, atoms)
+    view, scale, toward = apply_fov(
+        camera["right"], camera["up"], camera["origin"], width, height, vertical_A,
+    )
+    cmd.select("stick_at", "mol and (rep sticks or rep spheres)")
+    cmd.select("near_stick", "shell within 2.15 of stick_at")
+    cmd.select("collar_rec", "shell and chain A within 4.5 of stick_at and not near_stick")
+    cmd.select("collar_bin", "shell and chain B within 4.5 of stick_at and not near_stick")
+    paint("collar_rec", GOLD, SLATE_CART, 0.22)
+    paint("collar_bin", CRIMSON, BIN_CART, 0.20)
+    hidden = hide_front_cap(camera["origin"], toward, "stick_at", radius=4.6)
+    records = _draw_dashes(bonds)
+    view = ray_png(path, width, height)
+    scale = px_per_angstrom(view, height)
+    print(
+        f"  fov {vertical_A:.2f} A vertical  px/A {scale:.4f}  "
+        f"horizontal {vertical_A * width / height:.2f} A  cutaway {hidden}",
+        flush=True,
+    )
+    residues = []
+    seen = set()
+    for row in bonds:
+        for key, side in (("a", "rec"), ("b", "bin")):
+            atom = row[key]
+            ident = (side, atom["resi"], atom["resn"])
+            if ident in seen:
+                continue
+            seen.add(ident)
+            pix = project_points(atom["xyz"], view, width, height)[0]
+            residues.append(
+                {
+                    "text": aa_name(atom["resn"], atom["resi"]),
+                    "side": side,
+                    "x": float(pix[0]),
+                    "y": float(pix[1]),
+                }
+            )
+    bond_labels = []
+    for row in records:
+        pa = project_points(row["xyz_a"], view, width, height)[0]
+        pb = project_points(row["xyz_b"], view, width, height)[0]
+        bond_labels.append(
+            {
+                "label": row["label"],
+                "dist": row["dist"],
+                "name": row["name"],
+                "atoms": row["atoms"],
+                "x1": float(pa[0]),
+                "y1": float(pa[1]),
+                "x2": float(pb[0]),
+                "y2": float(pb[1]),
+            }
+        )
+    del stick_sel
+    return {
+        "image": str(path),
+        "width": width,
+        "height": height,
+        "px_per_A": float(scale),
+        "vertical_A": float(vertical_A),
+        "residues": residues,
+        "bonds": bond_labels,
+    }
+
+
+def panel_overview(path: Path, quality: dict, width: int, height: int, views: dict) -> dict:
+    print("Panel A: predicted C1-IL-7Ra complex", flush=True)
+    cmd.reinitialize()
+    studio(quality)
+    cmd.load(str(C1_PDB), "c1")
+    cmd.load(str(CRYSTAL), "g3")
+    cmd.remove("solvent")
+    cmd.remove("hydro")
+    cmd.remove("not alt ''+A")
+    aligned = cmd.align(
+        "g3 and chain B and polymer and name CA",
+        "c1 and chain A and name CA",
+        cycles=0,
+        quiet=1,
+    )
+    print(f"  3DI3 onto C1 RMSD {aligned[0]:.3f} A over {aligned[1]} CA", flush=True)
+    cmd.remove("g3 and not resn NAG")
+    cmd.hide("everything", "c1")
+    cmd.show("cartoon", "c1 and polymer")
+    cmd.show("surface", "c1 and polymer")
+    paint("c1 and chain A and polymer", SLATE_SURF, SLATE_CART, 0.42)
+    paint("c1 and chain B and polymer", BIN_SURF, BIN_CART, 0.78)
+    cmd.set("cartoon_transparency", 0.0, "c1")
+
+    glycan_marks = []
+    keep_chains = set()
+    for chain in ("C", "D", "E", "F", "G"):
+        sel = f"g3 and chain {chain} and resn NAG"
+        if cmd.count_atoms(sel) == 0:
+            continue
+        center = centroid(sel)
+        best_resi, best_d = None, 1e9
+        for resi in (29, 45, 131, 162):
+            if cmd.count_atoms(f"c1 and chain A and resi {resi} and name ND2") == 0:
+                continue
+            nd2 = atom_xyz(f"c1 and chain A and resi {resi} and name ND2")
+            dist = float(np.linalg.norm(center - nd2))
+            if dist < best_d:
+                best_resi, best_d = resi, dist
+        print(f"  glycan chain {chain} nearest Asn{best_resi} ND2 {best_d:.2f} A", flush=True)
+        if best_resi in (29, 131):
+            keep_chains.add(chain)
+            glycan_marks.append({"name": f"N{best_resi}", "xyz": center, "resi": int(best_resi)})
+    if keep_chains != {"C", "D", "E", "F", "G"}:
+        drop = [
+            chain for chain in ("C", "D", "E", "F", "G")
+            if cmd.count_atoms(f"g3 and chain {chain}") and chain not in keep_chains
+        ]
+        if drop:
+            cmd.remove("g3 and chain " + "+".join(drop))
+    # One marker per asparagine, the closest glycan copy.
+    best_by_resi: dict[int, dict] = {}
+    for mark in glycan_marks:
+        prev = best_by_resi.get(mark["resi"])
+        if prev is None:
+            best_by_resi[mark["resi"]] = mark
+    glycan_marks = [best_by_resi[resi] for resi in (29, 131) if resi in best_by_resi]
+    if len(glycan_marks) < 2:
+        raise RuntimeError(f"Expected N29 and N131 glycans, found {[m['name'] for m in glycan_marks]}")
+
+    cmd.show("sticks", "g3 and resn NAG")
+    cmd.show("spheres", "g3 and resn NAG")
+    cmd.set("stick_radius", 0.14, "g3")
+    cmd.set("sphere_scale", 0.34, "g3")
+    cmd.color("glycan_c", "g3 and elem C")
+    cmd.util.cnc("g3")
+    cmd.color("glycan_c", "g3 and elem C")
+
+    cmd.create("ile_sph", "c1 and chain A and resi 46 and name CB")
+    cmd.hide("everything", "ile_sph")
+    cmd.show("spheres", "ile_sph")
+    cmd.set("sphere_scale", 0.95, "ile_sph")
+    cmd.color("wine_c", "ile_sph")
+
+    glycan = min_heavy("g3 and resn NAG", "c1 and chain B and polymer")
+    ile = min_heavy("c1 and chain A and resi 46 and not hydro", "c1 and chain B and polymer")
+    print(f"  clearance glycan {glycan:.2f} A  Ile66 (resi 46) {ile:.2f} A", flush=True)
+    if glycan < 8.0 or ile < 18.0:
+        raise RuntimeError(f"Interface clearance collapsed: glycan {glycan:.2f}, Ile66 {ile:.2f}")
+
+    d1 = centroid("c1 and chain A and resi 1-102 and name CA")
+    d2 = centroid("c1 and chain A and resi 103-219 and name CA")
+    binder = centroid("c1 and chain B and name CA")
+    ile_c = centroid("c1 and chain A and resi 46 and name CA")
+    hot = centroid("c1 and chain A and resi 58+80+139 and name CA")
+    up = norm(d2 - d1)
+    approach = binder - hot
+    approach = approach - up * float(np.dot(approach, up))
+    right0 = norm(approach)
+    receptor = centroid("c1 and chain A and name CA")
+    nag = [mark["xyz"] for mark in glycan_marks]
+    best_theta, best_score = 0, -1e9
+    for theta in range(-80, 85, 5):
+        right = norm(rodrigues(right0, up, theta))
+        toward = np.cross(right, up)
+        seps = [
+            _screen(binder, ile_c, right, up),
+            _screen(ile_c, hot, right, up),
+        ]
+        seps.extend(_screen(binder, xyz, right, up) for xyz in nag)
+        front = min(float(np.dot(xyz - receptor, toward)) for xyz in nag)
+        front = min(front, float(np.dot(ile_c - receptor, toward)))
+        if front < 0.0:
+            continue
+        side = float(np.dot(binder - receptor, right))
+        score = min(seps) + 0.12 * front + (1.4 if side > 0.0 else -6.0)
+        if score > best_score:
+            best_theta, best_score = theta, score
+    print(f"  overview orbit {best_theta} deg", flush=True)
+    origin = (d1 + d2) / 2.0
+    right = norm(rodrigues(right0, up, best_theta))
+    matrix = np.column_stack([right, up, norm(np.cross(right, up))])
+    view = list(cmd.get_view())
+    view[0:9] = matrix.flatten().tolist()
+    view[12:15] = [float(origin[0]), float(origin[1]), float(origin[2])]
+    cmd.set_view(view)
+    cmd.zoom("c1 or g3 or ile_sph", buffer=3.6)
+    view = list(cmd.get_view())
+    view[15] = float(view[15]) - 30.0
+    view[16] = float(view[16]) + 36.0
+    cmd.set_view(view)
+    view = ray_png(path, width, height)
+    scale = px_per_angstrom(view, height)
+    crop = crop_white(path, pad=18)
+    shift = np.array([crop["dx"], crop["dy"]], dtype=float)
+
+    def project_xyz(xyz: np.ndarray) -> list[float]:
+        pix = project_points(np.asarray(xyz, dtype=float), view, width, height)[0] + shift
+        return [float(pix[0]), float(pix[1])]
+
+    boxes = []
+    for key, number in (("salt", "1"), ("hot", "2")):
+        points = []
+        for row in views[key]:
+            points.append(project_xyz(row["a"]["xyz"]))
+            points.append(project_xyz(row["b"]["xyz"]))
+        boxes.append({"num": number, "points": points})
+    marks = []
+    for mark in glycan_marks:
+        pix = project_xyz(mark["xyz"])
+        marks.append({"text": mark["name"], "x": pix[0], "y": pix[1], "color": GLYCAN})
+    ile_pix = project_xyz(atom_xyz("c1 and chain A and resi 46 and name CB"))
+    marks.append({"text": "Ile66", "x": ile_pix[0], "y": ile_pix[1], "color": WINE})
+    print(f"  overview px/A {scale:.4f}  crop {crop['width']} x {crop['height']}", flush=True)
+    return {
+        "image": str(path),
+        "width": crop["width"],
+        "height": crop["height"],
+        "px_per_A": float(scale),
+        "boxes": boxes,
+        "marks": marks,
+        "glycan_A": glycan,
+        "ile66_A": ile,
+    }
+
+
+def _leaflet(name: str = "leaflet") -> None:
+    from pymol.cgo import CYLINDER
+
+    tmd = np.asarray(cmd.get_coords("m and chain A+C and resi 240-266 and name CA"), dtype=float)
+    center = tmd.mean(axis=0)
+    center[2] = 0.0
+    span = 78.0
+    rgb = hex_rgb("#E4D3BC")
+    obj = []
+    for y in np.linspace(-16.0, 16.0, 7):
+        start = center + np.array([-span, y, 0.0])
+        stop = center + np.array([span, y, 0.0])
+        obj.extend(
+            [
+                CYLINDER,
+                float(start[0]), float(start[1]), 0.0,
+                float(stop[0]), float(stop[1]), 0.0,
+                0.42, *rgb, *rgb,
+            ]
+        )
+    cmd.load_cgo(obj, name)
+    cmd.set("cgo_transparency", 0.72, name)
+
+
+def panel_membrane(path: Path, quality: dict, width: int, height: int) -> dict:
+    print("Supplement: 9XEA membrane-anchored 2:2", flush=True)
+    cmd.reinitialize()
+    studio(quality)
+    cmd.load(str(MEMBRANE_PDB), "m")
+    cmd.remove("hydro")
+    cmd.remove("solvent")
+    pro = centroid("m and chain A+C and resi 240 and name CA")
+    if abs(float(pro[2])) > 0.5:
+        raise RuntimeError(f"Pro240 centroid z is {pro[2]:.3f}, expected the z = 0 leaflet")
+    cmd.hide("everything", "m")
+    cmd.show("cartoon", "m and polymer")
+    cmd.show("surface", "m and polymer")
+    paint("m and chain A+C and resi 21-239 and polymer", SLATE_SURF, SLATE_CART, 0.42)
+    paint("m and chain A+C and resi 240-266 and polymer", SAND, SAND_DEEP, 0.35)
+    paint("m and chain B+D and polymer", BIN_SURF, BIN_CART, 0.72)
+    cmd.color(pymol_hex("#D9822B"), "m and chain A+C and resi 253")
+    cmd.set("cartoon_transparency", 0.0, "m")
+    _leaflet()
+    up = np.array([0.0, 0.0, 1.0])
+    left_b = centroid("m and chain B and name CA")
+    right_b = centroid("m and chain D and name CA")
+    lateral = right_b - left_b
+    lateral[2] = 0.0
+    right = norm(rodrigues(norm(lateral), up, 16.0))
+    origin = np.array([float(pro[0]), float(pro[1]), 36.0])
+    matrix = np.column_stack([right, up, norm(np.cross(right, up))])
+    view = list(cmd.get_view())
+    view[0:9] = matrix.flatten().tolist()
+    view[12:15] = [float(origin[0]), float(origin[1]), float(origin[2])]
+    cmd.set_view(view)
+    cmd.zoom("m", buffer=7.2)
+    view = list(cmd.get_view())
+    view[15] = float(view[15]) - 50.0
+    view[16] = float(view[16]) + 70.0
+    cmd.set_view(view)
+    view = ray_png(path, width, height)
+    scale = px_per_angstrom(view, height)
+    crop = crop_white(path, pad=14)
+    shift = np.array([crop["dx"], crop["dy"]], dtype=float)
+    tmd = np.asarray(cmd.get_coords("m and chain A+C and resi 236-244 and name CA"), dtype=float)
+    horiz = (tmd - origin) @ right
+    pad = 8.0
+    p0 = origin + right * float(horiz.min() - pad)
+    p1 = origin + right * float(horiz.max() + pad)
+    p0[2] = 0.0
+    p1[2] = 0.0
+    z0 = project_points(np.stack([p0, p1]), view, width, height) + shift
+    print(f"  membrane px/A {scale:.4f}", flush=True)
+    return {
+        "image": str(path),
+        "width": crop["width"],
+        "height": crop["height"],
+        "px_per_A": float(scale),
+        "z0": z0.tolist(),
+    }
+
+
+def fp(size: float, bold: bool = False):
+    return fm.FontProperties(fname=LATO_B if bold else LATO, size=size)
+
+
+def _open_image(path: str) -> np.ndarray:
+    with Image.open(path) as image:
+        return np.asarray(image.convert("RGB"))
+
+
+def content_mask(image: np.ndarray, thresh: int = 248) -> np.ndarray:
+    return np.any(image < int(thresh), axis=2)
+
+
+def content_edge(mask: np.ndarray, y: float, side: str) -> float:
+    height, width = mask.shape
+    yy = int(np.clip(round(y), 0, height - 1))
+    y0, y1 = max(0, yy - 2), min(height, yy + 3)
+    band = mask[y0:y1].any(axis=0)
+    xs = np.flatnonzero(band)
+    if len(xs) == 0:
+        return 0.0 if side == "left" else float(width - 1)
+    return float(xs[0] if side == "left" else xs[-1])
+
+
+def text_width_data(ax, text: str, fontsize: float) -> float:
+    artist = ax.text(0.0, 0.0, text, fontsize=fontsize, fontproperties=fp(fontsize))
+    ax.figure.canvas.draw()
+    renderer = ax.figure.canvas.get_renderer()
+    box = artist.get_window_extent(renderer)
+    artist.remove()
+    p0 = ax.transData.inverted().transform((0.0, 0.0))
+    p1 = ax.transData.inverted().transform((box.width, 0.0))
+    return abs(float(p1[0] - p0[0]))
+
+
+def _heading(ax, letter: str, title: str) -> None:
+    ax.text(
+        0.0, 1.012, letter,
+        transform=ax.transAxes,
+        fontproperties=fp(13.5, bold=True),
+        color=INK, ha="left", va="bottom", clip_on=False,
+    )
+    ax.annotate(
+        title,
+        xy=(0.0, 1.012),
+        xycoords=ax.transAxes,
+        xytext=(20, 1),
+        textcoords="offset points",
+        fontproperties=fp(10.5),
+        color=INK, ha="left", va="bottom", annotation_clip=False,
+    )
+
+
+def _spread_ys(ys: list[float], gap: float, y0: float, y1: float) -> list[float]:
+    if not ys:
+        return []
+    order = list(np.argsort(ys))
+    placed = [float(ys[i]) for i in order]
+    for _ in range(12):
+        for index in range(1, len(placed)):
+            floor = placed[index - 1] + gap
+            if placed[index] < floor:
+                placed[index] = floor
+        overflow = placed[-1] - y1
+        if overflow > 0:
+            placed = [value - overflow for value in placed]
+        underflow = y0 - placed[0]
+        if underflow > 0:
+            placed = [value + underflow for value in placed]
+    out = [0.0] * len(ys)
+    for index, src in enumerate(order):
+        out[src] = placed[index]
+    return out
+
+
+def draw_residue_labels(ax, labels: list[dict], mask: np.ndarray, img_w: int, img_h: int, gutter: dict) -> None:
+    """Receptor names in the left margin, binder names in the right margin."""
+    fontsize = 7.4
+    gap = 15.0
+    y0, y1 = 12.0, float(img_h) - 12.0
+    for side, group in (
+        ("rec", [row for row in labels if row["side"] == "rec"]),
+        ("bin", [row for row in labels if row["side"] == "bin"]),
+    ):
+        if not group:
+            continue
+        ys = _spread_ys([float(row["y"]) for row in group], gap, y0, y1)
+        for row, y in zip(group, ys):
+            width = text_width_data(ax, row["text"], fontsize)
+            atom_y = float(row["y"])
+            if side == "rec":
+                text_x = -float(gutter["left"]) + 8.0 + width
+                ha = "right"
+                edge = content_edge(mask, atom_y, "left")
+                line_end = edge - 4.0
+                line_start = text_x + 5.0
+            else:
+                text_x = float(img_w) + float(gutter["right"]) - 8.0 - width
+                ha = "left"
+                edge = content_edge(mask, atom_y, "right")
+                line_end = edge + 4.0
+                line_start = text_x - 5.0
+            # Horizontal hairline outside the molecule. A short vertical jog
+            # stays in the margin when a label had to move to avoid a collision.
+            rail = line_start
+            ax.plot(
+                [rail, line_end], [atom_y, atom_y],
+                color=HAIR, lw=0.7, solid_capstyle="butt", zorder=5,
+            )
+            if abs(y - atom_y) > 1.5:
+                ax.plot(
+                    [rail, rail], [y, atom_y],
+                    color=HAIR, lw=0.7, solid_capstyle="butt", zorder=5,
+                )
+            ax.text(
+                text_x, y, row["text"],
+                fontproperties=fp(fontsize),
+                color=INK, ha=ha, va="center", zorder=6, clip_on=False,
+            )
+
+
+def draw_distance_labels(ax, bonds: list[dict]) -> None:
+    placed: list[tuple[float, float]] = []
+    for bond in sorted(bonds, key=lambda row: float(row["dist"])):
+        x1, y1 = float(bond["x1"]), float(bond["y1"])
+        x2, y2 = float(bond["x2"]), float(bond["y2"])
+        mx, my = 0.5 * (x1 + x2), 0.5 * (y1 + y2)
+        dx, dy = x2 - x1, y2 - y1
+        length = float(np.hypot(dx, dy)) or 1.0
+        px, py = -dy / length, dx / length
+        bx, by = dx / length, dy / length
+        choice = (mx + 16.0 * px, my + 16.0 * py)
+        best_clear = -1.0
+        for sign in (1.0, -1.0):
+            for dist in (14.0, 22.0, 30.0, 40.0):
+                for along in (0.0, 12.0, -12.0):
+                    tx = mx + sign * px * dist + bx * along
+                    ty = my + sign * py * dist + by * along
+                    clear = min((float(np.hypot(tx - qx, ty - qy)) for qx, qy in placed), default=90.0)
+                    if clear > best_clear:
+                        best_clear = clear
+                        choice = (tx, ty)
+                    if clear >= 20.0:
+                        break
+                if best_clear >= 20.0:
+                    break
+            if best_clear >= 20.0:
+                break
+        placed.append(choice)
+        ax.text(
+            choice[0], choice[1], bond["label"],
+            fontproperties=fp(6.3, bold=True),
+            color=DASH, ha="center", va="center", zorder=7, clip_on=False,
+            bbox={"boxstyle": "round,pad=0.06", "facecolor": "white", "edgecolor": "none", "alpha": 0.9},
+        )
+
+
+def draw_scale_bar(ax, px_per_A: float, img_w: int, img_h: int) -> None:
+    bar = 10.0 * float(px_per_A)
+    y_line = float(img_h) + 16.0
+    x0 = (float(img_w) - bar) / 2.0
+    ax.plot([x0, x0 + bar], [y_line, y_line], color=INK, lw=1.15, solid_capstyle="butt", zorder=6)
+    ax.text(
+        x0 + bar / 2.0, y_line + 4.0, "10 \u00c5",
+        fontproperties=fp(7.0), color=INK, ha="center", va="top", zorder=6, clip_on=False,
+    )
+
+
+def show_molecule(ax, image: np.ndarray, pad_left: float, pad_right: float, band: float = 46.0) -> dict:
+    img_h, img_w = image.shape[:2]
+    ax.imshow(image, interpolation="lanczos")
+    ax.set_axis_off()
+    ax.set_facecolor("white")
+    ax.set_xlim(-0.5 - pad_left, img_w - 0.5 + pad_right)
+    ax.set_ylim(img_h - 0.5 + band, -0.5 - 6.0)
+    ax.set_aspect("equal", adjustable="box")
+    return {"left": pad_left, "right": pad_right, "band": band}
+
+
+def draw_zoom_boxes(ax, boxes: list[dict], img_w: int, img_h: int) -> None:
+    prepared = []
+    for box in boxes:
+        pts = np.asarray(box["points"], dtype=float)
+        pad = 26.0
+        x0, y0 = pts.min(axis=0) - pad
+        x1, y1 = pts.max(axis=0) + pad
+        if x1 - x0 < 48:
+            mid = 0.5 * (x0 + x1)
+            x0, x1 = mid - 24.0, mid + 24.0
+        if y1 - y0 < 48:
+            mid = 0.5 * (y0 + y1)
+            y0, y1 = mid - 24.0, mid + 24.0
+        x0 = float(np.clip(x0, 4, img_w - 36))
+        x1 = float(np.clip(x1, x0 + 28, img_w - 4))
+        y0 = float(np.clip(y0, 4, img_h - 36))
+        y1 = float(np.clip(y1, y0 + 28, img_h - 4))
+        prepared.append({**box, "x0": x0, "y0": y0, "x1": x1, "y1": y1})
+    for box in prepared:
+        ax.add_patch(
+            Rectangle(
+                (box["x0"], box["y0"]),
+                box["x1"] - box["x0"],
+                box["y1"] - box["y0"],
+                fill=False,
+                linestyle=(0, (2.6, 1.7)),
+                edgecolor=BOX_EDGE,
+                linewidth=0.95,
+                zorder=5,
+            )
+        )
+        badge = Circle(
+            (box["x0"] + 11, box["y0"] + 11),
+            9.0,
+            facecolor="white",
+            edgecolor=BOX_EDGE,
+            linewidth=0.7,
+            zorder=6,
+        )
+        ax.add_patch(badge)
+        ax.text(
+            box["x0"] + 11, box["y0"] + 11, box["num"],
+            fontproperties=fp(7.4, bold=True),
+            color=INK, ha="center", va="center", zorder=7,
+        )
+
+
+def draw_margin_marks(ax, marks: list[dict], mask: np.ndarray, img_w: int, img_h: int, gutter: dict) -> None:
+    fontsize = 7.2
+    left = [row for row in marks if row["x"] <= img_w * 0.5]
+    right = [row for row in marks if row["x"] > img_w * 0.5]
+    if not left or not right:
+        pool = sorted(marks, key=lambda row: row["y"])
+        left, right = pool[::2], pool[1::2]
+    for side, group in (("left", left), ("right", right)):
+        ys = _spread_ys([float(row["y"]) for row in group], 16.0, 14.0, float(img_h) - 14.0)
+        for row, y in zip(group, ys):
+            width = text_width_data(ax, row["text"], fontsize)
+            atom_y = float(row["y"])
+            if side == "left":
+                text_x = -float(gutter["left"]) + 6.0 + width
+                ha = "right"
+                edge = content_edge(mask, atom_y, "left")
+                x_text_edge = text_x + 4.0
+                x_mol = edge - 3.0
+            else:
+                text_x = float(img_w) + float(gutter["right"]) - 6.0 - width
+                ha = "left"
+                edge = content_edge(mask, atom_y, "right")
+                x_text_edge = text_x - 4.0
+                x_mol = edge + 3.0
+            ax.plot([x_text_edge, x_mol], [atom_y, atom_y], color=HAIR, lw=0.7, solid_capstyle="butt", zorder=5)
+            if abs(y - atom_y) > 1.5:
+                ax.plot([x_text_edge, x_text_edge], [y, atom_y], color=HAIR, lw=0.7, solid_capstyle="butt", zorder=5)
+            ax.text(
+                text_x, y, row["text"],
+                fontproperties=fp(fontsize, bold=True),
+                color=row["color"], ha=ha, va="center", zorder=6, clip_on=False,
+            )
+
+
+def legend_bar(fig, ax) -> None:
+    """One horizontal legend under panel A."""
+    fig.canvas.draw()
+    box = ax.get_position()
+    items = [
+        ("swatch", SLATE_SURF, "IL-7R\u03b1"),
+        ("swatch", BIN_CART, "C1"),
+        ("swatch", GLYCAN, "N-glycan"),
+        ("swatch", WINE, "Ile66"),
+        ("dash", BOX_EDGE, "1  Polar anchor"),
+        ("dash", BOX_EDGE, "2  Hotspot core"),
+    ]
+    x = box.x0
+    y = 0.012
+    for kind, color, text in items:
+        if kind == "swatch":
+            fig.patches.append(
+                Rectangle(
+                    (x, y), 0.010, 0.014,
+                    transform=fig.transFigure,
+                    facecolor=color, edgecolor="#333333", linewidth=0.35, zorder=5, clip_on=False,
+                )
+            )
+            x += 0.014
+        else:
+            fig.add_artist(
+                Line2D(
+                    [x, x + 0.016], [y + 0.007, y + 0.007],
+                    transform=fig.transFigure, color=color, linewidth=1.0,
+                    linestyle=(0, (2.2, 1.3)), solid_capstyle="butt", zorder=5,
+                )
+            )
+            x += 0.020
+        fig.text(x, y + 0.006, text, fontproperties=fp(7.0), color=INK, ha="left", va="center", zorder=5)
+        x += 0.012 + 0.0062 * len(text)
+
+
+def compose_main(meta: dict, out_png: Path, out_pdf: Path, dpi: int) -> None:
+    f4p_style.apply_f4p_style("compact")
+    plt.rcParams["axes.grid"] = False
+    plt.rcParams["font.family"] = "Lato"
+    fig = plt.figure(figsize=(FIG_W, FIG_H), dpi=dpi, facecolor="white")
+    grid = fig.add_gridspec(
+        2, 2,
+        width_ratios=list(WIDTH_RATIOS),
+        height_ratios=[1.0, 1.0],
+        left=0.010, right=0.990, top=0.955, bottom=0.048,
+        wspace=0.020, hspace=0.10,
+    )
+    ax_a = fig.add_subplot(grid[:, 0])
+    ax_b = fig.add_subplot(grid[0, 1])
+    ax_c = fig.add_subplot(grid[1, 1])
+    for ax in (ax_a, ax_b, ax_c):
+        ax.set_axis_off()
+        ax.set_facecolor("white")
+
+    _heading(ax_a, "A", "Predicted C1\u2013IL-7R\u03b1 complex")
+    _heading(ax_b, "B", "1    Polar anchor")
+    _heading(ax_c, "C", "2    Hotspot core")
+
+    hero = _open_image(meta["A"]["image"])
+    gutter_a = show_molecule(ax_a, hero, pad_left=hero.shape[1] * 0.11, pad_right=hero.shape[1] * 0.08, band=42)
+    mask_a = content_mask(hero)
+    draw_zoom_boxes(ax_a, meta["A"]["boxes"], hero.shape[1], hero.shape[0])
+    draw_margin_marks(ax_a, meta["A"]["marks"], mask_a, hero.shape[1], hero.shape[0], gutter_a)
+    draw_scale_bar(ax_a, meta["A"]["px_per_A"], hero.shape[1], hero.shape[0])
+
+    for ax, key in ((ax_b, "B"), (ax_c, "C")):
+        image = _open_image(meta[key]["image"])
+        pad = image.shape[1] * 0.115
+        gutter = show_molecule(ax, image, pad_left=pad, pad_right=pad, band=48)
+        mask = content_mask(image)
+        draw_residue_labels(ax, meta[key]["residues"], mask, image.shape[1], image.shape[0], gutter)
+        draw_distance_labels(ax, meta[key]["bonds"])
+        draw_scale_bar(ax, meta[key]["px_per_A"], image.shape[1], image.shape[0])
+
+    legend_bar(fig, ax_a)
+    out_png.parent.mkdir(parents=True, exist_ok=True)
+    fig.savefig(out_png, dpi=dpi, facecolor="white")
+    fig.savefig(out_pdf, dpi=dpi, facecolor="white")
+    plt.close(fig)
+
+
+def _metric_block(fig, x: float, y: float, lines: list[str]) -> None:
+    fig.text(
+        x, y, "\n".join(lines),
+        fontproperties=fp(8.0), color=INK, ha="left", va="bottom", linespacing=1.45, zorder=5,
+    )
+
+
+def compose_supp(meta: dict, out_png: Path, out_pdf: Path, dpi: int) -> None:
+    f4p_style.apply_f4p_style("compact")
+    plt.rcParams["axes.grid"] = False
+    fig = plt.figure(figsize=(SUPP_W, SUPP_H), dpi=dpi, facecolor="white")
+    grid = fig.add_gridspec(
+        1, 2,
+        width_ratios=[1.12, 1.0],
+        left=0.012, right=0.988, top=0.94, bottom=0.145,
+        wspace=0.03,
+    )
+    ax_a = fig.add_subplot(grid[0, 0])
+    ax_b = fig.add_subplot(grid[0, 1])
+    for ax in (ax_a, ax_b):
+        ax.set_axis_off()
+        ax.set_facecolor("white")
+    _heading(ax_a, "A", "9XEA membrane-anchored 2:2, V253G")
+    _heading(ax_b, "B", "C42 PXDesign interface")
+
+    membrane = _open_image(meta["membrane"]["image"])
+    show_molecule(ax_a, membrane, pad_left=12, pad_right=12, band=40)
+    draw_scale_bar(ax_a, meta["membrane"]["px_per_A"], membrane.shape[1], membrane.shape[0])
+    z0 = np.asarray(meta["membrane"]["z0"], dtype=float)
+    ax_a.plot(z0[:, 0], z0[:, 1], color=SAND_DEEP, lw=0.9, ls=(0, (3.0, 1.6)), zorder=4)
+    mid = z0.mean(axis=0)
+    ax_a.text(
+        float(mid[0]), float(mid[1]) - 8.0, "Outer leaflet  z = 0",
+        fontproperties=fp(6.4), color=MUTED, ha="center", va="bottom", zorder=5,
+        bbox={"boxstyle": "round,pad=0.12", "facecolor": "white", "edgecolor": "none", "alpha": 0.9},
+    )
+
+    pocket = _open_image(meta["C42"]["image"])
+    pad = pocket.shape[1] * 0.16
+    gutter = show_molecule(ax_b, pocket, pad_left=pad, pad_right=pad, band=44)
+    mask = content_mask(pocket)
+    draw_residue_labels(ax_b, meta["C42"]["residues"], mask, pocket.shape[1], pocket.shape[0], gutter)
+    draw_distance_labels(ax_b, meta["C42"]["bonds"])
+    draw_scale_bar(ax_b, meta["C42"]["px_per_A"], pocket.shape[1], pocket.shape[0])
+
+    _metric_block(fig, 0.02, 0.018, meta["c1_metrics"])
+    _metric_block(fig, 0.55, 0.018, meta["c42_metrics"])
+    out_png.parent.mkdir(parents=True, exist_ok=True)
+    fig.savefig(out_png, dpi=dpi, facecolor="white")
+    fig.savefig(out_pdf, dpi=dpi, facecolor="white")
+    plt.close(fig)
+
+
+def _banned_tokens() -> tuple[str, ...]:
+    parts = (
+        ("509", "0"),
+        ("sub", "agent"),
+        ("Gro", "k"),
+        ("Ast", "ra"),
+        ("Cod", "ex"),
+        ("Cur", "sor"),
+        ("Venus", "G"),
+        ("Net", "SolP"),
+        ("Mat", "wings"),
+        ("Aster", "fire"),
+    )
+    return tuple(left + right for left, right in parts)
+
+
+def assert_english_source() -> None:
+    source = Path(__file__).read_text(encoding="utf-8")
+    for char in source:
+        if "\u4e00" <= char <= "\u9fff":
+            raise RuntimeError("Chinese character found in the figure script")
+    for word in _banned_tokens():
+        if word in source:
+            raise RuntimeError("Forbidden token in the figure script")
+
+
+def assert_outputs(png: Path, pdf: Path, width_in: float, height_in: float) -> None:
+    if png.stat().st_size < 80_000 or pdf.stat().st_size < 40_000:
+        raise RuntimeError(f"Figure file is unexpectedly small: {png.name}")
+    raw = pdf.read_bytes().decode("latin1", errors="ignore")
+    for char in raw:
+        if "\u4e00" <= char <= "\u9fff":
+            raise RuntimeError(f"Chinese character found in {pdf.name}")
+    for word in _banned_tokens():
+        if word in raw:
+            raise RuntimeError(f"Forbidden token in {pdf.name}")
+    expected = (int(round(width_in * 300)), int(round(height_in * 300)))
+    with Image.open(png) as image:
+        if image.size != expected:
+            raise RuntimeError(f"Unexpected PNG size {image.size}, expected {expected}")
+        print(
+            f"  png {image.size[0]} x {image.size[1]} mode {image.mode} bytes {png.stat().st_size}",
+            flush=True,
+        )
+    print(f"  pdf bytes {pdf.stat().st_size}", flush=True)
+
+
+def _jsonable(value):
+    if isinstance(value, dict):
+        return {key: _jsonable(item) for key, item in value.items()}
+    if isinstance(value, list):
+        return [_jsonable(item) for item in value]
+    if isinstance(value, (np.floating, np.integer)):
+        return value.item()
+    if isinstance(value, np.ndarray):
+        return value.tolist()
+    return value
+
+
+def quality_for(preview: bool) -> dict:
+    if preview:
+        return {"aa": 0, "surf": 0, "cartoon": 6, "scale": 0.46}
+    return {"aa": 1, "surf": 1, "cartoon": 12, "scale": 1.0}
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--preview", action="store_true")
+    parser.add_argument("--compose-only", action="store_true")
+    args = parser.parse_args()
+    assert_english_source()
+    quality = quality_for(args.preview)
+    out_dir = REND / "preview" if args.preview else REND
+    out_dir.mkdir(parents=True, exist_ok=True)
+    meta_path = out_dir / "fig2_atomic_layout.json"
+    dpi = 120 if args.preview else 300
+
+    c1_atoms = read_atoms(C1_PDB)
+    c42_atoms = read_atoms(C42_PDB)
+    views = c1_views(c1_atoms)
+    c42_drawn = select_c42(c42_atoms)
+    stats = load_performance()
+    print_contacts(c1_atoms, views, c42_drawn)
+    print(
+        f"Metrics C1 ESM {stats['esm']:.3f}  ipAE {stats['ipae']:.2f}  "
+        f"epi {100 * stats['epi1']:.1f}%  HB {stats['hb1']:.1f}  SB {stats['sb1']:.1f}  "
+        f"9XEA +{stats['height']:.1f} A  delta ipTM {stats['delta']:.3f}",
+        flush=True,
+    )
+    print(
+        f"Metrics C42 fold {stats['fold42']:.2f} A  epi {100 * stats['epi42']:.1f}%  "
+        f"HB {stats['hb42']:.1f}  SB {stats['sb42']:.1f}",
+        flush=True,
+    )
+
+    if args.compose_only:
+        meta = json.loads(meta_path.read_text(encoding="utf-8"))
+    else:
+        scale = float(quality["scale"])
+        paths = {
+            "A": out_dir / "panel_a.png",
+            "B": out_dir / "panel_b.png",
+            "C": out_dir / "panel_c.png",
+            "membrane": out_dir / "panel_membrane.png",
+            "C42": out_dir / "panel_c42.png",
+        }
+        hero = panel_overview(paths["A"], quality, int(1500 * scale), int(2340 * scale), views)
+        print("Rendering polar anchor", flush=True)
+        panel_b = render_pocket(
+            paths["B"], C1_PDB, views["salt"], c1_atoms, quality,
+            int(2400 * scale), int(1090 * scale), POCKET_FOV_A,
+        )
+        print("Rendering hotspot core", flush=True)
+        panel_c = render_pocket(
+            paths["C"], C1_PDB, views["hot"], c1_atoms, quality,
+            int(2400 * scale), int(1090 * scale), POCKET_FOV_A,
+        )
+        membrane = panel_membrane(paths["membrane"], quality, int(1400 * scale), int(900 * scale))
+        print("Rendering C42 pocket", flush=True)
+        panel_c42 = render_pocket(
+            paths["C42"], C42_PDB, c42_drawn, c42_atoms, quality,
+            int(1500 * scale), int(1180 * scale), 22.0,
+        )
+        if abs(panel_b["px_per_A"] - panel_c["px_per_A"]) / panel_b["px_per_A"] > 0.01:
+            raise RuntimeError(
+                f"Pocket scales differ: B {panel_b['px_per_A']:.4f} C {panel_c['px_per_A']:.4f}"
+            )
+        meta = {
+            "A": hero,
+            "B": panel_b,
+            "C": panel_c,
+            "membrane": membrane,
+            "C42": panel_c42,
+            "c1_metrics": c1_metric_lines(stats),
+            "c42_metrics": c42_metric_lines(stats),
+            "layout": {
+                "fig_in": [FIG_W, FIG_H],
+                "width_ratios": list(WIDTH_RATIOS),
+                "pocket_fov_A": POCKET_FOV_A,
+                "note": "Stacked panoramic pockets. A tall side-by-side split cannot keep a 20 A vertical field and a left-center-right pocket in the same frame.",
+            },
+        }
+        meta_path.write_text(json.dumps(_jsonable(meta), indent=2), encoding="utf-8")
+
+    if args.preview:
+        png = out_dir / "fig2_preview.png"
+        pdf = out_dir / "fig2_preview.pdf"
+        supp_png = out_dir / "supp_preview.png"
+        supp_pdf = out_dir / "supp_preview.pdf"
+    else:
+        png, pdf = FINAL_PNG, FINAL_PDF
+        supp_png, supp_pdf = SUPP_PNG, SUPP_PDF
+    print("Composing main figure", flush=True)
+    compose_main(meta, png, pdf, dpi)
+    print("Composing supplement", flush=True)
+    compose_supp(meta, supp_png, supp_pdf, dpi)
+    if not args.preview:
+        assert_outputs(png, pdf, FIG_W, FIG_H)
+        assert_outputs(supp_png, supp_pdf, SUPP_W, SUPP_H)
+    for path in (png, pdf, supp_png, supp_pdf):
+        print(f"  wrote {path}  {path.stat().st_size} bytes", flush=True)
+
+
+if __name__ == "__main__":
+    main()

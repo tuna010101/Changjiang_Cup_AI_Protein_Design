@@ -1,0 +1,1168 @@
+#!/usr/bin/env python3
+"""Figure 2 — two directed-evolution strategies on IL-7Rα minibinders.
+
+Strategy 1 keeps one-residue chemical repairs, or a single interface-locked
+surface-MPNN round, inside the four-model consensus region.
+Strategy 2 iterates outer-shell MPNN for many rounds on ESMFold2 alone;
+ESMFold2 ipSAE stays high while Chai-1 ipTM falls through the 0.60 gate.
+
+CPU only. Reads leaderboards, surface-round summaries, and complex coordinates.
+Writes docs/figures/main_fig1_evolution_ingenuity.png and .pdf.
+Does not write amino-acid sequences into the figure.
+"""
+
+from __future__ import annotations
+
+import os
+import re
+
+os.environ["CUDA_VISIBLE_DEVICES"] = ""
+os.environ.setdefault("MPLBACKEND", "Agg")
+
+import matplotlib.patheffects as pe
+import matplotlib.pyplot as plt
+import numpy as np
+import pandas as pd
+import pymol
+import f4p_style
+from decimal import Decimal, ROUND_HALF_UP
+from f4p_style import F4P
+from matplotlib.lines import Line2D
+from matplotlib.offsetbox import AnnotationBbox, OffsetImage
+from matplotlib.patches import FancyArrowPatch
+from pathlib import Path
+from PIL import Image
+from pymol import cmd
+
+ROOT = Path("/root/autodl-tmp/changjiang")
+OUT_DIR = ROOT / "docs" / "figures"
+CACHE = ROOT / "runs" / "portfolio_nov30" / "fig2_pymol_cache"
+THUMBS = ROOT / "runs" / "portfolio_nov30" / "pymol_renders" / "thumbs"
+PNG_PATH = OUT_DIR / "main_fig1_evolution_ingenuity.png"
+PDF_PATH = OUT_DIR / "main_fig1_evolution_ingenuity.pdf"
+
+FAST = os.environ.get("FIG2_FAST", "0") == "1"
+RAY = 0 if FAST else 1
+RAY_W, RAY_H = (860, 760) if FAST else (1280, 1120)
+ZOOM_W = 780 if FAST else 980
+VIEW_TAG = "v10lock"
+
+# figures4papers anchors. Epitope orange stays distinct from the surgical gold sphere.
+C1_NAVY = "#0F4D92"
+C6_BLUE = "#3775BA"
+C6_CHAI = "#4DBBD5"
+C88_RED = "#B64342"
+C88_CHAI = "#E64B35"
+EMERALD = "#2E8B57"
+GOLD = "#E69F00"
+INK = F4P["ink"]
+GATE = 0.60
+EPI_RESI = (31, 33, 57, 58, 59, 77, 78, 79, 80, 81, 82, 83, 138, 139, 192, 193)
+
+FAMILY_RE = re.compile(r"^(?:r\d+)?(?:t3)?c(\d+)")
+CJK_RE = re.compile(r"[\u3400-\u9fff]")
+PEPTIDE_RE = re.compile(r"[ACDEFGHIKLMNPQRSTVWY]{12,}")
+FORBIDDEN = (
+    "5090",
+    "grok",
+    "astra",
+    "codex",
+    "cursor",
+    "venus",
+    "netsolp",
+    "matwings",
+    "asterfire",
+    "subagent",
+    "gpu",
+)
+
+# Mutation sites versus the pre-evolution parent (verified at runtime).
+MUT_C1 = (1, 3, 30, 31, 34, 38, 46, 56, 57, 75)  # 10/96 = 10.4%
+MUT_C2 = (12,)  # NG repair
+MUT_C88 = (2, 8, 9, 11, 15, 19, 23, 25, 39, 46, 47, 62, 65, 66)  # 14/68 = 20.6%
+MUT_C6 = (2, 3, 9, 10, 13, 43, 44, 51, 53, 59, 73, 77, 78, 80)  # 14/80 = 17.5%
+HOTSPOTS = (58, 80, 139)  # Val, Leu, Tyr on the 219-aa receptor construct
+
+S1_SPECS = (
+    {
+        "key": "C1",
+        "design_id": "boltz2_core_L96_b011_r0__mpnn_surf_6",
+        "short": "C1 R1: 10 mut",
+        "marker": "*",
+        "color": C1_NAVY,
+        "ms": 150,
+    },
+    {
+        "key": "C2",
+        "design_id": "boltz2_core_L80_b002_r0__ng_14",
+        "short": "C2 Surgical: 1 mut",
+        "marker": "o",
+        "color": EMERALD,
+        "ms": 58,
+    },
+    {
+        "key": "C10",
+        "design_id": "il7ra_wide_L70_rank_16__N41T",
+        "short": "C10",
+        "marker": "o",
+        "color": EMERALD,
+        "ms": 46,
+    },
+    {
+        "key": "C24",
+        "design_id": "il7ra_core_l92_s505898_mpnn7__hot_3",
+        "short": "C24",
+        "marker": "o",
+        "color": EMERALD,
+        "ms": 46,
+    },
+    {
+        "key": "C16",
+        "design_id": "t3c016__r2step_2",
+        "short": "C16",
+        "marker": "o",
+        "color": EMERALD,
+        "ms": 42,
+    },
+)
+
+
+def fmt3(value: float) -> str:
+    """Half-up to three decimals from the short decimal string, not binary float."""
+    text = format(float(value), ".10f").rstrip("0").rstrip(".")
+    # Keep at least one decimal so 0.5 stays numeric; scores are never integers.
+    if "." not in text:
+        text += ".0"
+    quantized = Decimal(text).quantize(Decimal("0.001"), rounding=ROUND_HALF_UP)
+    return f"{quantized:.3f}"
+
+
+def configure_style() -> None:
+    f4p_style.apply_f4p_style("compact")
+
+
+def despine(ax) -> None:
+    ax.spines["top"].set_visible(False)
+    ax.spines["right"].set_visible(False)
+    ax.spines["left"].set_linewidth(1.2)
+    ax.spines["bottom"].set_linewidth(1.2)
+    ax.tick_params(direction="out", length=3.2, width=1.0, colors=INK)
+
+
+def family_of(design_id: str) -> int | None:
+    match = FAMILY_RE.match(str(design_id))
+    return int(match.group(1)) if match else None
+
+
+def esm_summary_path(rnd: int) -> Path:
+    tag = "" if rnd == 1 else f"r{rnd}"
+    return ROOT / "runs" / f"esmfold2_surface26{tag}" / "esmfold2_summary.csv"
+
+
+def load_sequences(design_ids: set[str]) -> dict[str, str]:
+    found: dict[str, str] = {}
+    paths = [ROOT / "runs" / "leaderboard_v4_readonly" / "master_joined_v4.csv"]
+    paths.append(ROOT / "runs" / "esmfold2_directed_evo_all" / "esmfold2_summary.csv")
+    for rnd in range(1, 14):
+        paths.append(esm_summary_path(rnd))
+    for path in paths:
+        if not path.exists() or not (design_ids - found.keys()):
+            continue
+        frame = pd.read_csv(path, usecols=["design_id", "sequence"])
+        for design_id, sequence in zip(frame["design_id"], frame["sequence"]):
+            if design_id in design_ids and design_id not in found:
+                found[str(design_id)] = str(sequence)
+    missing = design_ids - found.keys()
+    if missing:
+        raise KeyError(f"missing sequences for {sorted(missing)}")
+    return found
+
+
+def mutation_positions(parent: str, child: str) -> list[int]:
+    if len(parent) != len(child):
+        raise RuntimeError(f"length mismatch {len(parent)} vs {len(child)}")
+    return [i + 1 for i, (aa, bb) in enumerate(zip(parent, child)) if aa != bb]
+
+
+def assert_mutation_map() -> None:
+    parents = pd.read_csv(ROOT / "runs" / "directed_evo_surface26" / "parents.tsv", sep="\t")
+    parent_c6 = parents.loc[parents["cluster_id"].astype(int) == 6, "design_id"].iloc[0]
+    parent_c88 = parents.loc[parents["cluster_id"].astype(int) == 88, "design_id"].iloc[0]
+    pairs = {
+        "boltz2_core_L96_b011_r0__mpnn_surf_6": ("boltz2_core_L96_b011_r0", MUT_C1),
+        "boltz2_core_L80_b002_r0__ng_14": ("boltz2_core_L80_b002_r0", MUT_C2),
+        "r2c006__mpnn_surf_3": (parent_c6, MUT_C6),
+        "r11c088__mpnn_surf_8": (parent_c88, MUT_C88),
+    }
+    needed = set()
+    for child, (parent, _expected) in pairs.items():
+        needed.add(child)
+        needed.add(parent)
+    sequences = load_sequences(needed)
+    for child, (parent, expected) in pairs.items():
+        found = mutation_positions(sequences[parent], sequences[child])
+        if tuple(found) != tuple(expected):
+            raise RuntimeError(f"{child} mutation sites {found} != {list(expected)}")
+    del sequences
+
+
+def load_chai() -> dict[str, float]:
+    """One Chai-1 ipTM per design. Prefer the surface-round file that scored it."""
+    ranked: dict[str, tuple[int, float]] = {}
+    paths = sorted((ROOT / "runs").glob("chai1_surface26*/**/chai1_summary.csv"))
+    paths += sorted((ROOT / "runs").glob("chai1_gap_local/chai1_summary.csv"))
+    paths += sorted((ROOT / "runs").glob("chai1_r2step/chai1_summary.csv"))
+    paths += sorted((ROOT / "runs").glob("portfolio_nov30/p1_chai_s*/chai1_summary.csv"))
+    for path in paths:
+        frame = pd.read_csv(path, usecols=["design_id", "chai1_iptm"])
+        text = str(path)
+        for design_id, value in zip(frame["design_id"], frame["chai1_iptm"]):
+            if pd.isna(value):
+                continue
+            design_id = str(design_id)
+            if "/chai1_surface26/" in text and "/chai1_surface26r" not in text:
+                rank = 0
+            elif re.search(r"/chai1_surface26r\d+/", text):
+                rank = 0
+            elif "/chai1_gap_local/" in text or "/chai1_r2step/" in text:
+                rank = 1
+            else:
+                rank = 2
+            previous = ranked.get(design_id)
+            if previous is None or rank < previous[0]:
+                ranked[design_id] = (rank, float(value))
+    return {key: value for key, (_rank, value) in ranked.items()}
+
+
+def load_esm_rounds() -> pd.DataFrame:
+    frames = []
+    for rnd in range(1, 14):
+        path = esm_summary_path(rnd)
+        frame = pd.read_csv(path, usecols=["design_id", "length", "esmfold2_ipsae_max"])
+        frame["round"] = rnd
+        frame["ipsae"] = frame["esmfold2_ipsae_max"].astype(float)
+        frame["family"] = frame["design_id"].map(family_of)
+        frames.append(frame[["design_id", "length", "round", "ipsae", "family"]])
+    table = pd.concat(frames, ignore_index=True)
+    chai = load_chai()
+    table["chai"] = table["design_id"].map(chai)
+    if table["chai"].isna().any():
+        missing = table.loc[table["chai"].isna(), "design_id"].unique()
+        raise RuntimeError(f"Chai-1 ipTM missing for {len(missing)} surface designs, e.g. {missing[:5]}")
+    return table
+
+
+def load_promoted(cluster: int) -> dict[int, str]:
+    """Child chosen at each round to seed the next round."""
+    chosen: dict[int, str] = {}
+    for rnd in range(1, 13):
+        path = ROOT / "runs" / f"directed_evo_surface26r{rnd + 1}" / "parents.tsv"
+        if not path.exists():
+            continue
+        frame = pd.read_csv(path, sep="\t")
+        hit = frame[frame["cluster_id"].astype(int) == cluster]
+        if len(hit):
+            chosen[rnd] = str(hit.iloc[0]["design_id"])
+    return chosen
+
+
+def best_id(table: pd.DataFrame, family: int, rnd: int) -> str:
+    sub = table[(table["family"] == family) & (table["round"] == rnd)]
+    if sub.empty:
+        raise KeyError(f"no designs for family {family} round {rnd}")
+    return str(sub.loc[sub["ipsae"].idxmax(), "design_id"])
+
+
+def trajectory(table: pd.DataFrame, family: int, rounds: range) -> pd.DataFrame:
+    promoted = load_promoted(family)
+    rows = []
+    for rnd in rounds:
+        design_id = promoted.get(rnd) or best_id(table, family, rnd)
+        hit = table[(table["design_id"] == design_id) & (table["round"] == rnd)]
+        if hit.empty:
+            raise KeyError(design_id)
+        row = hit.iloc[0]
+        rows.append(
+            {
+                "round": rnd,
+                "design_id": design_id,
+                "ipsae": float(row["ipsae"]),
+                "chai": float(row["chai"]),
+                "promoted": rnd in promoted,
+            }
+        )
+    return pd.DataFrame(rows)
+
+
+def family_round_stats(table: pd.DataFrame, family: int) -> pd.DataFrame:
+    sub = table[table["family"] == family]
+    rows = []
+    for rnd, group in sub.groupby("round"):
+        rows.append(
+            {
+                "round": int(rnd),
+                "n": int(len(group)),
+                "esm_best": float(group["ipsae"].max()),
+                "esm_median": float(group["ipsae"].median()),
+                "chai_median": float(group["chai"].median()),
+            }
+        )
+    return pd.DataFrame(rows).sort_values("round")
+
+
+def cohort_round_stats(table: pd.DataFrame) -> pd.DataFrame:
+    rows = []
+    for rnd, group in table.groupby("round"):
+        rows.append(
+            {
+                "round": int(rnd),
+                "n": int(len(group)),
+                "esm_median": float(group["ipsae"].median()),
+                "chai_median": float(group["chai"].median()),
+            }
+        )
+    return pd.DataFrame(rows).sort_values("round")
+
+
+def five_seed_ipsae(design_id: str) -> float:
+    values = []
+    for seed in range(5):
+        path = ROOT / "runs" / "portfolio_nov30" / f"p1_esm_s{seed}" / "esmfold2_summary.csv"
+        frame = pd.read_csv(path, usecols=["design_id", "esmfold2_ipsae_max"])
+        hit = frame.loc[frame["design_id"] == design_id, "esmfold2_ipsae_max"]
+        if hit.empty:
+            raise KeyError(f"{design_id} missing from seed {seed}")
+        values.append(float(hit.iloc[0]))
+    return float(np.mean(values))
+
+
+def load_strategy1() -> pd.DataFrame:
+    v4 = pd.read_csv(
+        ROOT / "runs" / "leaderboard_v4_readonly" / "master_joined_v4.csv",
+        usecols=[
+            "design_id",
+            "v4_chai1_iptm_final",
+            "v4_protenix_ipsae_b2t",
+            "v4_protenix_ipsae_t2b",
+            "v4_boltz2_ipsae_b2t",
+            "v4_boltz2_ipsae_t2b",
+        ],
+    )
+    triage = pd.read_csv(ROOT / "runs" / "portfolio_nov30" / "outsider_triage.tsv", sep="\t")
+    rows = []
+    for spec in S1_SPECS:
+        design_id = spec["design_id"]
+        esm = five_seed_ipsae(design_id)
+        leader = v4[v4["design_id"] == design_id]
+        if len(leader) and pd.notna(leader.iloc[0]["v4_chai1_iptm_final"]):
+            chai = float(leader.iloc[0]["v4_chai1_iptm_final"])
+            ptx = min(
+                float(leader.iloc[0]["v4_protenix_ipsae_b2t"]),
+                float(leader.iloc[0]["v4_protenix_ipsae_t2b"]),
+            )
+            btz = min(
+                float(leader.iloc[0]["v4_boltz2_ipsae_b2t"]),
+                float(leader.iloc[0]["v4_boltz2_ipsae_t2b"]),
+            )
+        else:
+            hit = triage[triage["design_id"] == design_id]
+            if hit.empty or pd.isna(hit.iloc[0]["chai1_iptm"]):
+                raise KeyError(f"no Chai-1 ipTM for {design_id}")
+            chai = float(hit.iloc[0]["chai1_iptm"])
+            ptx = float(hit.iloc[0]["ptx_min"])
+            btz = float(hit.iloc[0]["btz_min"])
+        rows.append(
+            {
+                **spec,
+                "esm": esm,
+                "chai": chai,
+                "ptx_min": ptx,
+                "btz_min": btz,
+            }
+        )
+    return pd.DataFrame(rows)
+
+
+def parent_points() -> dict[int, dict[str, float]]:
+    parents = pd.read_csv(ROOT / "runs" / "directed_evo_surface26" / "parents.tsv", sep="\t")
+    v4 = pd.read_csv(
+        ROOT / "runs" / "leaderboard_v4_readonly" / "master_joined_v4.csv",
+        usecols=["design_id", "esmfold2_ipsae", "v4_chai1_iptm_final"],
+    )
+    out = {}
+    for cluster in (6, 88):
+        design_id = str(parents.loc[parents["cluster_id"].astype(int) == cluster, "design_id"].iloc[0])
+        hit = v4[v4["design_id"] == design_id]
+        if hit.empty:
+            raise KeyError(design_id)
+        out[cluster] = {
+            "design_id": design_id,
+            "esm": float(hit.iloc[0]["esmfold2_ipsae"]),
+            "chai": float(hit.iloc[0]["v4_chai1_iptm_final"]),
+        }
+    return out
+
+
+# ---------------------------------------------------------------------------
+# Headless PyMOL
+# ---------------------------------------------------------------------------
+
+def _rgb(hex_color: str) -> list[float]:
+    text = hex_color.strip().lstrip("#")
+    return [int(text[i : i + 2], 16) / 255.0 for i in (0, 2, 4)]
+
+
+def pymol_setup() -> None:
+    f4p_style.apply_studio_pymol_style(cmd, surface_transparency=0.50)
+    cmd.set("ray_trace_mode", 0)
+    cmd.set("ray_opaque_background", 1)
+    cmd.set("opaque_background", 1)
+    cmd.set("transparency_mode", 1)
+    cmd.set("two_sided_lighting", 1)
+    cmd.set("surface_mode", 0)
+    cmd.set("solvent_radius", 1.4)
+    cmd.set("cartoon_sampling", 14)
+    cmd.bg_color("white")
+    cmd.set_color("emerald", _rgb("#00A087"))
+    cmd.set_color("goldmut", _rgb(GOLD))
+    cmd.set_color("coral", _rgb("#E64B35"))
+    cmd.set_color("epiorange", _rgb("#E69F00"))
+    cmd.set_color("reccart", _rgb("#7E93A8"))
+    cmd.set_color("bindcart", _rgb(C6_BLUE))
+    cmd.set_color("bindcart2", _rgb("#5E7084"))
+    cmd.set_color("pearl", [0.89, 0.91, 0.94])
+    cmd.set_color("bindsurf", _rgb("#9BB8D9"))
+    cmd.set_color("bindsurf2", [0.78, 0.83, 0.88])
+
+
+def show_surface(name: str, selection: str, color: str, transparency: float) -> None:
+    cmd.create(name, selection)
+    cmd.hide("everything", name)
+    cmd.show("surface", name)
+    cmd.color(color, name)
+    cmd.set("surface_color", color, name)
+    cmd.set("transparency", float(transparency), name)
+
+
+def chain_table(obj: str) -> dict[str, dict[int, str]]:
+    store: dict[str, dict[int, str]] = {}
+
+    def _accumulate(chain, resi, resn, bucket=store):
+        bucket.setdefault(chain, {})[int(resi)] = resn
+
+    cmd.iterate(f"{obj} and polymer.protein and name CA", "accumulate(chain, resi, resn)", space={"accumulate": _accumulate})
+    if not store:
+        raise RuntimeError(f"no protein CA atoms in {obj}")
+    return store
+
+
+def assign_chains(table: dict[str, dict[int, str]]) -> tuple[str, str]:
+    lengths = {chain: len(residues) for chain, residues in table.items()}
+    receptor = max(lengths, key=lengths.get)
+    binders = [chain for chain, length in lengths.items() if chain != receptor]
+    if len(binders) != 1:
+        raise RuntimeError(f"expected one binder chain, got {lengths}")
+    binder = binders[0]
+    if lengths[receptor] < 200:
+        raise RuntimeError(f"receptor chain {receptor} has {lengths[receptor]} residues, expected 219")
+    if lengths[binder] not in (68, 80, 96):
+        raise RuntimeError(f"binder chain {binder} length {lengths[binder]} is not 68, 80, or 96")
+    hot = table[receptor]
+    expected = {58: "VAL", 80: "LEU", 139: "TYR"}
+    for resi, resn in expected.items():
+        if hot.get(resi) != resn:
+            raise RuntimeError(f"epitope {resi} is {hot.get(resi)}, expected {resn}")
+    return receptor, binder
+
+
+def selection_resi(residues: tuple[int, ...]) -> str:
+    return "+".join(str(resi) for resi in residues)
+
+
+def com(selection: str) -> np.ndarray:
+    model = cmd.get_model(selection)
+    if not model.atom:
+        raise RuntimeError(f"empty selection {selection}")
+    return np.mean([[atom.coord[0], atom.coord[1], atom.coord[2]] for atom in model.atom], axis=0)
+
+
+def unit(vector: np.ndarray) -> np.ndarray:
+    norm = float(np.linalg.norm(vector))
+    if norm < 1e-8:
+        raise RuntimeError("degenerate camera axis")
+    return vector / norm
+
+
+def orient_interface(obj: str, receptor: str, binder: str, hot_sel: str) -> None:
+    """Side view of the interface: receptor left, binder right, epitope toward the camera."""
+    receptor_sel = f"{obj} and chain {receptor} and name CA"
+    binder_sel = f"{obj} and chain {binder} and name CA"
+    receptor_com = com(receptor_sel)
+    binder_com = com(binder_sel)
+    origin = com(f"{obj} and name CA")
+    x_axis = unit(binder_com - receptor_com)
+    up = com(f"{hot_sel} and name CA") - receptor_com
+    up = up - x_axis * float(np.dot(up, x_axis))
+    if np.linalg.norm(up) < 1e-4:
+        up = np.array([0.0, 0.0, 1.0])
+        up = up - x_axis * float(np.dot(up, x_axis))
+    y_axis = unit(up)
+    z_axis = unit(np.cross(x_axis, y_axis))
+    hot_xyz = np.array([atom.coord for atom in cmd.get_model(f"{hot_sel} and name CA").atom], float)
+    toward = float(np.mean((hot_xyz - origin) @ z_axis))
+    away = float(np.mean((hot_xyz - origin) @ (-z_axis)))
+    if away > toward:
+        y_axis = -y_axis
+        z_axis = -z_axis
+    rotation = np.stack([x_axis, y_axis, z_axis], axis=0)
+    view = list(cmd.get_view())
+    view[0:9] = rotation.reshape(-1).tolist()
+    view[9:12] = [0.0, 0.0, -480.0]
+    view[12:15] = origin.tolist()
+    cmd.set_view(view)
+    cmd.set("orthoscopic", 1)
+    focus = (
+        f"({obj} and chain {binder}) or "
+        f"(({obj} and chain {receptor}) within 16 of ({obj} and chain {binder}))"
+    )
+    cmd.zoom(focus, 4, complete=1)
+    # Open the interface slightly so outer-shell spheres are not edge-on.
+    cmd.turn("y", -18)
+    cmd.turn("x", 8)
+    # Keep the binder on the right. A yaw can swing a flat interface across the midline.
+    binder_sel = f"{obj} and chain {binder} and name CA"
+    receptor_sel = f"{obj} and chain {receptor} and name CA"
+    for _ in range(10):
+        if _screen_x(binder_sel) > _screen_x(receptor_sel):
+            break
+        cmd.turn("y", 18)
+    else:
+        raise RuntimeError(f"{obj} binder stayed on the left")
+    cmd.zoom(focus, 2.4, complete=1)
+
+
+def _screen_x(selection: str) -> float:
+    """Image-right coordinate. PyMOL stores the view rotation column-major."""
+    view = cmd.get_view()
+    rotation = np.array(view[0:9], dtype=float).reshape(3, 3)
+    origin = np.array(view[12:15], dtype=float)
+    return float(rotation[:, 0] @ (com(selection) - origin))
+
+
+def mutation_clearance(obj: str, receptor: str, binder: str, mutations: tuple[int, ...]) -> list[tuple[int, float]]:
+    """Minimum heavy-atom distance from each mutation to the IL-7 epitope."""
+    present = [
+        resi
+        for resi in EPI_RESI
+        if cmd.count_atoms(f"{obj} and chain {receptor} and resi {resi} and name CA")
+    ]
+    if len(present) < 8:
+        raise RuntimeError(f"epitope selection collapsed to {present}")
+    epi_sel = f"{obj} and chain {receptor} and resi {selection_resi(tuple(present))} and not hydro"
+    epi_xyz = np.asarray(cmd.get_coords(epi_sel), dtype=float)
+    rows = []
+    for resi in mutations:
+        mut_xyz = cmd.get_coords(f"{obj} and chain {binder} and resi {int(resi)} and not hydro")
+        if mut_xyz is None or len(mut_xyz) == 0:
+            raise RuntimeError(f"mutation {resi} has no heavy atoms")
+        xyz = np.asarray(mut_xyz, dtype=float)
+        dist = float(np.linalg.norm(xyz[:, None, :] - epi_xyz[None, :, :], axis=2).min())
+        rows.append((int(resi), dist))
+    return rows
+
+
+def crop_locked(paths: list[Path], pad: int = 18) -> None:
+    """Crop every render with the same pixel window so scale and camera stay locked."""
+    arrays = []
+    boxes = []
+    for path in paths:
+        image = Image.open(path).convert("RGB")
+        array = np.asarray(image)
+        image.close()
+        arrays.append(array)
+        content = np.any(array < 248, axis=2)
+        rows = np.flatnonzero(content.any(axis=1))
+        cols = np.flatnonzero(content.any(axis=0))
+        if len(rows) == 0 or len(cols) == 0:
+            raise RuntimeError(f"{path.name} is blank")
+        boxes.append((int(rows[0]), int(rows[-1]), int(cols[0]), int(cols[-1])))
+    height, width = arrays[0].shape[:2]
+    if any(array.shape[:2] != (height, width) for array in arrays):
+        raise RuntimeError("locked renders do not share a pixel canvas")
+    top = max(0, min(box[0] for box in boxes) - pad)
+    bottom = min(height - 1, max(box[1] for box in boxes) + pad)
+    left = max(0, min(box[2] for box in boxes) - pad)
+    right = min(width - 1, max(box[3] for box in boxes) + pad)
+    for path, array in zip(paths, arrays):
+        cropped = array[top : bottom + 1, left : right + 1]
+        Image.fromarray(cropped, mode="RGB").save(path, format="PNG", dpi=(300, 300))
+
+
+def nearest_heavy_pair(obj: str, receptor: str, binder: str, mutations: tuple[int, ...]) -> dict:
+    """Same definition as mutation_clearance: minimum heavy-atom distance to the epitope."""
+    present = [
+        resi
+        for resi in EPI_RESI
+        if cmd.count_atoms(f"{obj} and chain {receptor} and resi {resi} and name CA")
+    ]
+    epi = cmd.get_model(
+        f"{obj} and chain {receptor} and resi {selection_resi(tuple(present))} and not hydro"
+    )
+    epi_atoms = [
+        (int(atom.resi), atom.name, np.array(atom.coord, dtype=float))
+        for atom in epi.atom
+    ]
+    best = None
+    for resi in mutations:
+        mut = cmd.get_model(f"{obj} and chain {binder} and resi {int(resi)} and not hydro")
+        if not mut.atom:
+            raise RuntimeError(f"mutation {resi} has no heavy atoms")
+        for atom in mut.atom:
+            xyz = np.array(atom.coord, dtype=float)
+            for eresi, ename, exyz in epi_atoms:
+                dist = float(np.linalg.norm(xyz - exyz))
+                if best is None or dist < best[0]:
+                    best = (dist, int(resi), atom.name, eresi, ename)
+    if best is None:
+        raise RuntimeError(f"no epitope pair on {obj}")
+    return {
+        "distance": best[0],
+        "binder_resi": best[1],
+        "binder_name": best[2],
+        "receptor_resi": best[3],
+        "receptor_name": best[4],
+    }
+
+
+def structure_jobs() -> list[dict]:
+    c1_pdb = ROOT / "runs" / "portfolio_nov30" / "p1_md_openmm" / "inputs" / "boltz2_core_L96_b011_r0__mpnn_surf_6.pdb"
+    c2_pdb = ROOT / "runs" / "portfolio_nov30" / "p1_md_openmm" / "inputs" / "boltz2_core_L80_b002_r0__ng_14.pdb"
+    c88_cif = ROOT / "runs" / "esmfold2_surface26r11" / "esmfold2" / "structures" / "r11c088__mpnn_surf_8.cif"
+    jobs = [
+        {"tag": "c1", "path": c1_pdb, "mutations": MUT_C1, "distance": True},
+        {"tag": "c2", "path": c2_pdb, "mutations": MUT_C2, "distance": False},
+        {"tag": "c88", "path": c88_cif, "mutations": MUT_C88, "distance": True},
+    ]
+    for job in jobs:
+        if not job["path"].exists():
+            raise FileNotFoundError(job["path"])
+    return jobs
+
+
+def _style_colors() -> None:
+    cmd.set_color("recgrey", _rgb("#C5CCD4"))
+    cmd.set_color("reccart", _rgb("#7A8794"))
+    cmd.set_color("bindcart", _rgb("#3775BA"))
+    cmd.set_color("bindsurf", _rgb("#B9D0E8"))
+    cmd.set_color("goldmut", _rgb(GOLD))
+    cmd.set_color("stickepi", _rgb("#4D4D4D"))
+    cmd.set_color("dashink", _rgb("#272727"))
+
+
+def build_repr(job: dict) -> None:
+    tag = job["tag"]
+    receptor = job["receptor"]
+    binder = job["binder"]
+    rec_sel = f"{tag} and chain {receptor}"
+    bind_sel = f"{tag} and chain {binder}"
+    mut_sel = f"{bind_sel} and resi {selection_resi(job['mutations'])}"
+    cmd.hide("everything", tag)
+    cmd.dss(tag)
+    cmd.show("cartoon", tag)
+    cmd.set("cartoon_transparency", 0.0, tag)
+    cmd.color("reccart", rec_sel)
+    cmd.color("bindcart", bind_sel)
+    show_surface(f"rec_{tag}", rec_sel, "recgrey", 0.45)
+    show_surface(f"bind_{tag}", bind_sel, "bindsurf", 0.50)
+    endpoint = job["pair"]["binder_resi"] if job.get("pair") else None
+    sphere_sel = mut_sel if endpoint is None else f"({mut_sel}) and not resi {int(endpoint)}"
+    cmd.show("spheres", f"({sphere_sel}) and name CA")
+    cmd.set("sphere_scale", 0.62, f"({sphere_sel}) and name CA")
+    cmd.color("goldmut", f"({sphere_sel}) and name CA")
+    objects = [tag, f"rec_{tag}", f"bind_{tag}"]
+    if job.get("pair"):
+        pair = job["pair"]
+        b_res = f"{tag} and chain {binder} and resi {pair['binder_resi']} and not hydro"
+        r_res = f"{tag} and chain {receptor} and resi {pair['receptor_resi']} and not hydro"
+        cmd.show("sticks", b_res)
+        cmd.show("sticks", r_res)
+        cmd.set("stick_radius", 0.18, b_res)
+        cmd.set("stick_radius", 0.18, r_res)
+        cmd.color("goldmut", b_res)
+        cmd.color("stickepi", r_res)
+        atom_b = f"{tag} and chain {binder} and resi {pair['binder_resi']} and name {pair['binder_name']}"
+        atom_r = f"{tag} and chain {receptor} and resi {pair['receptor_resi']} and name {pair['receptor_name']}"
+        if cmd.count_atoms(atom_b) != 1 or cmd.count_atoms(atom_r) != 1:
+            raise RuntimeError(f"distance endpoints are not unique atoms on {tag}")
+        measured = float(cmd.get_distance(atom_b, atom_r))
+        if abs(measured - float(pair["distance"])) > 0.02:
+            raise RuntimeError(f"{tag} dashed-line length {measured:.3f} != {pair['distance']:.3f}")
+        dname = f"dist_{tag}"
+        cmd.distance(dname, atom_b, atom_r)
+        cmd.hide("labels", dname)
+        cmd.set("dash_radius", 0.11, dname)
+        cmd.set("dash_gap", 0.20, dname)
+        cmd.set("dash_length", 0.22, dname)
+        cmd.color("dashink", dname)
+        objects.append(dname)
+    job["objects"] = objects
+
+
+def render_gallery(jobs: list[dict]) -> None:
+    pymol.finish_launching(["pymol", "-cq"])
+    cmd.reinitialize()
+    pymol_setup()
+    cmd.set("orthoscopic", 1)
+    cmd.set("ray_trace_mode", 0)
+    _style_colors()
+    for job in jobs:
+        cmd.load(str(job["path"]), job["tag"])
+        cmd.remove(f"{job['tag']} and not polymer.protein")
+        table = chain_table(job["tag"])
+        receptor, binder = assign_chains(table)
+        job["receptor"] = receptor
+        job["binder"] = binder
+        missing = [resi for resi in job["mutations"] if resi not in table[binder]]
+        if missing:
+            raise RuntimeError(f"{job['tag']} missing mutation sites {missing}")
+    ref = jobs[0]
+    for job in jobs[1:]:
+        aligned = cmd.align(
+            f"{job['tag']} and chain {job['receptor']} and name CA",
+            f"{ref['tag']} and chain {ref['receptor']} and name CA",
+            cycles=5,
+        )
+        rmsd = float(aligned[0])
+        print(f"align {job['tag']} rmsd {rmsd:.3f} atoms {int(aligned[1])}", flush=True)
+        if rmsd > 3.5:
+            raise RuntimeError(f"{job['tag']} receptor alignment RMSD {rmsd:.2f} Å is too large to share a camera")
+    for job in jobs:
+        job["clearance"] = mutation_clearance(job["tag"], job["receptor"], job["binder"], job["mutations"])
+        if job["distance"]:
+            pair = nearest_heavy_pair(job["tag"], job["receptor"], job["binder"], job["mutations"])
+            clearance_min = min(dist for _resi, dist in job["clearance"])
+            if abs(pair["distance"] - clearance_min) > 1e-3:
+                raise RuntimeError(
+                    f"{job['tag']} pair {pair['distance']:.4f} != clearance {clearance_min:.4f}"
+                )
+            job["pair"] = pair
+        else:
+            job["pair"] = None
+        build_repr(job)
+    hot_sel = f"{ref['tag']} and chain {ref['receptor']} and resi {selection_resi(HOTSPOTS)}"
+    orient_interface(ref["tag"], ref["receptor"], ref["binder"], hot_sel)
+    focus = " or ".join(
+        f"({job['tag']} and chain {job['binder']}) or "
+        f"(({job['tag']} and chain {job['receptor']}) within 14 of ({job['tag']} and chain {job['binder']}))"
+        for job in jobs
+    )
+    cmd.zoom(focus, 2.8, complete=1)
+    cmd.set("orthoscopic", 1)
+    view = list(cmd.get_view())
+    screen_x = [
+        _screen_x(f"{job['tag']} and chain {job['receptor']} and resi 80 and name CA")
+        for job in jobs
+    ]
+    print("receptor Leu80 camera-x " + " ".join(f"{value:.3f}" for value in screen_x), flush=True)
+    if max(screen_x) - min(screen_x) > 1.5:
+        raise RuntimeError(f"receptor is not in one camera frame: {screen_x}")
+    CACHE.mkdir(parents=True, exist_ok=True)
+    for job in jobs:
+        cmd.disable("all")
+        for obj in job["objects"]:
+            cmd.enable(obj)
+        cmd.set_view(view)
+        cmd.set("orthoscopic", 1)
+        cmd.set("ray_trace_mode", 0)
+        outfile = CACHE / f"{job['tag']}_{VIEW_TAG}_{RAY_W}.png"
+        cmd.png(str(outfile), width=RAY_W, height=RAY_H, dpi=300, ray=RAY)
+        if not outfile.exists() or outfile.stat().st_size < 8_000:
+            raise RuntimeError(f"PyMOL did not write {outfile}")
+        job["png"] = outfile
+        print(f"wrote {outfile.name} ({outfile.stat().st_size} bytes)", flush=True)
+    crop_locked([job["png"] for job in jobs])
+    shapes = []
+    for job in jobs:
+        with Image.open(job["png"]) as image:
+            shapes.append(image.size)
+    if len(set(shapes)) != 1:
+        raise RuntimeError(f"cropped panels differ in size: {shapes}")
+    cmd.delete("all")
+
+
+def load_rgb(path: Path) -> np.ndarray:
+    image = Image.open(path).convert("RGB")
+    array = np.asarray(image)
+    image.close()
+    if array.ndim != 3 or array.shape[2] != 3:
+        raise RuntimeError(f"unexpected image shape {array.shape} for {path}")
+    if float(np.mean(array < 245)) < 0.04:
+        raise RuntimeError(f"{path.name} looks blank after crop")
+    print(f"  {path.name} {array.shape[1]}x{array.shape[0]}", flush=True)
+    return array
+
+
+def panel_letter(ax, letter: str, x: float = -0.12, y: float = 1.08) -> None:
+    ax.text(
+        x,
+        y,
+        letter,
+        transform=ax.transAxes,
+        fontsize=12,
+        fontweight="bold",
+        ha="left",
+        va="bottom",
+        color="black",
+        clip_on=False,
+    )
+
+
+def direct_label(ax, x, y, text, dx, dy, ha="left", va="center") -> None:
+    artist = ax.annotate(
+        text,
+        xy=(x, y),
+        xytext=(dx, dy),
+        textcoords="offset points",
+        fontsize=7,
+        color=INK,
+        ha=ha,
+        va=va,
+        zorder=8,
+        annotation_clip=False,
+    )
+    artist.set_path_effects([pe.withStroke(linewidth=2.2, foreground="white")])
+
+
+def shared_round_tables(surface: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame]:
+    """One table for panels A and B. C6 is R1-R5. C88 is Parent plus R1-R13."""
+    c6 = trajectory(surface, 6, range(1, 6)).copy()
+    rounds = trajectory(surface, 88, range(1, 14)).copy()
+    parent = parent_points()[88]
+    parent_row = pd.DataFrame(
+        [
+            {
+                "round": 0,
+                "design_id": parent["design_id"],
+                "ipsae": float(parent["esm"]),
+                "chai": float(parent["chai"]),
+                "promoted": False,
+            }
+        ]
+    )
+    c88 = pd.concat([parent_row, rounds], ignore_index=True)
+    r2 = c6.loc[c6["round"] == 2].iloc[0]
+    r5 = c6.loc[c6["round"] == 5].iloc[0]
+    r11 = c88.loc[c88["round"] == 11].iloc[0]
+    origin = c88.loc[c88["round"] == 0].iloc[0]
+    if abs(float(r2.chai) - 0.4405) > 1e-3 or abs(float(r5.chai) - 0.5676) > 1e-3:
+        raise RuntimeError(f"C6 Chai path is not R2 {r2.chai} -> R5 {r5.chai}")
+    if abs(float(r11.chai) - 0.4275) > 1e-3 or abs(float(origin.chai) - 0.5713) > 1e-3:
+        raise RuntimeError(f"C88 Chai path is not Parent {origin.chai} -> R11 {r11.chai}")
+    if float(r5.chai) <= float(r2.chai):
+        raise RuntimeError("C6 R5 does not recover above R2")
+    return c6, c88
+
+
+def scatter_path(ax, frame: pd.DataFrame, color: str, start: int, keys: set[int]) -> None:
+    ordered = frame.sort_values("round")
+    ax.plot(
+        ordered["ipsae"],
+        ordered["chai"],
+        color=color,
+        lw=1.15,
+        zorder=3,
+        solid_capstyle="round",
+    )
+    for row in ordered.itertuples(index=False):
+        if int(row.round) == start:
+            size, alpha, edge, width = 30, 1.0, "white", 0.7
+        elif int(row.round) in keys:
+            size, alpha, edge, width = 48, 1.0, INK, 0.45
+        else:
+            size, alpha, edge, width = 11, 0.30, "none", 0.0
+        ax.scatter(
+            [row.ipsae],
+            [row.chai],
+            s=size,
+            color=color,
+            alpha=alpha,
+            edgecolor=edge,
+            linewidth=width,
+            zorder=5,
+        )
+
+
+def plot_panel_a(ax, strategy1: pd.DataFrame, c6: pd.DataFrame, c88: pd.DataFrame) -> None:
+    ax.axhline(GATE, color="#8A8A8A", lw=0.75, ls=(0, (3, 1.8)), zorder=1)
+    ax.text(
+        0.99,
+        1.012,
+        "Chai-1 ipTM = 0.60",
+        transform=ax.transAxes,
+        ha="right",
+        va="bottom",
+        fontsize=6.5,
+        color="#4D4D4D",
+        clip_on=False,
+        zorder=2,
+    )
+    scatter_path(ax, c6, C6_BLUE, start=1, keys={2, 5})
+    scatter_path(ax, c88, C88_RED, start=0, keys={11})
+    for row in strategy1.itertuples(index=False):
+        ax.scatter(
+            [row.esm],
+            [row.chai],
+            s=78 if row.marker == "*" else 36,
+            marker=row.marker,
+            color=row.color,
+            edgecolor=INK,
+            linewidth=0.4,
+            zorder=6,
+        )
+    by_key = {row.key: row for row in strategy1.itertuples(index=False)}
+    direct_label(ax, by_key["C1"].esm, by_key["C1"].chai, "C1", -7, 6, ha="right", va="bottom")
+    direct_label(ax, by_key["C2"].esm, by_key["C2"].chai, "C2", 0, 7, ha="center", va="bottom")
+    direct_label(ax, by_key["C10"].esm, by_key["C10"].chai, "C10", -7, 1, ha="right")
+    direct_label(ax, by_key["C16"].esm, by_key["C16"].chai, "C16", 7, -1, ha="left")
+    direct_label(ax, by_key["C24"].esm, by_key["C24"].chai, "C24", -7, 5, ha="right", va="bottom")
+    r2 = c6.loc[c6["round"] == 2].iloc[0]
+    r5 = c6.loc[c6["round"] == 5].iloc[0]
+    r1 = c6.loc[c6["round"] == 1].iloc[0]
+    parent = c88.loc[c88["round"] == 0].iloc[0]
+    r11 = c88.loc[c88["round"] == 11].iloc[0]
+    direct_label(ax, r1.ipsae, r1.chai, "R1", 0, 7, ha="center", va="bottom")
+    direct_label(ax, r2.ipsae, r2.chai, "C6 R2", 10, 2, ha="left")
+    direct_label(ax, r5.ipsae, r5.chai, "C6 R5", -8, 7, ha="right", va="bottom")
+    direct_label(ax, parent.ipsae, parent.chai, "Parent", -2, -8, ha="center", va="top")
+    direct_label(ax, r11.ipsae, r11.chai, "C88 R11", -12, 2, ha="right")
+    handles = [
+        Line2D([0], [0], marker="*", color="none", markerfacecolor=C1_NAVY, markeredgecolor=INK, markersize=8, label="C1, 5-seed mean"),
+        Line2D([0], [0], marker="o", color="none", markerfacecolor=EMERALD, markeredgecolor=INK, markersize=5, label="C2, C10, C16, C24"),
+        Line2D([0], [0], color=C6_BLUE, marker="o", lw=1.1, ms=3.2, label="C6 R1-R5"),
+        Line2D([0], [0], color=C88_RED, marker="o", lw=1.1, ms=3.2, label="C88 Parent-R13"),
+    ]
+    ax.legend(
+        handles=handles,
+        loc="upper left",
+        frameon=False,
+        borderaxespad=0.1,
+        handlelength=1.4,
+        labelspacing=0.2,
+    )
+    ax.set_xlim(0.788, 0.948)
+    ax.set_ylim(0.385, 0.875)
+    ax.set_xlabel("ESMFold2 ipSAE")
+    ax.set_ylabel("Chai-1 ipTM")
+    ax.set_title("Strategy comparison", loc="left", pad=4, color=INK)
+    ax.grid(False)
+    despine(ax)
+    panel_letter(ax, "A", x=-0.14, y=1.06)
+
+
+def plot_rounds(ax, frame: pd.DataFrame, color: str, title: str, xlim: tuple[float, float]) -> None:
+    ordered = frame.sort_values("round")
+    ax.axhline(GATE, color="#9A9A9A", lw=0.7, ls=(0, (3, 1.8)), zorder=1)
+    ax.plot(ordered["round"], ordered["ipsae"], color=color, lw=1.45, marker="o", ms=3.2, zorder=3)
+    ax.plot(
+        ordered["round"],
+        ordered["chai"],
+        color=color,
+        lw=1.15,
+        ls=(0, (3.2, 1.5)),
+        marker="o",
+        ms=2.8,
+        zorder=3,
+    )
+    last = ordered.iloc[-1]
+    direct_label(ax, float(last["round"]), float(last["ipsae"]), "ipSAE", 4, 0, ha="left")
+    direct_label(ax, float(last["round"]), float(last["chai"]), "ipTM", 4, 0, ha="left")
+    ax.set_xlim(*xlim)
+    ax.set_title(title, loc="left", pad=3, color=INK)
+    ax.grid(False)
+    despine(ax)
+
+
+def show_structure(ax, image: np.ndarray) -> None:
+    ax.imshow(image, interpolation="lanczos")
+    ax.set_axis_off()
+    ax.set_anchor("C")
+
+
+def write_kicker(ax, text: str) -> None:
+    ax.set_axis_off()
+    ax.text(
+        0.5,
+        0.15,
+        text,
+        transform=ax.transAxes,
+        ha="center",
+        va="bottom",
+        fontsize=7.5,
+        color=INK,
+        clip_on=False,
+    )
+
+
+def write_caption(ax, text: str) -> None:
+    ax.set_axis_off()
+    ax.text(
+        0.5,
+        0.85,
+        text,
+        transform=ax.transAxes,
+        ha="center",
+        va="top",
+        fontsize=7,
+        color=INK,
+        clip_on=False,
+    )
+
+
+def assert_figure_text(fig) -> None:
+    texts = []
+    for artist in fig.findobj(lambda obj: hasattr(obj, "get_text")):
+        value = artist.get_text()
+        if value:
+            texts.append(value)
+    blob = "\n".join(texts)
+    if CJK_RE.search(blob):
+        raise RuntimeError("figure contains non-English characters")
+    if PEPTIDE_RE.search(blob):
+        raise RuntimeError("figure contains a raw amino-acid string")
+    lowered = blob.lower()
+    for token in FORBIDDEN:
+        if token in lowered:
+            raise RuntimeError(f"figure contains forbidden token {token}")
+    if "fig.text" in blob or "FAIL" in blob:
+        raise RuntimeError("unexpected figure text")
+
+
+def build() -> None:
+    configure_style()
+    assert_mutation_map()
+    print("mutation sites confirmed", flush=True)
+    surface = load_esm_rounds()
+    strategy1 = load_strategy1()
+    if set(strategy1["marker"]) != {"*", "o"}:
+        raise RuntimeError(f"C16 marker was not unified: {strategy1['marker'].tolist()}")
+    c1 = strategy1.loc[strategy1["key"] == "C1"].iloc[0]
+    if abs(float(c1.esm) - 0.8984) > 5e-4 or abs(float(c1.chai) - 0.8089) > 1e-3:
+        raise RuntimeError("Cluster 1 anchors drifted")
+    c6, c88 = shared_round_tables(surface)
+    r2 = c6.loc[c6["round"] == 2].iloc[0]
+    r5 = c6.loc[c6["round"] == 5].iloc[0]
+    r11 = c88.loc[c88["round"] == 11].iloc[0]
+    if r2.design_id != "r2c006__mpnn_surf_3" or r11.design_id != "r11c088__mpnn_surf_8":
+        raise RuntimeError("compared-round design ids drifted")
+    if fmt3(float(r2.chai)) != "0.441" or fmt3(float(r11.chai)) != "0.428":
+        raise RuntimeError(f"anchor rounding {fmt3(float(r2.chai))} {fmt3(float(r11.chai))}")
+    cohort = cohort_round_stats(surface)
+    early = float(cohort.loc[cohort["round"] == 2, "chai_median"].iloc[0])
+    late = float(cohort.loc[cohort["round"] == 13, "chai_median"].iloc[0])
+    if not (early > 0.65 and late < 0.50):
+        raise RuntimeError(f"unexpected cohort Chai median path {early:.3f} -> {late:.3f}")
+
+    print("SHARED_TABLE C6")
+    print(c6[["round", "design_id", "ipsae", "chai"]].to_string(index=False))
+    print("SHARED_TABLE C88")
+    print(c88[["round", "design_id", "ipsae", "chai"]].to_string(index=False))
+    print("Strategy 1")
+    for row in strategy1.itertuples(index=False):
+        print(f"  {row.key} marker {row.marker} esm {row.esm:.4f} chai {row.chai:.4f}")
+
+    jobs = structure_jobs()
+    render_gallery(jobs)
+    images = {job["tag"]: load_rgb(job["png"]) for job in jobs}
+    by_tag = {job["tag"]: job for job in jobs}
+    c1_near = f"{min(dist for _resi, dist in by_tag['c1']['clearance']):.1f}"
+    c88_near = f"{min(dist for _resi, dist in by_tag['c88']['clearance']):.1f}"
+    if c1_near != "8.1" or c88_near != "6.5":
+        raise RuntimeError(f"nearest epitope distances are {c1_near} Å and {c88_near} Å")
+    pair_c1 = by_tag["c1"]["pair"]
+    pair_c88 = by_tag["c88"]["pair"]
+    print(
+        f"DIST_C1 {pair_c1['distance']:.3f} binder {pair_c1['binder_resi']} {pair_c1['binder_name']} "
+        f"epitope {pair_c1['receptor_resi']} {pair_c1['receptor_name']}"
+    )
+    print(
+        f"DIST_C88 {pair_c88['distance']:.3f} binder {pair_c88['binder_resi']} {pair_c88['binder_name']} "
+        f"epitope {pair_c88['receptor_resi']} {pair_c88['receptor_name']}"
+    )
+
+    fig = plt.figure(figsize=(7.20, 8.45))
+    outer = fig.add_gridspec(
+        2,
+        1,
+        height_ratios=[1.0, 1.18],
+        left=0.08,
+        right=0.985,
+        top=0.955,
+        bottom=0.025,
+        hspace=0.34,
+    )
+    top = outer[0].subgridspec(1, 2, width_ratios=[1.08, 1.12], wspace=0.34)
+    ax_a = fig.add_subplot(top[0, 0])
+    pair = top[0, 1].subgridspec(1, 2, width_ratios=[1.12, 2.05], wspace=0.14)
+    ax_c6 = fig.add_subplot(pair[0, 0])
+    ax_c88 = fig.add_subplot(pair[0, 1], sharey=ax_c6)
+    plot_panel_a(ax_a, strategy1, c6, c88)
+    plot_rounds(ax_c6, c6, C6_BLUE, "C6 (R1-R5)", (0.55, 6.7))
+    plot_rounds(ax_c88, c88, C88_RED, "C88 (Parent, R1-R13)", (-0.55, 16.2))
+    ax_c6.set_ylabel("Model score")
+    ax_c6.set_xticks([1, 2, 3, 4, 5])
+    ax_c6.set_xticklabels(["R1", "R2", "R3", "R4", "R5"])
+    ax_c88.set_xticks(list(range(0, 14)))
+    ax_c88.set_xticklabels(["Parent"] + [f"R{i}" for i in range(1, 14)], rotation=90, ha="center", fontsize=6)
+    ax_c88.tick_params(axis="x", pad=1)
+    ax_c88.tick_params(labelleft=False)
+    ax_c6.set_ylim(0.36, 0.98)
+    ax_c88.text(
+        1.02,
+        GATE,
+        "0.60",
+        transform=ax_c88.get_yaxis_transform(),
+        ha="left",
+        va="center",
+        fontsize=6.5,
+        color="#767676",
+        clip_on=False,
+    )
+    panel_letter(ax_c6, "B", x=-0.28, y=1.08)
+
+    gallery = outer[1].subgridspec(
+        3,
+        3,
+        height_ratios=[0.10, 1.0, 0.12],
+        hspace=0.03,
+        wspace=0.04,
+    )
+    frames = [
+        ("c1", "C1    Strategy 1: outer shell", f"Edited site to epitope, {c1_near} Å"),
+        ("c2", "C2    Strategy 1: 1-site repair", "One edited site"),
+        ("c88", "C88 R11    Strategy 2: greedy rim", f"Edited site to epitope, {c88_near} Å"),
+    ]
+    kickers = []
+    for index, (tag, kicker, caption) in enumerate(frames):
+        kick = fig.add_subplot(gallery[0, index])
+        write_kicker(kick, kicker)
+        kickers.append(kick)
+        show_structure(fig.add_subplot(gallery[1, index]), images[tag])
+        write_caption(fig.add_subplot(gallery[2, index]), caption)
+    panel_letter(kickers[0], "C", x=-0.04, y=0.15)
+
+    assert_figure_text(fig)
+    OUT_DIR.mkdir(parents=True, exist_ok=True)
+    fig.savefig(PNG_PATH, dpi=300, bbox_inches="tight", pad_inches=0.03)
+    fig.savefig(PDF_PATH, bbox_inches="tight", pad_inches=0.03)
+    plt.close(fig)
+    png = Image.open(PNG_PATH)
+    print(
+        f"PNG  {PNG_PATH}  {png.size[0]}x{png.size[1]}  bytes {PNG_PATH.stat().st_size}",
+        flush=True,
+    )
+    print(f"PDF  {PDF_PATH}  bytes {PDF_PATH.stat().st_size}", flush=True)
+    png.close()
+
+
+if __name__ == "__main__":
+    build()

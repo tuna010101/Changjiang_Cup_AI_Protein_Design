@@ -1,0 +1,123 @@
+design_id	esm_source	length	esm_max	ptx_min	btz_min	chai1_iptm	max_ident_to_51	decision
+c006__mpnn_surf_8	esmfold2_surface26	80	0.8945				0.85	SAME_CLUSTER_AS_51
+r3c006__mpnn_surf_6	esmfold2_surface26r3	80	0.8942	0.8357	0.7863	0.564	0.85	SAME_CLUSTER_AS_51
+r4c006__mpnn_surf_8	esmfold2_surface26r4	80	0.8942	0.8242	0.7729	0.5123	0.8125	SAME_CLUSTER_AS_51
+r2c006__mpnn_surf_3	esmfold2_surface26r2	80	0.8941	0.8271	0.7611	0.4405	0.825	SAME_CLUSTER_AS_51
+c006__mpnn_surf_4	esmfold2_surface26	80	0.8939				0.95	SAME_CLUSTER_AS_51
+c006__mpnn_surf_6	esmfold2_surface26	80	0.8938				0.8875	SAME_CLUSTER_AS_51
+r2c006__mpnn_surf_8	esmfold2_surface26r2	80	0.8937	0.8462	0.769	0.4702	0.825	SAME_CLUSTER_AS_51
+t3c006__r2step_1	esmfold2_r2step	80	0.8936	0.8277	0.7715	0.5669	0.8375	SAME_CLUSTER_AS_51
+c006__mpnn_surf_2	esmfold2_surface26	80	0.8936				0.85	SAME_CLUSTER_AS_51
+r2c006__mpnn_surf_1	esmfold2_surface26r2	80	0.8934	0.8434	0.7671	0.5027	0.85	SAME_CLUSTER_AS_51
+t3c006__r2step_2	esmfold2_r2step	80	0.8932	0.8266	0.7585	0.5133	0.8375	SAME_CLUSTER_AS_51
+r2c006__mpnn_surf_2	esmfold2_surface26r2	80	0.8932	0.8341	0.762	0.5817	0.85	SAME_CLUSTER_AS_51
+t3c006__r2step_3	esmfold2_r2step	80	0.893	0.8245	0.7669	0.5899	0.85	SAME_CLUSTER_AS_51
+t3c006__step3_1	esmfold2_step3	80	0.8925	0.8413	0.7869	0.6095	0.9	SAME_CLUSTER_AS_51
+r3c006__mpnn_surf_2	esmfold2_surface26r3	80	0.8925	0.8308	0.7875	0.5621	0.825	SAME_CLUSTER_AS_51
+c006__mpnn_surf_1	esmfold2_surface26	80	0.8922				0.8625	SAME_CLUSTER_AS_51
+c006__mpnn_surf_5	esmfold2_surface26	80	0.8922				0.9375	SAME_CLUSTER_AS_51
+r3c006__mpnn_surf_1	esmfold2_surface26r3	80	0.8922	0.8268	0.7807	0.5889	0.8375	SAME_CLUSTER_AS_51
+c006__mpnn_surf_7	esmfold2_surface26	80	0.8921				0.9375	SAME_CLUSTER_AS_51
+r4c006__mpnn_surf_4	esmfold2_surface26r4	80	0.8919	0.8446	0.7616	0.5808	0.9	SAME_CLUSTER_AS_51
+r4c006__mpnn_surf_7	esmfold2_surface26r4	80	0.8917	0.8348	0.7655	0.5845	0.875	SAME_CLUSTER_AS_51
+r5c006__mpnn_surf_6	esmfold2_surface26r5	80	0.8917	0.8314	0.7685	0.6472	0.85	SAME_CLUSTER_AS_51
+c006__mpnn_surf_3	esmfold2_surface26	80	0.8916	0.8392	0.7664	0.3787	0.875	SAME_CLUSTER_AS_51
+r4c006__mpnn_surf_6	esmfold2_surface26r4	80	0.8916	0.8311	0.7701	0.6048	0.85	SAME_CLUSTER_AS_51
+c042__mpnn_surf_5	esmfold2_surface26	92	0.8652				0.913	SAME_CLUSTER_AS_51
+t3c045__r2step_4	esmfold2_r2step	80	0.864	0.8163	0.7989	0.6275	0.7375	SAME_CLUSTER_AS_51
+t3c045__r2step_2	esmfold2_r2step	80	0.8638	0.8146	0.7999	0.5992	0.7375	SAME_CLUSTER_AS_51
+c045__mpnn_surf_6	esmfold2_surface26	80	0.8638				0.7875	SAME_CLUSTER_AS_51
+t3c045__r2step_1	esmfold2_r2step	80	0.8631	0.8159	0.8028	0.6248	0.75	SAME_CLUSTER_AS_51
+r2c045__mpnn_surf_1	esmfold2_surface26r2	80	0.8629	0.8168	0.7973	0.6447	0.75	SAME_CLUSTER_AS_51
+t3c045__r2step_3	esmfold2_r2step	80	0.8614	0.8163	0.7627	0.629	0.725	SAME_CLUSTER_AS_51
+c017__mpnn_surf_8	esmfold2_surface26	92	0.859				0.7826	SAME_CLUSTER_AS_51
+c045__mpnn_surf_1	esmfold2_surface26	80	0.8589				0.8125	SAME_CLUSTER_AS_51
+t3c016__r2step_2	esmfold2_r2step	68	0.8587	0.7495	0.7951	0.6785	0.4	PROMOTE
+r3c016__mpnn_surf_3	esmfold2_surface26r3	68	0.8585	0.7876	0.7922	0.6845	0.3824	CAP_10_OR_DUP
+r2c021__mpnn_surf_3	esmfold2_surface26r2	80	0.8581	0.8227	0.8312	0.7178	0.875	SAME_CLUSTER_AS_51
+r2c016__mpnn_surf_1	esmfold2_surface26r2	68	0.8576	0.7773	0.777	0.699	0.3676	CAP_10_OR_DUP
+r4c016__mpnn_surf_1	esmfold2_surface26r4	68	0.8575	0.7633	0.7772	0.7045	0.3676	CAP_10_OR_DUP
+r3c016__mpnn_surf_1	esmfold2_surface26r3	68	0.8573	0.7997	0.771	0.7126	0.3733	CAP_10_OR_DUP
+t3c016__r2step_1	esmfold2_r2step	68	0.857	0.7461	0.7611	0.7051	0.3816	CAP_10_OR_DUP
+t3c047__step3r2_2	esmfold2_step3r2	90	0.857	0.7878	0.808	0.6671	0.8556	SAME_CLUSTER_AS_51
+c047__mpnn_surf_6	esmfold2_surface26	90	0.8569				0.9111	SAME_CLUSTER_AS_51
+t3c021__r2step_2	esmfold2_r2step	80	0.8568	0.8218	0.8134	0.7186	0.85	SAME_CLUSTER_AS_51
+t3c047__step3_2	esmfold2_step3	90	0.8568	0.7935	0.8013	0.6639	0.8556	SAME_CLUSTER_AS_51
+c042__mpnn_surf_3	esmfold2_surface26	92	0.8565	0.7779	0.7753	0.6981	0.8587	SAME_CLUSTER_AS_51
+r3c045__mpnn_surf_1	esmfold2_surface26r3	80	0.8565	0.8101	0.7976	0.6562	0.75	SAME_CLUSTER_AS_51
+r4c016__mpnn_surf_7	esmfold2_surface26r4	68	0.8564	0.7843	0.7905	0.6921	0.4	CAP_10_OR_DUP
+t3c042__step3_1	esmfold2_step3	92	0.8561	0.7939	0.7677	0.7273	0.9891	SAME_CLUSTER_AS_51
+t3c047__step3r2_1	esmfold2_step3r2	90	0.8561	0.7864	0.7958	0.6738	0.8778	SAME_CLUSTER_AS_51
+t3c021__r2step_1	esmfold2_r2step	80	0.856	0.8216	0.8176	0.7201	0.8625	SAME_CLUSTER_AS_51
+r2c042__mpnn_surf_1	esmfold2_surface26r2	92	0.856	0.7986	0.7527	0.6586	0.9022	SAME_CLUSTER_AS_51
+r3c016__mpnn_surf_8	esmfold2_surface26r3	68	0.8558	0.7869	0.7754	0.6853	0.3889	CAP_10_OR_DUP
+r3c021__mpnn_surf_3	esmfold2_surface26r3	80	0.8552	0.8142	0.7795	0.7335	0.8125	SAME_CLUSTER_AS_51
+r11c088__mpnn_surf_8	esmfold2_surface26r11	68	0.8549	0.7953	0.7614	0.4275	0.4	PROMOTE
+r10c088__mpnn_surf_7	esmfold2_surface26r10	68	0.8548	0.7956	0.7836	0.4625	0.4	CAP_10_OR_DUP
+c045__mpnn_surf_4	esmfold2_surface26	80	0.8547				0.8375	SAME_CLUSTER_AS_51
+r2c047__mpnn_surf_2	esmfold2_surface26r2	90	0.8547	0.7972	0.8043	0.6986	0.8667	SAME_CLUSTER_AS_51
+c045__mpnn_surf_8	esmfold2_surface26	80	0.8543				0.8	SAME_CLUSTER_AS_51
+t3c047__step3_1	esmfold2_step3	90	0.8541	0.7938	0.8087	0.6687	0.8667	SAME_CLUSTER_AS_51
+r3c045__mpnn_surf_3	esmfold2_surface26r3	80	0.8541	0.8209	0.8074	0.626	0.8125	SAME_CLUSTER_AS_51
+r3c088__mpnn_surf_4	esmfold2_surface26r3	68	0.854	0.7952	0.7588	0.4348	0.4	CAP_10_OR_DUP
+r3c045__mpnn_surf_6	esmfold2_surface26r3	80	0.8539	0.8161	0.8156	0.678	0.7875	SAME_CLUSTER_AS_51
+r4c016__mpnn_surf_2	esmfold2_surface26r4	68	0.8538	0.7155	0.7687	0.6791	0.3875	CAP_10_OR_DUP
+t3c026__step3b_1	esmfold2_step3b	75	0.8537	0.7944	0.7822	0.7469	0.9733	SAME_CLUSTER_AS_51
+r3c016__mpnn_surf_7	esmfold2_surface26r3	68	0.8537	0.7958	0.7621	0.6906	0.4125	CAP_10_OR_DUP
+r12c088__mpnn_surf_3	esmfold2_surface26r12	68	0.8536	0.7944	0.781	0.4896	0.4118	CAP_10_OR_DUP
+r2c016__mpnn_surf_2	esmfold2_surface26r2	68	0.8536	0.6826	0.7478	0.7071	0.4267	CAP_10_OR_DUP
+r5c088__mpnn_surf_4	esmfold2_surface26r5	68	0.8536	0.7964	0.7511	0.4537	0.4079	CAP_10_OR_DUP
+r10c088__mpnn_surf_3	esmfold2_surface26r10	68	0.8535	0.7964	0.7479	0.4541	0.4079	CAP_10_OR_DUP
+r2c047__mpnn_surf_6	esmfold2_surface26r2	90	0.8535	0.805	0.8095	0.7012	0.9	SAME_CLUSTER_AS_51
+r5c090__mpnn_surf_3	esmfold2_surface26r5	76	0.8535	0.8	0.7876	0.7127	0.8026	SAME_CLUSTER_AS_51
+r11c088__mpnn_surf_3	esmfold2_surface26r11	68	0.8534	0.7958	0.7772	0.4826	0.4118	CAP_10_OR_DUP
+t3c088__s3r13_1	esmfold2_surface26r13	68	0.8534	0.795	0.7773	0.4219	0.4	CAP_10_OR_DUP
+r2c021__mpnn_surf_5	esmfold2_surface26r2	80	0.8534	0.8105	0.7682	0.7255	0.8	SAME_CLUSTER_AS_51
+r4c016__mpnn_surf_6	esmfold2_surface26r4	68	0.8533	0.7991	0.7811	0.6757	0.3971	CAP_10_OR_DUP
+r9c088__mpnn_surf_3	esmfold2_surface26r9	68	0.8533	0.7961	0.7822	0.4553	0.4118	CAP_10_OR_DUP
+r10c088__mpnn_surf_6	esmfold2_surface26r10	68	0.8531	0.7953	0.7709	0.4116	0.4133	CAP_10_OR_DUP
+r3c016__mpnn_surf_6	esmfold2_surface26r3	68	0.8531	0.7985	0.7777	0.675	0.3971	CAP_10_OR_DUP
+r6c090__mpnn_surf_8	esmfold2_surface26r6	76	0.8531	0.8009	0.788	0.7133	0.7763	SAME_CLUSTER_AS_51
+r9c088__mpnn_surf_4	esmfold2_surface26r9	68	0.853	0.7965	0.7425	0.4559	0.4079	CAP_10_OR_DUP
+c042__mpnn_surf_2	esmfold2_surface26	92	0.8529	0.7803	0.7795	0.7053	0.8804	SAME_CLUSTER_AS_51
+r4c088__mpnn_surf_4	esmfold2_surface26r4	68	0.8529	0.7965	0.7582	0.4465	0.4079	CAP_10_OR_DUP
+r11c088__mpnn_surf_2	esmfold2_surface26r11	68	0.8527	0.7961	0.7853	0.4227	0.4133	CAP_10_OR_DUP
+r12c088__mpnn_surf_2	esmfold2_surface26r12	68	0.8527	0.7963	0.7811	0.4246	0.4133	CAP_10_OR_DUP
+r7c088__mpnn_surf_3	esmfold2_surface26r7	68	0.8527	0.7964	0.7541	0.4473	0.4079	CAP_10_OR_DUP
+t3c047__step3_3	esmfold2_step3	90	0.8526	0.7857	0.7981	0.668	0.8889	SAME_CLUSTER_AS_51
+r10c088__mpnn_surf_2	esmfold2_surface26r10	68	0.8526	0.7961	0.7819	0.4259	0.4133	CAP_10_OR_DUP
+r3c016__mpnn_surf_5	esmfold2_surface26r3	68	0.8526	0.7794	0.7658	0.7114	0.3947	CAP_10_OR_DUP
+r4c016__mpnn_surf_8	esmfold2_surface26r4	68	0.8526	0.752	0.797	0.6972	0.4133	CAP_10_OR_DUP
+r6c090__mpnn_surf_3	esmfold2_surface26r6	76	0.8526	0.7989	0.7863	0.712	0.7895	SAME_CLUSTER_AS_51
+r9c088__mpnn_surf_2	esmfold2_surface26r9	68	0.8526	0.7962	0.782	0.4255	0.4133	CAP_10_OR_DUP
+r11c088__mpnn_surf_4	esmfold2_surface26r11	68	0.8524	0.7962	0.7419	0.4562	0.4079	CAP_10_OR_DUP
+r8c088__mpnn_surf_5	esmfold2_surface26r8	68	0.8523	0.7957	0.7579	0.4096	0.4267	CAP_10_OR_DUP
+r12c088__mpnn_surf_4	esmfold2_surface26r12	68	0.8522	0.7964	0.7408	0.453	0.4079	CAP_10_OR_DUP
+r3c016__mpnn_surf_2	esmfold2_surface26r3	68	0.8522	0.7951	0.7798	0.7086	0.4267	CAP_10_OR_DUP
+r2c021__mpnn_surf_1	esmfold2_surface26r2	80	0.8521	0.8124	0.7976	0.722	0.8375	SAME_CLUSTER_AS_51
+r9c088__mpnn_surf_1	esmfold2_surface26r9	68	0.8521	0.7954	0.7586	0.3838	0.4267	CAP_10_OR_DUP
+r11c088__mpnn_surf_1	esmfold2_surface26r11	68	0.852	0.7956	0.7622	0.4168	0.4267	CAP_10_OR_DUP
+r12c088__mpnn_surf_1	esmfold2_surface26r12	68	0.852	0.7956	0.7677	0.4183	0.4267	CAP_10_OR_DUP
+r8c088__mpnn_surf_4	esmfold2_surface26r8	68	0.852	0.7933	0.7589	0.4168	0.4118	CAP_10_OR_DUP
+c021__mpnn_surf_5	esmfold2_surface26	80	0.8519				0.875	SAME_CLUSTER_AS_51
+r3c021__mpnn_surf_6	esmfold2_surface26r3	80	0.8519	0.8	0.7657	0.7178	0.8625	SAME_CLUSTER_AS_51
+c036__mpnn_surf_8	esmfold2_surface26	70	0.8515				0.4342	PROMOTE
+c042__mpnn_surf_6	esmfold2_surface26	92	0.8515	0.7947	0.7658	0.6567	0.8804	SAME_CLUSTER_AS_51
+r10c088__mpnn_surf_1	esmfold2_surface26r10	68	0.8515	0.7958	0.7624	0.4065	0.4267	CAP_10_OR_DUP
+c021__mpnn_surf_3	esmfold2_surface26	80	0.8514				0.85	SAME_CLUSTER_AS_51
+r2c042__mpnn_surf_3	esmfold2_surface26r2	92	0.8513	0.7805	0.7918	0.6695	0.8261	SAME_CLUSTER_AS_51
+r3c045__mpnn_surf_7	esmfold2_surface26r3	80	0.8513	0.8256	0.8151	0.6546	0.75	SAME_CLUSTER_AS_51
+r6c088__mpnn_surf_7	esmfold2_surface26r6	68	0.8513	0.7969	0.7846	0.4378	0.4211	CAP_10_OR_DUP
+c045__mpnn_surf_3	esmfold2_surface26	80	0.8512				0.7875	SAME_CLUSTER_AS_51
+r4c016__mpnn_surf_5	esmfold2_surface26r4	68	0.8511	0.7952	0.765	0.6982	0.4125	CAP_10_OR_DUP
+r3c088__mpnn_surf_3	esmfold2_surface26r3	68	0.8509	0.7916	0.7831	0.4314	0.4265	CAP_10_OR_DUP
+r6c090__mpnn_surf_6	esmfold2_surface26r6	76	0.8509	0.7995	0.7966	0.6759	0.7763	SAME_CLUSTER_AS_51
+r2c042__mpnn_surf_2	esmfold2_surface26r2	92	0.8508	0.7928	0.7895	0.7247	0.8804	SAME_CLUSTER_AS_51
+r3c045__mpnn_surf_2	esmfold2_surface26r3	80	0.8507	0.8151	0.24	0.6292	0.725	SAME_CLUSTER_AS_51
+r6c090__mpnn_surf_5	esmfold2_surface26r6	76	0.8507	0.8003	0.7561	0.7119	0.8158	SAME_CLUSTER_AS_51
+c042__mpnn_surf_8	esmfold2_surface26	92	0.8506	0.7918	0.7573	0.7345	0.9239	SAME_CLUSTER_AS_51
+r5c088__mpnn_surf_3	esmfold2_surface26r5	68	0.8505	0.7942	0.7837	0.4563	0.4118	CAP_10_OR_DUP
+c021__mpnn_surf_4	esmfold2_surface26	80	0.8504				0.825	SAME_CLUSTER_AS_51
+r2c047__mpnn_surf_7	esmfold2_surface26r2	90	0.8504	0.7978	0.8015	0.698	0.8556	SAME_CLUSTER_AS_51
+r11c088__mpnn_surf_5	esmfold2_surface26r11	68	0.8503	0.7947	0.7598	0.4431	0.4133	CAP_10_OR_DUP
+r5c088__mpnn_surf_5	esmfold2_surface26r5	68	0.85	0.7944	0.7554	0.4372	0.4133	CAP_10_OR_DUP

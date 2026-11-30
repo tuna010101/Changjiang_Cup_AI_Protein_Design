@@ -1,0 +1,9 @@
+alt_rank	design_id	cluster_raw	origin_family	length	length_bin	esm_mean_minus_sd	W_used	p_08434	hard_pass
+1	c036__mpnn_surf_8	36	PXDesign	70	short	0.832255	0.069969	0.416667	1
+2	run_0_il7ra_wide_L80_chunk2_sample_9_seq0_seq0_sample_0	45	PXDesign	80	mid	0.821650	0.155398	0.583333	1
+3	run_0_il7ra_b3_wide_L76_chunk3_sample_117_seq0_seq0_sample_0	38	PXDesign	76	mid	0.817226	0.101677	0.083333	1
+4	run_0_il7ra_core_L90_chunk3_sample_33_seq0_seq0_sample_0	203	PXDesign	90	long	0.816401	0.253407	0.083333	1
+5	il7ra_core_L68_rank_8	74	PXDesign	68	short	0.815924	0.386268	0.083333	1
+6	run_0_il7ra_wide_L80_chunk1_sample_105_seq0_seq0_sample_0	211	PXDesign	80	mid	0.808963	0.619235	0.083333	1
+7	run_0_il7ra_core_L75_chunk0_sample_37_seq0_seq0_sample_0	171	PXDesign	75	short	0.806186	0.332285	0.083333	1
+8	il7ra_core_l78_s363454_mpnn1	94	BindCraft	78	mid	0.797085	0.254717	0.083333	1

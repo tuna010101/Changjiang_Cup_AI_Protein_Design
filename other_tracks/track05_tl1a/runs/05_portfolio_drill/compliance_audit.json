@@ -1,0 +1,25 @@
+{
+  "n_seats": 20,
+  "violations": 0,
+  "len_range": [
+    72,
+    94
+  ],
+  "max_cys": 0,
+  "max_chem_liabilities": 0,
+  "max_chainC_clash_2p5": 0,
+  "min_glycan_A": 3.51,
+  "max_novelty_pct": 42.05,
+  "max_intra20_pairwise_identity": 0.4595,
+  "families": {
+    "pxdesign": 17,
+    "mosaic": 2,
+    "rfd3": 1
+  },
+  "epitopes": {
+    "dr3de": 7,
+    "rim": 11,
+    "floor": 1,
+    "c03v": 1
+  }
+}
