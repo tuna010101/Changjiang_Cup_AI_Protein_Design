@@ -1,7 +1,7 @@
 {
   "n_seats": 20,
   "target_seats": 20,
-  "pool_valid_unique": 740,
+  "pool_valid_unique": 748,
   "cys2_pass": 20,
   "chem0_pass": 20,
   "max_novelty_pct": 48.36,
@@ -11,12 +11,12 @@
   ],
   "ipsae_min_med_max": [
     0.5446,
-    0.6099,
+    0.6141,
     0.7772
   ],
   "iptm_min_med_max": [
-    0.8005,
-    0.8571,
+    0.8037,
+    0.8611,
     0.9334
   ],
   "max_pairwise_cdr123_id_pct": 43.75,
