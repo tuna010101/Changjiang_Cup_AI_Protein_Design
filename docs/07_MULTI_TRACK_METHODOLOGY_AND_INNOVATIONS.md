@@ -7,16 +7,7 @@
 
 ## 1. 四大核心科学创新思想总览
 
-我们在全 7 个赛道的算法研发与大规模计算验证中，提炼并固化了以下四项紧密耦合的科学创新：
-
-```mermaid
-flowchart LR
-    I1["1. 流形投影梯度直优与多范式生成漏斗<br/>(19-AA Simplex-APGM + Multi-Origin Funnel)"]
-    I2["2. 高分辨局部亚域向全长受体+MSA 迁移<br/>(Subdomain Crop-to-Full Receptor & C3 Symmetry)"]
-    I3["3. 内嵌式可开发性与零化学风险框架移植<br/>(In-Loop Liability Scrubbing & 6 VHH Scaffolds)"]
-    I4["4. 多模型正交共识与 MILP 组合优化<br/>(5-Oracle Consensus + SciPy MILP 20-Seat Portfolio)"]
-    I1 --> I2 --> I3 --> I4
-```
+我们在全 7 个赛道的算法研发与大规模计算验证中，提炼并固化了四项紧密耦合的科学创新：（1）流形投影梯度直优与多范式生成漏斗（`19-AA Simplex-APGM + Multi-Origin Funnel`）；（2）高分辨局部亚域向全长受体+MSA 迁移（`Subdomain Crop-to-Full Receptor & C3 Symmetry`）；（3）内嵌式可开发性与零化学风险框架移植（`In-Loop Liability Scrubbing & 6 VHH Scaffolds`）；（4）多模型正交共识与 MILP 组合优化（`5-Oracle Consensus + SciPy MILP 20-Seat Portfolio`）。
 
 ---
 
@@ -30,8 +21,10 @@ flowchart LR
 我们在 `other_tracks/shared_vhh/vhh_esmfold2_lib.py` 中从流形几何底层解决了这一问题：
 - 定义 19 维概率单纯形 $\Delta^{18} = \{p \in \mathbb{R}^{19}_{\ge 0} \mid \sum_{k=1}^{19} p_k = 1\}$，对应剔除 `C` 后的 19 种标准氨基酸字母表 $\Sigma_{19}$。
 - 构建可微封装层 `BanCdrCysteine(LossTerm)`：在每次前向传播进入 `SetPositions` 之前，在半胱氨酸索引 $c_{\text{idx}}$ 处动态插入常数零向量：
-  $$\mathbf{P}_{20}(i, \cdot) = \operatorname{insert}\big(\mathbf{P}_{19}(i, \cdot),\, c_{\text{idx}},\, 0.0\big), \quad \forall i \in \mathcal{I}_{\text{CDR}}$$
-  从而在数学上保证 $\partial \mathcal{L} / \partial P(i, \text{Cys}) \equiv 0$，所有梯度质量 100% 分配在合法的 19 种氨基酸流形上，同时框架区 $\mathcal{I}_{\text{FR}}$ 的两处保守 `Cys` 保持刚性锁定（全链恒为 `n_cys = 2`；对于 Minibinder 赛道则全链禁用 `Cys`，恒为 `n_cys = 0`）。
+
+$$\mathbf{P}_{20}(i, \cdot) = \operatorname{insert}\big(\mathbf{P}_{19}(i, \cdot),\, c_{\text{idx}},\, 0.0\big), \quad \forall i \in \mathcal{I}_{\text{CDR}}$$
+
+从而在数学上保证 $\partial \mathcal{L} / \partial P(i, \text{Cys}) \equiv 0$，所有梯度质量 100% 分配在合法的 19 种氨基酸流形上，同时框架区 $\mathcal{I}_{\text{FR}}$ 的两处保守 `Cys` 保持刚性锁定（全链恒为 `n_cys = 2`；对于 Minibinder 赛道则全链禁用 `Cys`，恒为 `n_cys = 0`）。
 
 ### 2.2 双阶段软/硬温度退火与多目标复合损失函数
 
@@ -40,6 +33,7 @@ flowchart LR
 2. **硬分布尖锐坍缩阶段（Sharp Simplex Projection, $N_{\text{sharp}} = 20$ 步）**：引入对数屏障正则项（Log-Barrier weight），迫使每个可设计位点的概率分布坍缩至接近 One-Hot 顶点，消除连续松弛与离散解码之间的落差（Discretization Gap）。
 
 复合损失函数耦合了折叠置信度、界面几何与大语言模型进化似然：
+
 $$\mathcal{L}(\mathbf{P}_{19}) = 0.5\,\mathcal{L}_{\text{within-binder}}(k=2) + 0.8\,\mathcal{L}_{\text{contact}}(\mathcal{I}_{\text{CDR}}, \mathcal{I}_{\text{epi}}, d_0=20\,\text{\AA}) + 0.2\,\mathcal{L}_{R_g} + 0.05\,\mathcal{L}_{\text{PAE}_{\text{inter}}} + 0.04\,\mathcal{L}_{\text{ipTM}} + \lambda_{\text{PLL}}\,\mathcal{L}_{\text{ESMC-6B}}$$
 
 ### 2.3 多范式异构生成漏斗（Multi-Origin Generative Funnel）
@@ -109,8 +103,10 @@ $$\mathcal{L}(\mathbf{P}_{19}) = 0.5\,\mathcal{L}_{\text{within-binder}}(k=2) + 
 我们在 `vhh_esmfold2_lib.py` 中实现了内嵌于解码闭环的 `scrub_liabilities()` 算法：
 1. **跨边界全扫描**：`liability_hits(seq, mutable_set)` 扫描全链所有二肽与三肽窗口，捕获任何包含至少一个可设计位点的风险基序（含 FR–CDR 边界）。
 2. **最大熵位点优先替换（Maximum-Entropy Site Prioritization）**：对于检出的风险窗口，计算窗口内各可设计位点 $q$ 在 Simplex-APGM 输出 PSSM 上的香农信息熵：
-   $$H(q) = -\sum_{a \in \Sigma_{19}} P_{20}(q, a) \ln P_{20}(q, a)$$
-   优先选择 **熵 $H(q)$ 最大** 的位点进行替换——因为高熵代表折叠主干对该位点的氨基酸身份最不挑剔，替换该位点对界面结合自由能与 pLDDT 的扰动最小。
+
+$$H(q) = -\sum_{a \in \Sigma_{19}} P_{20}(q, a) \ln P_{20}(q, a)$$
+
+优先选择 **熵 $H(q)$ 最大** 的位点进行替换——因为高熵代表折叠主干对该位点的氨基酸身份最不挑剔，替换该位点对界面结合自由能与 pLDDT 的扰动最小。
 3. **单调递减守恒准则**：按该位点 PSSM 概率从次优氨基酸（2nd-best AA，排除 `Cys`）向下依次尝试；**仅当全链总风险计数 `chem_liability_count(trial) < chem_liability_count(current)` 严格下降时才接受编辑**，杜绝「消除一个 `NG` 却在隔壁拼出一个新的 `NS` 或 `NxS/T`」的振荡。若单点替换受阻，自动触发窗口内双位点联合回退搜索。
 4. **实测效果**：全 7 赛道最终入选的 **140 条（7×20）组合序列 100% 实现 `chem_liabilities = 0`**，且绝大多数候选仅需 `0–2` 次微创单点擦除即可达标。
 
@@ -133,18 +129,22 @@ $$\mathcal{L}(\mathbf{P}_{19}) = 0.5\,\mathcal{L}_{\text{within-binder}}(k=2) + 
 $$\max_{\mathbf{x} \in \{0,1\}^n,\, \mathbf{y} \in \{0,1\}^m} \quad \sum_{i=1}^{n} \Big( W_{\text{seat}} + S_{\text{consensus}}(i) \Big) x_i$$
 
 **满足硬性线性约束（Subject to）**：
+
 1. **总席位上限约束**：
-   $$\sum_{i=1}^{n} x_i \le K_{\text{seats}} \quad (K_{\text{seats}} = 20)$$
-   其中巨大的席位权重 $W_{\text{seat}} = 10.0 \gg S_{\text{consensus}}(i)$ 确保在可行域内优先填满全部 20 个席位。
-2. **成对序列/CDR 相似度冲突图互斥约束**：
-   对任意候选对 $(i, j)$，若其在全局序列比对（`PairwiseAligner`）下的相似度违反多样性阈值：
-   - Minibinder 赛道：$\operatorname{ID}_{\text{global}}(i, j) \ge 0.50$（含显式跨簇碰撞对如 Track 7 的 $\{C6, C178\}$ `0.5104`）；
-   - VHH 赛道：$\operatorname{ID}_{\text{CDR123}}(i, j) \ge \tau_{\text{CDR}}$ 或 $\operatorname{ID}_{\text{CDR3}}(i, j) \ge \tau_{\text{CDR}}$（实践中収紧至 $\tau_{\text{CDR}} \in [0.40, 0.47]$，严格满足 $< 50\%$）；
-   则向线性约束矩阵添加一条边冲突不等式：
-   $$x_i + x_j \le 1, \quad \forall (i, j) \in \mathcal{E}_{\text{conflict}}$$
+
+$$\sum_{i=1}^{n} x_i \le K_{\text{seats}} \quad (K_{\text{seats}} = 20)$$
+
+其中席位权重 $W_{\text{seat}} = 10.0 \gg S_{\text{consensus}}(i)$ 确保在可行域内优先填满全部 20 个席位。
+
+2. **成对序列/CDR 相似度冲突图互斥约束**：对任意候选对 $(i, j)$，若其在全局序列比对（`PairwiseAligner`）下的相似度违反多样性阈值（Minibinder 赛道 $\operatorname{ID}_{\text{global}}(i, j) \ge 0.50$；VHH 赛道 $\operatorname{ID}_{\text{CDR123}}(i, j) \ge \tau_{\text{CDR}}$ 或 $\operatorname{ID}_{\text{CDR3}}(i, j) \ge \tau_{\text{CDR}}$，$\tau_{\text{CDR}} \in [0.40, 0.47]$），则向线性约束矩阵添加一条边冲突不等式：
+
+$$x_i + x_j \le 1, \quad \forall (i, j) \in \mathcal{E}_{\text{conflict}}$$
+
 3. **多骨架/多家族覆盖指示关联与下限约束**：
-   $$y_k - \sum_{i \in \mathcal{P}_k} x_i \le 0, \quad \forall k \in \{1, \dots, m\}$$
-   $$\sum_{k=1}^{m} y_k \ge M_{\min} \quad (\text{VHH 赛道所有 5 个靶点均达成 } \sum y_k = 6 \text{ 种框架 100\% 全覆盖})$$
+
+$$y_k - \sum_{i \in \mathcal{P}_k} x_i \le 0, \quad \forall k \in \{1, \dots, m\}$$
+
+$$\sum_{k=1}^{m} y_k \ge M_{\min}$$
 
 ---
 
