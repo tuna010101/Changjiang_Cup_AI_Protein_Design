@@ -1,8 +1,20 @@
 # 可视化画廊
 
-公开图是三张主图和五张补图。主图在 `docs/figures/`，补图在 `docs/figures/supplementary/`。图中只有编号、分数、距离和结构偏差，没有氨基酸序列。首页只嵌主图；本页给出每张图的面板定义。旧文件名 `fig1_four_model_landscape` 至 `fig5_peak_valley_v2_wetlab` 不再作为发布图。
+公开图是四张主图和五张补图。主图在 `docs/figures/`，补图在 `docs/figures/supplementary/`。图中只有编号、分数、距离和结构偏差，没有氨基酸序列。首页只嵌主图与补图；本页给出每张图的面板定义。
 
 PNG 与同名 PDF 成对存放。距离以成图像素所依据的坐标为准，并在下面写成图上标签和未舍入测量值。
+
+---
+
+## 主图 0　`main_fig0_pipeline_architecture.png`
+
+![主图0 端到端计算架构与分步精修效果](figures/main_fig0_pipeline_architecture.png)
+
+A 是端到端四阶段方法学与工具架构：Stage I 靶点构象与空间位阻锁定（`3DI3_B_WT_I66` 野生型回补、16 个 IL-7 正构表位残基与 `Val58/Leu80/Tyr139` 热点三联体、4×N-糖基化盾与 `9XEA` 溶液 NMR 跨膜同源二聚体包膜）；Stage II 五大异构生成引擎（`PXDesign-d`、`RFdiffusion3 + 0-Cys SolubleMPNN`、`Mosaic-Boltz2` 与 `Mosaic-Protenix` 19-AA 禁 Cys 单纯形梯度幻觉 `Simplex-APGM`，以及 `BindCraft`，共生成 3,513 条唯一序列）；Stage III 生成后三步定向精修（PSSM 最大熵引导的 `NG/NS/DG/DS/NxS/T` 化学风险擦除、冻结 `< 8 Å` 界面的单轮外缘 `SolubleMPNN + ESMC` 保守外壳重设计、四模型木桶短板止损准则）；Stage IV 五预言机正交验证（`5-seed ESMFold2`、`3-seed Protenix`、`3-seed Boltz-2`、`3-seed Chai-1` 与 `True AF2-IG`）、双供应商湿实验 $Q_1$ 峰谷过滤、`10 ns` OpenMM 显式溶剂动力学与 `SciPy MILP` 20 席组合优化。
+
+B 是从 3,513 条唯一生成序列至最终 20 个锁定席位的逐级筛选与精修漏斗。
+
+C 是三个代表性入围簇（`C1`, `C2`, `C44`）在分步精修前（斜线空心柱，Parent）与精修后（实心柱，Refined child）跨越四大结构预言机（`ESMFold2`, `Protenix`, `Boltz-2`, `Chai-1`）及化学负债的定量对比：`C1` 消除 1 处 `NG` 并使 Chai-1 ipTM 从 0.777 提升至 0.809；`C2` 单点修复 `NG12` 使 Protenix 方向最小值从 0.699 跨过 0.75 门槛升至 0.780；`C44` 保守表面重设计使 Chai-1 ipTM 从 0.557 跨过 0.60 门槛升至 0.722。
 
 ---
 
@@ -112,6 +124,7 @@ B 是 C42（`il7ra_wide_L92_rank_1`，席位 #6，PXDesign）的预测界面，�
 
 | 图 | PNG | PDF |
 | --- | --- | --- |
+| 主图 0 | `docs/figures/main_fig0_pipeline_architecture.png` | `docs/figures/main_fig0_pipeline_architecture.pdf` |
 | 主图 1 | `docs/figures/main_fig1_evolution_ingenuity.png` | `docs/figures/main_fig1_evolution_ingenuity.pdf` |
 | 主图 2 | `docs/figures/main_fig2_hero_atomic_binding.png` | `docs/figures/main_fig2_hero_atomic_binding.pdf` |
 | 主图 3 | `docs/figures/main_fig3_peak_valley_map.png` | `docs/figures/main_fig3_peak_valley_map.pdf` |

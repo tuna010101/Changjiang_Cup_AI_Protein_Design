@@ -1,32 +1,42 @@
 # *De Novo* Design of Orthogonal-Consensus Minibinders Targeting Human IL-7Rα
 
-Calculation and structural validation repository for *de novo* cysteine-free minibinders targeting the human Interleukin-7 Receptor $\alpha$ ectodomain (**IL-7Rα**, UniProt `P16871-1`, residues `Glu21–Asp239`). Additional campaign directories for the remaining six receptor and cytokine targets (`EGFR`, `TNF-α`, `GLP-1R`, `TfR1`, `TL1A`, and `TNFR1`) are archived under [`other_tracks/`](other_tracks/).
+**[English](README.md) | [简体中文 (Chinese README)](README_zh.md)**
+
+Computational design and structural verification repository for *de novo* cysteine-free minibinders targeting the human Interleukin-7 Receptor $\alpha$ ectodomain (**IL-7Rα**, UniProt `P16871-1`, residues `Glu21–Asp239`). Additional campaign directories for the remaining six receptor and cytokine targets (`EGFR`, `TNF-α`, `GLP-1R`, `TfR1`, `TL1A`, and `TNFR1`) are archived under [`other_tracks/`](other_tracks/).
 
 ---
 
 ## Main Figures
 
-### Figure 1 | Conservative shell editing preserves cross-model consensus over multi-round rim saturation
+### Figure 1 | End-to-end multi-paradigm design, stepwise refinement, and 5-oracle verification architecture
 
-![Figure 1: Conservative shell vs. multi-round rim evolution](docs/figures/main_fig1_evolution_ingenuity.png)
+![Figure 1: End-to-end computational architecture and stepwise refinement](docs/figures/main_fig0_pipeline_architecture.png)
 
-**Figure 1.** Comparison of two surface-optimization regimes on IL-7Rα minibinders. **Strategy 1 (Conservative shell & single-point liability rescue):** `C1` modifies only 10/96 surface positions relative to its un-evolved parent ($\ge 8.1\text{ \AA}$ from the IL-7 orthosteric epitope), and `C2`, `C10`, `C16`, `C24` apply targeted single-point deamidation/isomerization rescues. These trajectories maintain high orthogonal structure-prediction agreement (`C1` 5-seed ESMFold2 $\text{ipSAE} = 0.898$, Chai-1 $\text{ipTM} = 0.809$). **Strategy 2 (Single-oracle rim saturation):** Multi-round outer-rim evolution guided solely by ESMFold2 (`C6` R1–R5; surface family `C88` Parent–R13, $6.5\text{ \AA}$ from the epitope) inflates single-model ESMFold2 $\text{ipSAE}$ while causing severe degradation on the orthogonal Chai-1 oracle (`C6` R2 Chai-1 $\text{ipTM} = 0.441$; `C88` R11 Chai-1 $\text{ipTM} = 0.428$).
-
----
-
-### Figure 2 | Atomic interface architecture of the predicted `C1`–IL-7Rα complex
-
-![Figure 2: Predicted C1–IL-7Rα complex and atomic binding pockets](docs/figures/main_fig2_hero_atomic_binding.png)
-
-**Figure 2.** Structural analysis of the predicted `C1`–IL-7Rα complex (`boltz2_core_L96_b011_r0__mpnn_surf_6`). **(A)** Global complex topology on the wild-type-restored receptor template (`3DI3_B_WT_I66`). Superposition of crystallographic N-acetylglucosamine (NAG) moieties at `Asn29` and `Asn131` confirms a minimum heavy-atom glycan clearance of $11.1\text{ \AA}$ ($11.09\text{ \AA}$), while the restored `Ile66` polymorph site lies $27.6\text{ \AA}$ ($27.63\text{ \AA}$) from the binder interface. **(B)** Polar salt-bridge and hydrogen-bond anchor (`Asp102 OD2 – Lys93 NZ` at $2.21\text{ \AA}$; `Thr104 OG1 – Lys93 NZ` at $3.44\text{ \AA}$; `Gly55 O – Gln65 NE2` at $3.43\text{ \AA}$). **(C)** Hydrophobic elbow core packing against the receptor hotspot triad `Val58`, `Leu80`, and `Tyr139`, flanked by backbone-to-sidechain hydrogen bonds (`Leu81 N – Asn16 OD1` at $2.71\text{ \AA}$ and `Phe79 O – Asn16 ND2` at $3.06\text{ \AA}$). In explicit-solvent 10 ns OpenMM molecular dynamics (`amber14/tip3p`, 310 K, 0.15 M NaCl), `C1` maintains an internal backbone $\text{C}\alpha\text{ RMSD} = 0.99\text{ \AA}$, $90.9\%$ native epitope contact retention, and an average of $9.1$ cross-chain hydrogen bonds and $3.6$ salt bridges.
+**Figure 1.** Overview of the computational design, stepwise refinement, and multi-oracle validation workflow. **(A)** Four-stage architecture integrating target conformational and steric locking (`3DI3_B_WT_I66` wild-type restoration, `Val58/Leu80/Tyr139` orthosteric triad, 4$\times$ N-glycan shield, and `9XEA` transmembrane homodimer envelope), five heterogeneous generative engines (`PXDesign-d`, `RFdiffusion3 + SolubleMPNN`, `Mosaic-Boltz2`, `Mosaic-Protenix` 19-AA Simplex-APGM, and `BindCraft`), three-step post-generation refinement (entropy-guided chemical liability scrubbing of `NG/NS/DG/DS/NxS/T` motifs, interface-frozen `< 8 Å` outer-shell `SolubleMPNN + ESMC-6B` redesign, and a 4-oracle floor stop-loss rule), and five-oracle orthogonal verification (`5-seed ESMFold2`, `3-seed Protenix`, `3-seed Boltz-2`, `3-seed Chai-1`, and `True AF2-Initial-Guess`) coupled with `10 ns` explicit-solvent OpenMM molecular dynamics and `SciPy MILP` 20-seat portfolio optimization. **(B)** Quantitative candidate survival cascade across the 3,513 unique design pool down to the 20 locked portfolio seats. **(C)** Before-versus-after stepwise refinement profiles across all four structure-prediction oracles (`ESMFold2`, `Protenix`, `Boltz-2`, and `Chai-1`) for three representative portfolio clusters: `C1` (Seat #2; 10-site conservative outer-shell MPNN + `NG` removal boosts Chai-1 $\text{ipTM}$ from $0.777$ to $0.809$ and 5-seed ESMFold2 $\text{ipSAE}$ to $0.898$), `C2` (Seat #1; surgical single-site `NG12` repair lifts the Protenix directional floor from $0.699$ across the $0.75$ gate to $0.780$ and Chai-1 $\text{ipTM}$ from $0.704$ to $0.744$), and `C44` (Seat #8; conservative surface MPNN rescues Chai-1 $\text{ipTM}$ from $0.557$ across the $0.60$ gate to $0.722$).
 
 ---
 
-### Figure 3 | Peak–valley multi-oracle triage calibrated on a dual-vendor wet-lab consensus cohort
+### Figure 2 | Conservative shell editing preserves cross-model consensus over multi-round rim saturation
 
-![Figure 3: Peak-valley consensus triage on dual-vendor wet-lab cohort](docs/figures/main_fig3_peak_valley_map.png)
+![Figure 2: Conservative shell vs. multi-round rim evolution](docs/figures/main_fig1_evolution_ingenuity.png)
 
-**Figure 3.** Empirical calibration of multi-oracle directional $\text{ipSAE}$ aggregation on an experimental IL-7Rα wet-lab benchmark ($n = 74$ dual-vendor consensus designs: $35$ verified binders, $39$ verified non-binders). **(A)** Joint distribution of the 10-directional mean score ($\text{mean}_{10}$) versus the worst-case directional floor ($\text{min}_{10}$). The vertical threshold at the first-quintile boundary ($Q_1$) eliminates $15/15$ experimental non-binders ($0/15$ binders on the left) while retaining $35/35$ ($100\%$) true positive binders on the right. **(B)** Empirical binder hit rate across $\text{mean}_{10}$ quintiles ($0/15, 8/15, 8/15, 9/15, 10/14$) with Wilson $95\%$ confidence intervals. **(C)** Leave-one-out cross-validated AUROC across sub-cohorts (consensus cohort $\text{AUROC} = 0.737$, $95\%$ CI: $0.620$–$0.850$).
+**Figure 2.** Stepwise trajectory comparison between conservative outer-shell refinement (**Strategy 1**) and greedy single-oracle rim saturation (**Strategy 2**). **(A)** Joint trajectory in the ESMFold2 $\text{ipSAE}$ versus orthogonal Chai-1 $\text{ipTM}$ plane. Hollow circles denote pre-refinement parent designs and dashed arrows trace their single-step transitions to the refined portfolio candidates (`C1`, `C2`, `C10`, `C16`, `C24`), all of which eliminate chemical liabilities (`1 -> 0`) while remaining well above the Chai-1 $\text{ipTM} = 0.60$ consensus gate. **(B)** Round-by-round divergence under Strategy 2 (`C6` R1–R5 and surface family `C88` Parent–R13): multi-round outer-rim mutations selected solely on ESMFold2 keep ESMFold2 $\text{ipSAE}$ artificially high ($0.855$–$0.894$) while Chai-1 $\text{ipTM}$ collapses below $0.45$ (`C6` R2: $0.441$; `C88` R11: $0.428$). **(C)** Target-aligned structural comparison showing edited C$\alpha$ positions (gold spheres) relative to the IL-7Rα interface for `C1` (10/96 outer-shell edits, $\ge 8.1\text{ \AA}$ from the epitope), `C2` (1 surgical `NG12` repair), and `C88` R11 (14/68 greedy rim edits encroaching to $6.5\text{ \AA}$ from the epitope).
+
+---
+
+### Figure 3 | Atomic interface architecture of the predicted `C1`–IL-7Rα complex
+
+![Figure 3: Predicted C1–IL-7Rα complex and atomic binding pockets](docs/figures/main_fig2_hero_atomic_binding.png)
+
+**Figure 3.** Structural analysis of the predicted `C1`–IL-7Rα complex (`boltz2_core_L96_b011_r0__mpnn_surf_6`). **(A)** Global complex topology on the wild-type-restored receptor template (`3DI3_B_WT_I66`). Superposition of crystallographic N-acetylglucosamine (NAG) moieties at `Asn29` and `Asn131` confirms a minimum heavy-atom glycan clearance of $11.1\text{ \AA}$ ($11.09\text{ \AA}$), while the restored `Ile66` polymorph site lies $27.6\text{ \AA}$ ($27.63\text{ \AA}$) from the binder interface. **(B)** Polar salt-bridge and hydrogen-bond anchor (`Asp102 OD2 – Lys93 NZ` at $2.21\text{ \AA}$; `Thr104 OG1 – Lys93 NZ` at $3.44\text{ \AA}$; `Gly55 O – Gln65 NE2` at $3.43\text{ \AA}$). **(C)** Hydrophobic elbow core packing against the receptor hotspot triad `Val58`, `Leu80`, and `Tyr139`, flanked by backbone-to-sidechain hydrogen bonds (`Leu81 N – Asn16 OD1` at $2.71\text{ \AA}$ and `Phe79 O – Asn16 ND2` at $3.06\text{ \AA}$). In explicit-solvent 10 ns OpenMM molecular dynamics (`amber14/tip3p`, 310 K, 0.15 M NaCl), `C1` maintains an internal backbone $\text{C}\alpha\text{ RMSD} = 0.99\text{ \AA}$, $90.9\%$ native epitope contact retention, and an average of $9.1$ cross-chain hydrogen bonds and $3.6$ salt bridges.
+
+---
+
+### Figure 4 | Peak–valley multi-oracle triage calibrated on a dual-vendor wet-lab consensus cohort
+
+![Figure 4: Peak-valley consensus triage on dual-vendor wet-lab cohort](docs/figures/main_fig3_peak_valley_map.png)
+
+**Figure 4.** Empirical calibration of multi-oracle directional $\text{ipSAE}$ aggregation on an experimental IL-7Rα wet-lab benchmark ($n = 74$ dual-vendor consensus designs: $35$ verified binders, $39$ verified non-binders). **(A)** Joint distribution of the 10-directional mean score ($\text{mean}_{10}$) versus the worst-case directional floor ($\text{min}_{10}$). The vertical threshold at the first-quintile boundary ($Q_1$) eliminates $15/15$ experimental non-binders ($0/15$ binders on the left) while retaining $35/35$ ($100\%$) true positive binders on the right. **(B)** Empirical binder hit rate across $\text{mean}_{10}$ quintiles ($0/15, 8/15, 8/15, 9/15, 10/14$) with Wilson $95\%$ confidence intervals. **(C)** Leave-one-out cross-validated AUROC across sub-cohorts (consensus cohort $\text{AUROC} = 0.737$, $95\%$ CI: $0.620$–$0.850$).
 
 ---
 

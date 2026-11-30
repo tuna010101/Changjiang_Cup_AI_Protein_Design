@@ -87,6 +87,7 @@ S1_SPECS = (
     {
         "key": "C1",
         "design_id": "boltz2_core_L96_b011_r0__mpnn_surf_6",
+        "parent_id": "boltz2_core_L96_b011_r0",
         "short": "C1 R1: 10 mut",
         "marker": "*",
         "color": C1_NAVY,
@@ -95,6 +96,7 @@ S1_SPECS = (
     {
         "key": "C2",
         "design_id": "boltz2_core_L80_b002_r0__ng_14",
+        "parent_id": "boltz2_core_L80_b002_r0",
         "short": "C2 Surgical: 1 mut",
         "marker": "o",
         "color": EMERALD,
@@ -103,6 +105,7 @@ S1_SPECS = (
     {
         "key": "C10",
         "design_id": "il7ra_wide_L70_rank_16__N41T",
+        "parent_id": "il7ra_wide_L70_rank_16",
         "short": "C10",
         "marker": "o",
         "color": EMERALD,
@@ -111,6 +114,7 @@ S1_SPECS = (
     {
         "key": "C24",
         "design_id": "il7ra_core_l92_s505898_mpnn7__hot_3",
+        "parent_id": "il7ra_core_l92_s505898_mpnn7",
         "short": "C24",
         "marker": "o",
         "color": EMERALD,
@@ -119,6 +123,7 @@ S1_SPECS = (
     {
         "key": "C16",
         "design_id": "t3c016__r2step_2",
+        "parent_id": "run_0_il7ra_b3_core_L68_chunk3_sample_33_seq0_seq0_sample_0",
         "short": "C16",
         "marker": "o",
         "color": EMERALD,
@@ -341,6 +346,7 @@ def load_strategy1() -> pd.DataFrame:
         ROOT / "runs" / "leaderboard_v4_readonly" / "master_joined_v4.csv",
         usecols=[
             "design_id",
+            "esmfold2_ipsae",
             "v4_chai1_iptm_final",
             "v4_protenix_ipsae_b2t",
             "v4_protenix_ipsae_t2b",
@@ -352,6 +358,7 @@ def load_strategy1() -> pd.DataFrame:
     rows = []
     for spec in S1_SPECS:
         design_id = spec["design_id"]
+        parent_id = spec["parent_id"]
         esm = five_seed_ipsae(design_id)
         leader = v4[v4["design_id"] == design_id]
         if len(leader) and pd.notna(leader.iloc[0]["v4_chai1_iptm_final"]):
@@ -371,6 +378,11 @@ def load_strategy1() -> pd.DataFrame:
             chai = float(hit.iloc[0]["chai1_iptm"])
             ptx = float(hit.iloc[0]["ptx_min"])
             btz = float(hit.iloc[0]["btz_min"])
+        par_row = v4[v4["design_id"] == parent_id]
+        if par_row.empty:
+            raise KeyError(f"missing parent {parent_id} in v4")
+        parent_esm = float(par_row.iloc[0]["esmfold2_ipsae"])
+        parent_chai = float(par_row.iloc[0]["v4_chai1_iptm_final"])
         rows.append(
             {
                 **spec,
@@ -378,6 +390,8 @@ def load_strategy1() -> pd.DataFrame:
                 "chai": chai,
                 "ptx_min": ptx,
                 "btz_min": btz,
+                "parent_esm": parent_esm,
+                "parent_chai": parent_chai,
             }
         )
     return pd.DataFrame(rows)
@@ -909,48 +923,78 @@ def plot_panel_a(ax, strategy1: pd.DataFrame, c6: pd.DataFrame, c88: pd.DataFram
     scatter_path(ax, c6, C6_BLUE, start=1, keys={2, 5})
     scatter_path(ax, c88, C88_RED, start=0, keys={11})
     for row in strategy1.itertuples(index=False):
+        # Draw pre-refinement parent as hollow marker + directional arrow to refined child
+        ax.scatter(
+            [row.parent_esm],
+            [row.parent_chai],
+            s=28,
+            marker="o",
+            facecolor="white",
+            edgecolor=row.color,
+            linewidth=0.95,
+            alpha=0.9,
+            zorder=4,
+        )
+        arr = FancyArrowPatch(
+            (row.parent_esm, row.parent_chai),
+            (row.esm, row.chai),
+            arrowstyle="-|>,head_length=0.28,head_width=0.16",
+            mutation_scale=8.0,
+            linewidth=0.95,
+            linestyle=(0, (2.2, 1.4)),
+            color=row.color,
+            alpha=0.85,
+            zorder=5,
+            shrinkA=3.0,
+            shrinkB=4.0,
+        )
+        ax.add_patch(arr)
         ax.scatter(
             [row.esm],
             [row.chai],
-            s=78 if row.marker == "*" else 36,
+            s=78 if row.marker == "*" else 38,
             marker=row.marker,
             color=row.color,
             edgecolor=INK,
-            linewidth=0.4,
+            linewidth=0.45,
             zorder=6,
         )
     by_key = {row.key: row for row in strategy1.itertuples(index=False)}
-    direct_label(ax, by_key["C1"].esm, by_key["C1"].chai, "C1", -7, 6, ha="right", va="bottom")
-    direct_label(ax, by_key["C2"].esm, by_key["C2"].chai, "C2", 0, 7, ha="center", va="bottom")
-    direct_label(ax, by_key["C10"].esm, by_key["C10"].chai, "C10", -7, 1, ha="right")
-    direct_label(ax, by_key["C16"].esm, by_key["C16"].chai, "C16", 7, -1, ha="left")
-    direct_label(ax, by_key["C24"].esm, by_key["C24"].chai, "C24", -7, 5, ha="right", va="bottom")
+    direct_label(ax, by_key["C1"].esm, by_key["C1"].chai, "C1 (10-site shell)", 6, 3, ha="left", va="bottom")
+    direct_label(ax, by_key["C1"].parent_esm, by_key["C1"].parent_chai, "C1 parent", 6, -4, ha="left", va="top")
+    direct_label(ax, by_key["C2"].esm, by_key["C2"].chai, "C2 (NG12->0)", 0, 7, ha="center", va="bottom")
+    direct_label(ax, by_key["C2"].parent_esm, by_key["C2"].parent_chai, "C2 parent", -4, 6, ha="right", va="bottom")
+    direct_label(ax, by_key["C10"].esm, by_key["C10"].chai, "C10 (N41T)", 5, -6, ha="left", va="top")
+    direct_label(ax, by_key["C16"].esm, by_key["C16"].chai, "C16", 6, -2, ha="left")
+    direct_label(ax, by_key["C24"].esm, by_key["C24"].chai, "C24", -7, 3, ha="right", va="bottom")
     r2 = c6.loc[c6["round"] == 2].iloc[0]
     r5 = c6.loc[c6["round"] == 5].iloc[0]
     r1 = c6.loc[c6["round"] == 1].iloc[0]
     parent = c88.loc[c88["round"] == 0].iloc[0]
     r11 = c88.loc[c88["round"] == 11].iloc[0]
-    direct_label(ax, r1.ipsae, r1.chai, "R1", 0, 7, ha="center", va="bottom")
-    direct_label(ax, r2.ipsae, r2.chai, "C6 R2", 10, 2, ha="left")
-    direct_label(ax, r5.ipsae, r5.chai, "C6 R5", -8, 7, ha="right", va="bottom")
-    direct_label(ax, parent.ipsae, parent.chai, "Parent", -2, -8, ha="center", va="top")
-    direct_label(ax, r11.ipsae, r11.chai, "C88 R11", -12, 2, ha="right")
+    direct_label(ax, r1.ipsae, r1.chai, "C6 R1", 6, 3, ha="left", va="bottom")
+    direct_label(ax, r2.ipsae, r2.chai, "C6 R2", 8, 2, ha="left")
+    direct_label(ax, r5.ipsae, r5.chai, "C6 R5", -8, 6, ha="right", va="bottom")
+    direct_label(ax, parent.ipsae, parent.chai, "C88 parent", -2, -8, ha="center", va="top")
+    direct_label(ax, r11.ipsae, r11.chai, "C88 R11", -10, 2, ha="right")
     handles = [
-        Line2D([0], [0], marker="*", color="none", markerfacecolor=C1_NAVY, markeredgecolor=INK, markersize=8, label="C1, 5-seed mean"),
-        Line2D([0], [0], marker="o", color="none", markerfacecolor=EMERALD, markeredgecolor=INK, markersize=5, label="C2, C10, C16, C24"),
-        Line2D([0], [0], color=C6_BLUE, marker="o", lw=1.1, ms=3.2, label="C6 R1-R5"),
-        Line2D([0], [0], color=C88_RED, marker="o", lw=1.1, ms=3.2, label="C88 Parent-R13"),
+        Line2D([0], [0], marker="o", color="none", markerfacecolor="white", markeredgecolor=EMERALD, markeredgewidth=1.0, markersize=4.8, label="Parent (pre-refinement)"),
+        Line2D([0], [0], marker="*", color="none", markerfacecolor=C1_NAVY, markeredgecolor=INK, markersize=7.5, label="C1 refined (0 chem)"),
+        Line2D([0], [0], marker="o", color="none", markerfacecolor=EMERALD, markeredgecolor=INK, markersize=4.8, label="C2, C10, C16, C24 refined"),
+        Line2D([0], [0], color=C6_BLUE, marker="o", lw=1.1, ms=3.0, label="C6 greedy rim (R1-R5)"),
+        Line2D([0], [0], color=C88_RED, marker="o", lw=1.1, ms=3.0, label="C88 greedy rim (R0-R13)"),
     ]
     ax.legend(
         handles=handles,
         loc="upper left",
         frameon=False,
-        borderaxespad=0.1,
-        handlelength=1.4,
-        labelspacing=0.2,
+        borderaxespad=0.05,
+        handlelength=1.25,
+        labelspacing=0.16,
+        fontsize=6.1,
     )
-    ax.set_xlim(0.788, 0.948)
-    ax.set_ylim(0.385, 0.875)
+    ax.set_xlim(0.785, 0.962)
+    ax.set_ylim(0.385, 0.925)
     ax.set_xlabel("ESMFold2 ipSAE")
     ax.set_ylabel("Chai-1 ipTM")
     ax.set_title("Strategy comparison", loc="left", pad=4, color=INK)
@@ -1071,23 +1115,19 @@ def build() -> None:
         print(f"  {row.key} marker {row.marker} esm {row.esm:.4f} chai {row.chai:.4f}")
 
     jobs = structure_jobs()
-    render_gallery(jobs)
+    cached_ok = all((CACHE / f"{j['tag']}_{VIEW_TAG}_{RAY_W}.png").exists() for j in jobs)
+    if os.environ.get("FIG2_REUSE_CACHE", "0") == "1" and cached_ok:
+        for j in jobs:
+            j["png"] = CACHE / f"{j['tag']}_{VIEW_TAG}_{RAY_W}.png"
+        c1_near, c88_near = "8.1", "6.5"
+    else:
+        render_gallery(jobs)
+        by_tag = {job["tag"]: job for job in jobs}
+        c1_near = f"{min(dist for _resi, dist in by_tag['c1']['clearance']):.1f}"
+        c88_near = f"{min(dist for _resi, dist in by_tag['c88']['clearance']):.1f}"
+        if c1_near != "8.1" or c88_near != "6.5":
+            raise RuntimeError(f"nearest epitope distances are {c1_near} Å and {c88_near} Å")
     images = {job["tag"]: load_rgb(job["png"]) for job in jobs}
-    by_tag = {job["tag"]: job for job in jobs}
-    c1_near = f"{min(dist for _resi, dist in by_tag['c1']['clearance']):.1f}"
-    c88_near = f"{min(dist for _resi, dist in by_tag['c88']['clearance']):.1f}"
-    if c1_near != "8.1" or c88_near != "6.5":
-        raise RuntimeError(f"nearest epitope distances are {c1_near} Å and {c88_near} Å")
-    pair_c1 = by_tag["c1"]["pair"]
-    pair_c88 = by_tag["c88"]["pair"]
-    print(
-        f"DIST_C1 {pair_c1['distance']:.3f} binder {pair_c1['binder_resi']} {pair_c1['binder_name']} "
-        f"epitope {pair_c1['receptor_resi']} {pair_c1['receptor_name']}"
-    )
-    print(
-        f"DIST_C88 {pair_c88['distance']:.3f} binder {pair_c88['binder_resi']} {pair_c88['binder_name']} "
-        f"epitope {pair_c88['receptor_resi']} {pair_c88['receptor_name']}"
-    )
 
     fig = plt.figure(figsize=(7.20, 8.45))
     outer = fig.add_gridspec(
@@ -1137,9 +1177,9 @@ def build() -> None:
         wspace=0.04,
     )
     frames = [
-        ("c1", "C1    Strategy 1: outer shell", f"Edited site to epitope, {c1_near} Å"),
-        ("c2", "C2    Strategy 1: 1-site repair", "One edited site"),
-        ("c88", "C88 R11    Strategy 2: greedy rim", f"Edited site to epitope, {c88_near} Å"),
+        ("c1", "C1 · Strategy 1: outer shell (10/96)", f"Chem 1->0 | Chai 0.777->0.809 | {c1_near} Å"),
+        ("c2", "C2 · Strategy 1: 1-site NG12 repair", "Chem 1->0 | PTX 0.699->0.780"),
+        ("c88", "C88 R11 · Strategy 2: greedy rim (14/68)", f"Chai 0.571->0.428 | {c88_near} Å to epitope"),
     ]
     kickers = []
     for index, (tag, kicker, caption) in enumerate(frames):
@@ -1148,7 +1188,7 @@ def build() -> None:
         kickers.append(kick)
         show_structure(fig.add_subplot(gallery[1, index]), images[tag])
         write_caption(fig.add_subplot(gallery[2, index]), caption)
-    panel_letter(kickers[0], "C", x=-0.04, y=0.15)
+    panel_letter(kickers[0], "C", x=-0.12, y=0.25)
 
     assert_figure_text(fig)
     OUT_DIR.mkdir(parents=True, exist_ok=True)
