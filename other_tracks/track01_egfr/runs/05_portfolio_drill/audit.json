@@ -1,7 +1,7 @@
 {
   "n_seats": 20,
   "target_seats": 20,
-  "pool_valid_unique": 95,
+  "pool_valid_unique": 101,
   "cys2_pass": 20,
   "chem0_pass": 20,
   "max_novelty_pct": 69.83,
