@@ -1,7 +1,7 @@
 {
   "n_seats": 20,
   "target_seats": 20,
-  "pool_valid_unique": 704,
+  "pool_valid_unique": 710,
   "cys2_pass": 20,
   "chem0_pass": 20,
   "max_novelty_pct": 48.36,
@@ -10,7 +10,7 @@
     129
   ],
   "ipsae_min_med_max": [
-    0.4989,
+    0.5101,
     0.5756,
     0.7772
   ],
@@ -32,6 +32,6 @@
     "other_L125": 1,
     "other_L124": 1,
     "other_L119": 1,
-    "other_L120": 1
+    "vhh_syn4_glew_sol_L126": 1
   }
 }

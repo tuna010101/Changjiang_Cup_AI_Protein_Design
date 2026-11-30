@@ -1,7 +1,7 @@
 {
   "n_seats": 20,
   "target_seats": 20,
-  "pool_valid_unique": 77,
+  "pool_valid_unique": 80,
   "cys2_pass": 20,
   "chem0_pass": 20,
   "max_novelty_pct": 70.0,
@@ -10,24 +10,24 @@
     129
   ],
   "ipsae_min_med_max": [
-    0.5218,
-    0.6126,
-    0.7141
+    0.5424,
+    0.6191,
+    0.7498
   ],
   "iptm_min_med_max": [
     0.8209,
-    0.868,
-    0.9003
+    0.8744,
+    0.9321
   ],
   "max_pairwise_cdr123_id_pct": 39.39,
   "max_pairwise_cdr3_id_pct": 37.5,
   "n_frameworks": 6,
   "framework_counts": {
+    "vhh_lla3_kqrel_L123": 3,
     "vhh_alp2_keref_L128": 4,
     "vhh_cam5_ferg_long_L129": 4,
     "vhh_cam1_cAb_L124": 5,
-    "vhh_alp6_y37_sol_L122": 2,
     "vhh_syn4_glew_sol_L126": 2,
-    "vhh_lla3_kqrel_L123": 3
+    "vhh_alp6_y37_sol_L122": 2
   }
 }
