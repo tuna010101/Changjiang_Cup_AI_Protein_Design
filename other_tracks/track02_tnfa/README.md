@@ -20,15 +20,15 @@
 
 In official 471-residue homotrimer ESMFold2 evaluation (`runs/01_positive_controls/esmfold2/pos_controls.csv`), crystal anti-TNF nanobodies exhibit wide variance (`5M2I` VHH1: `ipSAE = 0.7446`, `5M2M` VHH3: `ipSAE = 0.6358`, `8Z8M` TNF30: `ipSAE = 0.0639`, `5M2J` VHH2: `ipSAE = 0.0000`).
 
-From `45` unique hard-passing trimer VHHs, the MILP portfolio solver (`runs/05_portfolio_drill/audit.json`) selected **20 diverse VHHs with 0 compliance violations**:
+From `864` unique hard-passing trimer VHHs, the MILP portfolio solver (`runs/05_portfolio_drill/audit.json`) selected **20 diverse VHHs with 0 compliance violations**:
 
 | Metric / Constraint | Track 2 Portfolio (`20` Seats) | Hard Requirement |
 | :--- | :---: | :---: |
-| **Full-Trimer (`471 aa`) Official `ipSAE` (Min / Median / Max)** | `0.0108` / **`0.1596`** / **`0.5294`** | Maximize |
-| **Full-Trimer (`471 aa`) Official `ipTM` (Min / Median / Max)** | `0.7152` / **`0.7945`** / **`0.8648`** | Maximize |
-| **Sequence Length Range** | `122–129 aa` | `100–150 aa` |
+| **Full-Trimer (`471 aa`) Official `ipSAE` (Min / Median / Max)** | `0.3580` / **`0.4810`** / **`0.7031`** | Maximize |
+| **Full-Trimer (`471 aa`) Official `ipTM` (Min / Median / Max)** | `0.8262` / **`0.8493`** / **`0.8942`** | Maximize |
+| **Sequence Length Range** | `118–129 aa` | `100–150 aa` |
 | **Exact Canonical Disulfide (`2 Cys`) & Zero Liabilities (`chem = 0`)** | **`20 / 20` (100%)** | `100%` |
-| **Max Identity vs. 18 Known Anti-TNF VHH/Fab & WT TNF-α (`>=80%` cov)** | **`69.49%`** | `<= 70.0%` |
-| **Max Pairwise `CDR1+2+3` / `CDR3` Identity Across 20 Seats** | **`39.39%`** / **`46.67%`** | `< 50.0%` |
-| **Distinct VHH Frameworks Covered** | **`6 / 6`** (`syn4:5, cam5:5, lla3:3, cam1:3, alp6:2, alp2:2`) | $\ge 4$ |
-| **Multi-Engine Origin Representation** | **ESMFold2-APGM (`17`) + Boltz-2-APGM (`3`)** | Multi-origin |
+| **Max Identity vs. 18 Known Anti-TNF VHH/Fab & WT TNF-α (`>=80%` cov)** | **`69.92%`** | `<= 70.0%` |
+| **Max Pairwise `CDR1+2+3` / `CDR3` Identity Across 20 Seats** | **`46.67%`** / **`46.15%`** | `< 50.0%` |
+| **Distinct VHH Frameworks / Length Topologies Covered** | **`12`** (`syn4:4, other_L126:3, cam5:2, other_L121..125:8, lla3:1, alp6:1`) | $\ge 4$ |
+| **Multi-Engine Origin Representation** | **RFantibody+PSSM-Scrub (`14`) + ESMFold2-APGM (`6`)** | Multi-origin |

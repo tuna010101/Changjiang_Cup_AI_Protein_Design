@@ -18,14 +18,14 @@
 
 ## 2. Full-Receptor Official Performance & MILP 20-Seat Portfolio
 
-Transferring our 105aa-ECD-optimized VHHs to the **full 384-residue receptor + 7,482-sequence MSA** yielded an extraordinary leap in full-receptor folding confidence: **all 20 selected portfolio seats achieved full-receptor `ipSAE > 0.40`, with a median of `0.5664` (top `0.6777`) and median `ipTM` of `0.8422` (top `0.8870`)**.
+Transferring our 105aa-ECD-optimized VHHs to the **full 384-residue receptor + 7,482-sequence MSA** (`261` unique valid candidates) yielded an extraordinary leap in full-receptor folding confidence: **all 20 selected portfolio seats achieved full-receptor `ipSAE >= 0.5154`, with a median of `0.6230` (top `0.7894`, exceeding the strongest crystal control `9J1P_5` `0.5326`) and median `ipTM` of `0.8597` (top `0.9218`)**.
 
 | Metric / Constraint | Track 3 Portfolio (`20` Seats, `runs/05_portfolio_drill/audit.json`) | Hard Requirement |
 | :--- | :---: | :---: |
-| **Full-GPCR (`384 aa` + MSA) Official `ipSAE` (Min / Median / Max)** | `0.4073` / **`0.5664`** / **`0.6777`** | Maximize |
-| **Full-GPCR (`384 aa` + MSA) Official `ipTM` (Min / Median / Max)** | `0.7425` / **`0.8422`** / **`0.8870`** | Maximize |
-| **Sequence Length Range** | `122–129 aa` | `100–150 aa` |
+| **Full-GPCR (`384 aa` + MSA) Official `ipSAE` (Min / Median / Max)** | `0.5154` / **`0.6230`** / **`0.7894`** | Maximize |
+| **Full-GPCR (`384 aa` + MSA) Official `ipTM` (Min / Median / Max)** | `0.8368` / **`0.8597`** / **`0.9218`** | Maximize |
+| **Sequence Length Range** | `119–129 aa` | `100–150 aa` |
 | **Exact Canonical Disulfide (`2 Cys`) & Zero Liabilities (`chem = 0`)** | **`20 / 20` (100%)** | `100%` |
-| **Max Identity vs. 38 Known GLP-1R Binders/Peptides (`>=80%` cov)** | **`47.75%`** | `<= 70.0%` |
-| **Max Pairwise `CDR1+2+3` / `CDR3` Identity Across 20 Seats** | **`35.48%`** / **`46.67%`** | `< 50.0%` |
-| **Distinct VHH Frameworks Covered** | **`6 / 6`** (`alp2:5, syn4:4, cam1:3, alp6:3, cam5:3, lla3:2`) | $\ge 4$ |
+| **Max Identity vs. 38 Known GLP-1R Binders/Peptides (`>=80%` cov)** | **`47.83%`** | `<= 70.0%` |
+| **Max Pairwise `CDR1+2+3` / `CDR3` Identity Across 20 Seats** | **`36.36%`** / **`40.00%`** | `< 50.0%` |
+| **Distinct VHH Frameworks Covered** | **`7`** (`syn4:5, lla3:4, alp2:3, cam1:3, alp6:2, cam5:2, other_L119:1`) | $\ge 4$ |
