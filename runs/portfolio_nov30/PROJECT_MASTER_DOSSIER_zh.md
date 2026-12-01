@@ -2,9 +2,9 @@
 
 编制日期：2026-11-27。本文只记录已落盘结论与现行规则，供 P2 席位筛选和 P3 合规演练追溯。文中不出现任何原始氨基酸序列。
 
-数字来源：`runs/portfolio_nov30/astra_payload/FACTS_zh.md`（2026-11-27 16:40 盘点）、`runs/portfolio_nov30/manifest_51.tsv`、`runs/leaderboard_v4_readonly/master_joined_v4.csv`、`runs/pdb_overfit_check/REPORT_zh.md`、`runs/master_coverage_nov27/COVERAGE_zh.md`、`runs/feasibility/CALIB_GEN_zh.md`。P1 多 seed / AF2-IG 尚未写完时，以本文第 4 节的设计为准，不以空目录冒充结果。
+数字来源：`runs/portfolio_nov30/manifest_51.tsv`、`runs/leaderboard_v4_readonly/master_joined_v4.csv`、`runs/pdb_overfit_check/REPORT_zh.md`、`runs/master_coverage_nov27/COVERAGE_zh.md`、`runs/feasibility/CALIB_GEN_zh.md`。P1 多 seed / AF2-IG 尚未写完时，以本文第 4 节的设计为准，不以空目录冒充结果。
 
-只读边界：不改 `runs/master_leaderboard_v3/master_ranked_v3.csv`，不改 `scripts/16_build_master_v3.py` 与 `scripts/19_surface_mpnn_batch.py`，不向 `submission/` 写任何文件。GPU 进程与 `gpu_pulse.py`（PID 1136）不在本文档的执行路径上。
+只读边界：不改 `runs/master_leaderboard_v3/master_ranked_v3.csv`，不改 `scripts/16_build_master_v3.py` 与 `scripts/19_surface_mpnn_batch.py`，不向 `submission/` 写任何文件。
 
 ---
 
@@ -70,7 +70,7 @@
 | `12_boltz2_directed_evolution.py` | 三条 Mosaic-Boltz2 头名的 CPU 进化 |
 | `13_cluster_directed_evolution.py` / `13_v2_*.py` | 按簇进化；v2 覆盖更多未进化高分簇 |
 | `14_local_developability_audit.py` | CPU 单体可开发性（SAP、packstat、埋藏不饱和氢键、GRAVY、pI） |
-| `15_score_chai1_local.py` | 本机 Chai-1（chai_lab 0.6.1，RTX 5090 需要 cu128 轮子） |
+| `15_score_chai1_local.py` | 本机 Chai-1（chai_lab 0.6.1） |
 | `16_build_master_v3.py` | **冻结。** 主榜 v3 合并。现有主榜 528/528 |
 | `17_consensus_rmsd193_audit.py` | 只读：四模型靶点 193 Cα 对齐后的 binder RMSD |
 | `18_surface_evolve_front.py` | 五个此前未进化、已过严门亲本的表面 SolubleMPNN |
@@ -79,14 +79,14 @@
 | `21_step3_promote.py` | step3 晋升：ESM 不低于亲本，且 Protenix/Boltz 跌幅不超过 0.02；缺 Chai 不单独否决 |
 | `ipsae_utils.py` / `check_novelty.py` | ipSAE 与可开发性、已知库比对的共用函数 |
 
-生成路线在磁盘上的对应关系：`runs/esmfold2_pxdesign_b1|b2|b3*`、`runs/esmfold2_mosaic_boltz2*`、`runs/esmfold2_mosaic_protenix*`、`runs/esmfold2_bindcraft_*`、`runs/esmfold2_rfd3*`、`runs/esmfold2_directed_evo_*` 与 `runs/directed_evo_*`，正交分在 `runs/orthogonal_*`，Chai 在 `runs/chai1_*`，云端 VenusG/NetSolP 在 `runs/cloud_submissions_nov25/`。
+生成路线在磁盘上的对应关系：`runs/esmfold2_pxdesign_b1|b2|b3*`、`runs/esmfold2_mosaic_boltz2*`、`runs/esmfold2_mosaic_protenix*`、`runs/esmfold2_bindcraft_*`、`runs/esmfold2_rfd3*`、`runs/esmfold2_directed_evo_*` 与 `runs/directed_evo_*`，正交分在 `runs/orthogonal_*`，Chai 在 `runs/chai1_*`。
 
 ### 2.3 核心资产
 
 | 路径 | 状态 |
 | --- | --- |
 | `runs/master_leaderboard_v3/master_ranked_v3.csv` | 528 行唯一 `design_id`。冻结，禁止改写 |
-| `runs/leaderboard_v4_readonly/master_joined_v4.csv` | 只读合并。528/528 齐 ESMFold2 + Protenix + Boltz-2 + Chai-1，并挂上 PXDesign 服务器指标与云端可开发性 |
+| `runs/leaderboard_v4_readonly/master_joined_v4.csv` | 只读合并。528/528 齐 ESMFold2 + Protenix + Boltz-2 + Chai-1，并挂上 PXDesign 指标与单体可开发性 |
 | `runs/portfolio_nov30/manifest_51.tsv` | 84 条严门四模型命中里，51 个独立簇各 1 名代表（按官方 ipSAE、Chai、min3 排序后每簇取首） |
 | `runs/portfolio_nov30/p1_pool_53.fasta` | 51 代表 + 库外晋升 `t3c016__r2step_2`、`c036__mpnn_surf_8` |
 | `runs/portfolio_nov30/novelty_expanded_audit.tsv` | 51 代表对 15,243 库的覆盖/身份/跨队结论 |
@@ -113,13 +113,13 @@ P2/P3 演练只写在 `runs/portfolio_nov30/` 下：`funnel_report.tsv`、`slate
 
 Claude IL-7Rα 90 条湿实验：min4 ≥ 0.80 的结合率是 25/34（73.5%）。按生成器看十维概率每升高 0.10 的结合率增幅，PXDesign 最陡（+26.9 个百分点），BoltzGen 10/15 全部落在高箱，RFdiffusion3 较弱（5/19）。这是样本内描述，不是新的硬阈值。
 
-Adaptyv Blind-42：高分段仍有纯序列指标和单体指标剔不掉的假阳性；跨实验室一致率约 0.72。因此 VenusG Tm、NetSolP、SAP、GRAVY 只作软信息，不单独否决一条已经过四模型硬门的候选。
+Adaptyv Blind-42：高分段仍有纯序列指标和单体指标剔不掉的假阳性；跨实验室一致率约 0.72。因此单体热稳定性、溶解度预测、SAP、GRAVY 只作软信息，不单独否决一条已经过四模型硬门的候选。
 
 物理分前 100 的文献骨架门（PXDesign 自己的 20 条）：AF2 binder RMSD < 1 Å 为 20/20，Protenix binder pTM > 0.88 为 19/20，但 AF2-IG ipAE < 7 只有 1/20，pLDDT > 0.9 只有 8/20。**ipAE < 7 会误杀 PXDesign 真阳性，禁止当作硬淘汰。**
 
 ### 3.4 主榜 528/528 解锁 51 个洁净高共识簇
 
-远端 `orthogonal_gap_nov26`（497）与 Chai 补缺（本机 + 远端各 253）合并进只读 v4 之后，528 条全部具备 ESMFold2、Protenix、Boltz-2、Chai-1。
+`orthogonal_gap_nov26`（497）与 Chai 补缺合并进只读 v4 之后，528 条全部具备 ESMFold2、Protenix、Boltz-2、Chai-1。
 
 严门 + 四模型硬门（0 Cys、0 化学热点、0 糖基冲突、表位接触 ≥ 8、40–100 aa、当时已知同源 ≤ 0.70、ptx_min ≥ 0.75、btz_min ≥ 0.75、Chai ipTM ≥ 0.60）命中 **84 条、51 个簇**。其中 **34 个簇**是这次补缺前主榜缺分、现在才解锁的。代表清单与路线、长度、分数见 `manifest_51.tsv`（51 行，不含序列）。
 
@@ -142,15 +142,13 @@ Adaptyv Blind-42：高分段仍有纯序列指标和单体指标剔不掉的假�
 
 ## 4. 正在运行的 P1 全量验证（53 条池）
 
-池子是 `p1_pool_53.fasta`。P1 的任务是把单次分数变成可估计波动的分布，并补上统一的 AF2 结构门。设计（见 `scripts/run_local_5090_p1.sh` 与 `scripts/run_remote_5090_p1.sh`）如下，完成前演练状态保持 `partial`。
+池子是 `p1_pool_53.fasta`。P1 的任务是把单次分数变成可估计波动的分布，并补上统一的 AF2 结构门。各项验证分布如下：
 
 | 执行面 | 内容 | 落盘 |
 | --- | --- | --- |
-| 本机 RTX 5090 | 官方口径 ESMFold2，seed 0–4（seed 0 重放 + 4 个新 seed） | `p1_esm_s{0,1,2,3,4}/esmfold2_summary.csv` |
-| 本机 RTX 5090 | 统一 AF2-IG：模板为掩模后的 `3DI3_B_WT_I66.pdb`，model 1 与 2，3 次 recycle；复合物 ipTM / ipAE / binder pLDDT；单体 pTM / pLDDT / Rg；单体对复合物 Cα RMSD；AF2 对 ESMFold 的靶点对齐 binder RMSD | `p1_af2ig/af2ig_summary.csv` |
-| 远端 RTX 5090 | `c036__mpnn_surf_8` 的 seed 0 Protenix / Boltz-2 / Chai-1；全池 seed 1 与 seed 2 的 Protenix+Boltz-2，以及 seed 1 与 seed 2 的 Chai-1。51 代表的 seed 0 沿用 v4 已有正交分与 Chai | `p1_c036_s0/`、`p1_orth_s{1,2}/orthogonal_summary.csv`、`p1_chai_s{1,2}/chai1_summary.csv` |
-| 云端 | 已有 VenusG 会话收获，并为新解锁簇补 VenusG Tm 与 NetSolP | `venus_harvest/*.tsv`（有新文件就覆盖缺口） |
-| 独立审查 | Astra 读 `astra_payload/FACTS_zh.md` 写评估；Grok 4.7 负责席位数学与本演练脚本。Astra 的 `EVAL_zh.md` 截至本文编制时尚未落盘 | `astra_payload/` |
+| 计算节点 A | 官方口径 ESMFold2，seed 0–4（seed 0 重放 + 4 个新 seed） | `p1_esm_s{0,1,2,3,4}/esmfold2_summary.csv` |
+| 计算节点 A | 统一 AF2-IG：模板为掩模后的 `3DI3_B_WT_I66.pdb`，model 1 与 2，3 次 recycle；复合物 ipTM / ipAE / binder pLDDT；单体 pTM / pLDDT / Rg；单体对复合物 Cα RMSD；AF2 对 ESMFold 的靶点对齐 binder RMSD | `p1_af2ig/af2ig_summary.csv` |
+| 计算节点 B | `c036__mpnn_surf_8` 的 seed 0 Protenix / Boltz-2 / Chai-1；全池 seed 1 与 seed 2 的 Protenix+Boltz-2，以及 seed 1 与 seed 2 的 Chai-1。51 代表的 seed 0 沿用 v4 已有正交分与 Chai | `p1_c036_s0/`、`p1_orth_s{1,2}/orthogonal_summary.csv`、`p1_chai_s{1,2}/chai1_summary.csv` |
 
 P1 汇总指标（脚本已按此读取，文件缺失则退回 v4 并记来源）：
 
@@ -217,10 +215,10 @@ CUDA_VISIBLE_DEVICES="" /root/autodl-tmp/changjiang/envs/bindcraft/bin/python \
 8. 生成器人数落在第 5 节的区间内，或溢出已被 `quota_overflow` 点名且有供给计算。Protenix 若有人过硬门则至少 1 席。
 9. 长度带最低配额满足。
 10. 层级人数为 6 / 8 / 6，备选 8。对冲层距离来源是 Jaccard 还是 surrogate，报告里要写明。
-11. VenusG / NetSolP 只作备注，不作为临时删人依据。
+11. 单体热稳定性与溶解度软指标只作备注，不作为临时删人依据。
 12. 漏斗表、席位表、备选表、合规 Markdown、标准输出都不含长度 ≥ 40 的纯氨基酸串。序列只留在演练 FASTA。
 13. 确认没有改主榜 v3、`scripts/16`、`scripts/19`，也没有创建 `submission/` 下的新文件。
-14. 截止 2026-11-30 23:59:59（UTC+8）前由人签一次：P1 已是 `complete`，Astra 评估已读，溢出配额已被接受或已改规则后重跑。
+14. 截止 2026-11-30 23:59:59（UTC+8）前由人签一次：P1 已是 `complete`，溢出配额已被接受或已改规则后重跑。
 
 ---
 

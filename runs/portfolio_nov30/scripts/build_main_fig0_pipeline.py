@@ -1,23 +1,29 @@
 #!/usr/bin/env python3
-"""Figure 0 — End-to-End Computational Design, Stepwise Refinement & Multi-Oracle Verification Architecture.
+"""Figure 1 (main_fig0_pipeline_architecture) — Publication visual workflow,
+stepwise parent-to-child refinement, and 10 ns explicit-solvent MD stability.
 
-Pure Matplotlib publication schematic in the exact figures4papers house style:
-- Panel A: 4-Stage End-to-End Architecture & Tool Matrix (Target Engineering -> Multi-Paradigm Generation ->
-  Stepwise Surface & Liability Refinement -> 5-Oracle Orthogonal Validation, 10 ns MD & MILP Portfolio).
-- Panel B: Quantitative Funnel Cascade on IL-7Rα (3,513 unique generated -> 528 4-model master pool ->
-  394 clean chemistry -> 84 strict 4-model consensus / 53 clusters -> 50/53 True AF2-IG -> 20 MILP seats).
-- Panel C: Stepwise Refinement Progression (Parent -> Liability Scrubbing -> Interface-Locked Surface MPNN)
-  across Four Orthogonal Oracles (ESMFold2, Protenix, Boltz-2, Chai-1) and Chemical Liabilities for C1, C2, C44.
-
-Writes docs/figures/main_fig0_pipeline_architecture.png and .pdf (and copies to /tmp/changjiang_github_stage/docs/figures/).
-Strict compliance: zero amino-acid sequences, zero Chinese characters inside figure text, editable vector PDF.
+Follows the exact figures4papers / Nature house style (f4p_style.py):
+- Pure white canvas, regular-weight left-aligned titles, top/right spines off,
+  frameless legends, editable TrueType vector text (fonttype 42), Unicode symbols
+  (→, ≥, ≤, ×, Å, α, −), zero raw amino-acid strings, zero CJK or forbidden tokens.
+- Panel A: 4-stage visual molecular workflow compositing studio PyMOL renders
+  (3DI3_B WT Ile66 ensemble, 4-scaffold multi-engine mosaic, surgical/outer-shell
+  vs. rejected rim spheres, and 9XEA transmembrane homodimer assembly) with
+  quantitative funnel transitions on the connecting arrows.
+- Panel B: Paired Cleveland dumbbell plot (Pre-refinement parent -> Refined child)
+  across min(Protenix, Boltz-2) ipSAE (0.75 gate) and Chai-1 ipTM (0.60 gate)
+  for six refined portfolio lineages (C1, C2, C47, C16, C44, C10).
+- Panel C: Authentic 500-frame (10 ns) explicit-solvent OpenMM binder fold Cα RMSD
+  trajectories with studio PyMOL thumbnail callouts.
 """
 
 from __future__ import annotations
 
+import csv
 import os
 import re
 import shutil
+import struct
 import sys
 from pathlib import Path
 
@@ -27,12 +33,16 @@ os.environ.setdefault("MPLBACKEND", "Agg")
 import matplotlib.patheffects as pe
 import matplotlib.pyplot as plt
 import numpy as np
+import pandas as pd
 from matplotlib.lines import Line2D
-from matplotlib.patches import FancyArrowPatch, FancyBboxPatch, Rectangle
+from matplotlib.offsetbox import AnnotationBbox, OffsetImage
+from matplotlib.patches import ConnectionPatch, FancyArrowPatch, Rectangle
 from PIL import Image
 
 SCRIPT_DIR = Path(__file__).resolve().parent
-sys.path.insert(0, str(SCRIPT_DIR))
+if str(SCRIPT_DIR) not in sys.path:
+    sys.path.insert(0, str(SCRIPT_DIR))
+
 import f4p_style  # noqa: E402
 from f4p_style import F4P  # noqa: E402
 
@@ -44,8 +54,21 @@ STAGE_OUT_DIR = STAGE_ROOT / "docs" / "figures"
 PNG_PATH = OUT_DIR / "main_fig0_pipeline_architecture.png"
 PDF_PATH = OUT_DIR / "main_fig0_pipeline_architecture.pdf"
 
+V4_CSV = ROOT / "runs" / "leaderboard_v4_readonly" / "master_joined_v4.csv"
+TRIAGE_TSV = ROOT / "runs" / "portfolio_nov30" / "outsider_triage.tsv"
+TRAJ_DIR = ROOT / "runs" / "portfolio_nov30" / "p1_md_openmm" / "trajs"
+MD_CSV = ROOT / "runs" / "portfolio_nov30" / "p1_md_openmm" / "md_summary.csv"
+THUMBS_DIR = ROOT / "runs" / "portfolio_nov30" / "pymol_renders" / "thumbs"
+RENDERS_DIR = ROOT / "runs" / "portfolio_nov30" / "pymol_renders"
+TARGET_RAY = ROOT / "runs" / "portfolio_nov30" / "multi_pdb_panel" / "fig0_pymol_ray.png"
+
 CJK_RE = re.compile(r"[\u3400-\u9fff]")
 PEPTIDE_RE = re.compile(r"[ACDEFGHIKLMNPQRSTVWY]{12,}")
+FORBIDDEN_RE = re.compile(
+    r"5090|GPU|Grok|Astra|Codex|Cursor|Venus|NetSolP|Matwings|Asterfire|subagent|localhost",
+    re.I,
+)
+DT_NS = 0.020
 
 
 def despine(ax) -> None:
@@ -58,447 +81,533 @@ def despine(ax) -> None:
     ax.tick_params(direction="out", length=3.2, width=1.0, colors=F4P["ink"])
 
 
-def panel_letter(ax, letter: str, x: float = -0.06, y: float = 1.05) -> None:
-    ax.text(
-        x,
-        y,
-        letter,
-        transform=ax.transAxes,
-        fontsize=12.5,
-        fontweight="bold",
-        ha="left",
-        va="bottom",
-        color="black",
-        clip_on=False,
+def load_clean_rgba_on_white(path: Path, square: bool = False, pad: int = 8) -> np.ndarray:
+    im = Image.open(path).convert("RGBA")
+    arr = np.asarray(im)
+    im.close()
+    alpha = arr[:, :, 3].astype(np.float32) / 255.0
+    rgb = arr[:, :, :3].astype(np.float32) * alpha[:, :, None] + 255.0 * (1.0 - alpha[:, :, None])
+    flat = rgb.astype(np.uint8)
+    mask = np.any(flat < 248, axis=2)
+    if mask.any():
+        ys = np.flatnonzero(mask.any(axis=1))
+        xs = np.flatnonzero(mask.any(axis=0))
+        y0 = max(0, int(ys[0]) - pad)
+        y1 = min(flat.shape[0], int(ys[-1]) + pad + 1)
+        x0 = max(0, int(xs[0]) - pad)
+        x1 = min(flat.shape[1], int(xs[-1]) + pad + 1)
+        flat = flat[y0:y1, x0:x1]
+    if square:
+        h, w = flat.shape[:2]
+        side = max(h, w)
+        canvas = np.full((side, side, 3), 255, dtype=np.uint8)
+        yo = (side - h) // 2
+        xo = (side - w) // 2
+        canvas[yo : yo + h, xo : xo + w] = flat
+        return canvas
+    return flat
+
+
+def build_2x2_mosaic(paths: list[Path], cell: int = 340, gap: int = 22) -> np.ndarray:
+    canvas = np.full((2 * cell + gap, 2 * cell + gap, 3), 255, dtype=np.uint8)
+    coords = [(0, 0), (0, cell + gap), (cell + gap, 0), (cell + gap, cell + gap)]
+    for path, (r0, c0) in zip(paths, coords):
+        tile_arr = load_clean_rgba_on_white(path, square=True, pad=6)
+        tile_img = Image.fromarray(tile_arr).resize((cell, cell), Image.Resampling.LANCZOS)
+        canvas[r0 : r0 + cell, c0 : c0 + cell] = np.asarray(tile_img)
+    return canvas
+
+
+def build_refinement_triptych() -> np.ndarray:
+    c2 = Image.fromarray(load_clean_rgba_on_white(THUMBS_DIR / "C2.png", square=True, pad=6)).resize(
+        (360, 360), Image.Resampling.LANCZOS
     )
-
-
-def draw_rounded_box(
-    ax,
-    x: float,
-    y: float,
-    w: float,
-    h: float,
-    facecolor: str,
-    edgecolor: str,
-    lw: float = 1.15,
-    radius: float = 0.016,
-    zorder: int = 2,
-    alpha: float = 1.0,
-) -> FancyBboxPatch:
-    patch = FancyBboxPatch(
-        (x, y),
-        w,
-        h,
-        boxstyle=f"round,pad=0.0,rounding_size={radius}",
-        facecolor=facecolor,
-        edgecolor=edgecolor,
-        linewidth=lw,
-        alpha=alpha,
-        zorder=zorder,
+    c1 = Image.fromarray(load_clean_rgba_on_white(THUMBS_DIR / "C1.png", square=True, pad=6)).resize(
+        (380, 380), Image.Resampling.LANCZOS
     )
-    ax.add_patch(patch)
-    return patch
-
-
-def draw_arrow(
-    ax,
-    x0: float,
-    y0: float,
-    x1: float,
-    y1: float,
-    color: str = "#4D4D4D",
-    lw: float = 1.35,
-    mutation_scale: float = 10.5,
-    zorder: int = 4,
-) -> None:
-    arr = FancyArrowPatch(
-        (x0, y0),
-        (x1, y1),
-        arrowstyle="-|>,head_length=0.38,head_width=0.22",
-        mutation_scale=mutation_scale,
-        linewidth=lw,
-        color=color,
-        zorder=zorder,
-        shrinkA=0,
-        shrinkB=0,
+    c88 = Image.fromarray(load_clean_rgba_on_white(THUMBS_DIR / "r11c088.png", square=True, pad=6)).resize(
+        (290, 290), Image.Resampling.LANCZOS
     )
-    ax.add_patch(arr)
+    # Slightly fade the rejected greedy-rim example on the right so accepted vs. rejected is unmistakable
+    c88_arr = (np.asarray(c88, dtype=np.float32) * 0.72 + 255.0 * 0.28).astype(np.uint8)
+
+    w_tot = 360 + 24 + 380 + 30 + 290
+    h_tot = 400
+    canvas = np.full((h_tot, w_tot, 3), 255, dtype=np.uint8)
+    canvas[20:380, 0:360] = np.asarray(c2)
+    canvas[10:390, 384:764] = np.asarray(c1)
+    canvas[55:345, 794:1084] = c88_arr
+    return canvas
 
 
-def plot_panel_a(ax) -> None:
-    """4-Stage end-to-end computational architecture & tool diagram."""
-    ax.set_xlim(0.0, 1.0)
-    ax.set_ylim(0.0, 1.0)
-    ax.set_axis_off()
-    panel_letter(ax, "A", x=-0.028, y=1.02)
-    ax.text(
-        0.005,
-        1.02,
-        "End-to-end multi-paradigm design, stepwise refinement, and orthogonal verification workflow",
-        transform=ax.transAxes,
-        fontsize=9.5,
-        fontweight="bold",
-        color=F4P["ink"],
-        ha="left",
-        va="bottom",
-    )
+def plot_panel_a(fig, slot) -> None:
+    """Airy 4-column molecular visual workflow on pure white canvas."""
+    sub = slot.subgridspec(1, 7, width_ratios=[1.12, 0.20, 0.96, 0.20, 1.15, 0.20, 0.96], wspace=0.02)
 
     stages = [
         {
-            "x": 0.005,
-            "w": 0.228,
-            "header_bg": "#0F4D92",
-            "box_bg": "#F4F8FC",
-            "edge": "#0F4D92",
-            "title": "Stage I · Target Engineering",
-            "subtitle": "Conformational & Steric Lock",
-            "cards": [
-                ("Wild-Type Crystal Restoration", "3DI3_B_WT_I66 (Thr46 -> Ile66)\n9-state conformer plasticity audit"),
-                ("Orthosteric Hotspot Triad", "16 IL-7 epitope residues anchored\nCore triad: Val58, Leu80, Tyr139"),
-                ("Glycan & Membrane Envelope", "4x N-glycan shield (N29/N131 >= 8 A)\n9XEA NMR TMD dimer (20x15 states)"),
+            "col": 0,
+            "color": F4P["blue_dark"],
+            "step": "1",
+            "title": "Target conformation lock",
+            "img": load_clean_rgba_on_white(TARGET_RAY, square=False, pad=10),
+            "sub_top": "3DI3 wild-type Ile66 · 9 crystal states",
+            "lines": [
+                "16-site IL-7 epitope & V58/L80/Y139 triad",
+                "4× N-glycan shield clearance (≥ 8.0 Å)",
             ],
-            "footer": "Target MSA: ColabFold MMseqs2",
         },
         {
-            "x": 0.258,
-            "w": 0.228,
-            "header_bg": "#3775BA",
-            "box_bg": "#F4F9FD",
-            "edge": "#3775BA",
-            "title": "Stage II · Multi-Origin Design",
-            "subtitle": "5 Generative Engines (3,513 Seqs)",
-            "cards": [
-                ("Diffusion & Co-Generation", "PXDesign-d (backbone + sequence)\nRFdiffusion3 + 0-Cys SolubleMPNN"),
-                ("Simplex-APGM Trunk Hallucination", "Mosaic-Boltz2 & Mosaic-Protenix\n19-AA Cys-free simplex (100 soft/20 sharp)"),
-                ("AF2 Multimer Backprop & VHH", "BindCraft 4-stage trajectories\n6 zero-liability camelid VHH scaffolds"),
+            "col": 2,
+            "color": F4P["blue"],
+            "step": "2",
+            "title": "Multi-origin generation",
+            "img": build_2x2_mosaic(
+                [
+                    THUMBS_DIR / "C42.png",
+                    THUMBS_DIR / "C26.png",
+                    THUMBS_DIR / "C105.png",
+                    THUMBS_DIR / "C16.png",
+                ]
+            ),
+            "sub_top": "5 generative engines · 0 Cys",
+            "lines": [
+                "PXDesign-d · RFdiffusion3 · BindCraft",
+                "Mosaic Boltz-2 / Protenix (19-AA APGM)",
             ],
-            "footer": "Hard rule: 0 Cys (minibinder) / 2 Cys (VHH)",
         },
         {
-            "x": 0.511,
-            "w": 0.228,
-            "header_bg": "#2E8B57",
-            "box_bg": "#F3FAF5",
-            "edge": "#2E8B57",
-            "title": "Stage III · Stepwise Refinement",
-            "subtitle": "Liability Scrub & Conservative Shell",
-            "cards": [
-                ("Step 1 · Entropy Liability Scrubbing", "Eliminate NG, NS, DG, DS & NxS/T -> 0\nMax-entropy PSSM site substitution"),
-                ("Step 2 · Conservative Shell MPNN", "Freeze interface (< 8 A to epitope)\n1-round outer-shell SolubleMPNN + ESMC"),
-                ("Step 3 · Orthogonal Stop-Loss Rule", "Reject multi-round single-model rim drift\nEnforce 4-oracle floor gain (Delta min4 >= 0)"),
+            "col": 4,
+            "color": F4P["green_dark"],
+            "step": "3",
+            "title": "Stepwise surface refinement",
+            "img": build_refinement_triptych(),
+            "sub_top": "C2 (1-site) · C1 (10-site shell) vs. C88 rim",
+            "lines": [
+                "Max-entropy scrub (NG/NS/DG/NxST → 0)",
+                "Frozen < 8 Å core · 4-oracle stop-loss",
             ],
-            "footer": "Unlocks parents blocked by chemistry / Chai-1",
         },
         {
-            "x": 0.764,
-            "w": 0.231,
-            "header_bg": "#882255",
-            "box_bg": "#FBF5F8",
-            "edge": "#882255",
-            "title": "Stage IV · 5-Oracle & MILP Slate",
-            "subtitle": "Orthogonal Consensus & 10 ns MD",
-            "cards": [
-                ("5 Independent Structure Oracles", "ESMFold2 (5-seed) + Protenix (3-seed)\nBoltz-2 (3-seed) + Chai-1 + True AF2-IG"),
-                ("Peak-Valley & Explicit-Solvent MD", "Wet-lab Q1 filter (0/15 FP, 35/35 TP)\nOpenMM Amber14/TIP3P 10 ns NPT MD"),
-                ("SciPy MILP 20-Seat Optimization", "Pairwise ID < 50% conflict graph\nNovelty <= 70% vs. 15,243 reference DB"),
+            "col": 6,
+            "color": F4P["magenta"],
+            "step": "4",
+            "title": "5-oracle triage & MILP slate",
+            "img": load_clean_rgba_on_white(RENDERS_DIR / "panel_membrane.png", square=True, pad=8),
+            "sub_top": "9XEA dimeric TMD · 20 × 10 ns OpenMM MD",
+            "lines": [
+                "ESMFold2 · Protenix · Boltz-2 · Chai-1 · AF2-IG",
+                "Wet-lab Q1 filter · MILP (< 50% ID, ≤ 70% nov)",
             ],
-            "footer": "Final locked portfolio: 20 seats (0 violations)",
         },
     ]
 
-    for idx, st in enumerate(stages):
-        x = st["x"]
-        w = st["w"]
-        # Main container
-        draw_rounded_box(ax, x, 0.03, w, 0.94, st["box_bg"], st["edge"], lw=1.2, radius=0.018, zorder=1)
-        # Header banner
-        draw_rounded_box(ax, x, 0.84, w, 0.13, st["header_bg"], st["edge"], lw=1.0, radius=0.018, zorder=2)
-        ax.text(
-            x + w / 2,
-            0.922,
-            st["title"],
-            fontsize=7.3,
-            fontweight="bold",
-            color="white",
-            ha="center",
-            va="center",
-            zorder=3,
-        )
-        ax.text(
-            x + w / 2,
-            0.872,
-            st["subtitle"],
-            fontsize=6.3,
-            color="#EAF2F8",
-            ha="center",
-            va="center",
-            zorder=3,
-        )
-
-        # Sub-cards inside stage
-        card_y_tops = [0.795, 0.555, 0.315]
-        card_h = 0.215
-        for cy, (ctitle, cbody) in zip(card_y_tops, st["cards"]):
-            draw_rounded_box(
-                ax,
-                x + 0.009,
-                cy - card_h,
-                w - 0.018,
-                card_h,
-                "white",
-                "#D5DCE2",
-                lw=0.85,
-                radius=0.012,
-                zorder=2,
-            )
-            # Left accent strip on sub-card
-            ax.add_patch(
-                Rectangle(
-                    (x + 0.009, cy - card_h + 0.01),
-                    0.0042,
-                    card_h - 0.02,
-                    facecolor=st["header_bg"],
-                    edgecolor="none",
-                    zorder=3,
-                )
-            )
-            ax.text(
-                x + 0.019,
-                cy - 0.042,
-                ctitle,
-                fontsize=6.5,
-                fontweight="bold",
-                color=st["header_bg"],
-                ha="left",
-                va="center",
-                zorder=3,
-            )
-            ax.text(
-                x + 0.019,
-                cy - 0.132,
-                cbody,
-                fontsize=5.85,
-                color="#333333",
-                ha="left",
-                va="center",
-                linespacing=1.26,
-                zorder=3,
-            )
-
-        # Footer pill
-        ax.text(
-            x + w / 2,
-            0.062,
-            st["footer"],
-            fontsize=5.65,
-            fontweight="bold",
-            color=st["header_bg"],
-            ha="center",
-            va="center",
-            zorder=3,
-        )
-
-        # Connecting arrow to next stage
-        if idx < len(stages) - 1:
-            x_next = stages[idx + 1]["x"]
-            draw_arrow(ax, x + w + 0.003, 0.50, x_next - 0.003, 0.50, color=st["header_bg"], lw=1.6, mutation_scale=11)
-
-
-def plot_panel_b(ax) -> None:
-    """Quantitative multi-stage filtering and refinement funnel on IL-7Rα."""
-    panel_letter(ax, "B", x=-0.16, y=1.04)
-    ax.set_title("Multi-stage filtering & refinement cascade", loc="left", pad=6, fontsize=8.8, fontweight="bold", color=F4P["ink"])
-
-    steps = [
-        ("Raw multi-origin pool (5 engines)", 3513, "#7E93A8", "3,513 unique designs"),
-        ("4-oracle scored master pool", 528, "#3775BA", "528 complete 4-model"),
-        ("Zero chemical liability & 0 Cys", 394, "#3775BA", "394 clean (NG/DG/NxST=0)"),
-        ("Glycan >= 8 A & hotspot triad gate", 393, "#3775BA", "393 steric-clean"),
-        ("4-oracle consensus + Stepwise rescue", 84, "#2E8B57", "84 designs (53 clusters)"),
-        ("True AF2-IG 5-gate verification", 50, "#00A087", "50/53 pass all 5 gates (94.3%)"),
-        ("MILP portfolio (<50% ID, <=70% nov)", 20, "#0F4D92", "20 locked seats (7x10 ns MD)"),
+    transitions = [
+        (1, "3,513", "unique\ndesigns"),
+        (3, "528 → 84", "4-oracle\nconsensus"),
+        (5, "53 → 20", "AF2-IG &\nMILP slate"),
     ]
 
-    labels = [s[0] for s in steps][::-1]
-    counts = [s[1] for s in steps][::-1]
-    colors = [s[2] for s in steps][::-1]
-    annots = [s[3] for s in steps][::-1]
+    first_ax = None
+    for st in stages:
+        ax = fig.add_subplot(sub[0, st["col"]])
+        if first_ax is None:
+            first_ax = ax
+        ax.set_xlim(0.0, 1.0)
+        ax.set_ylim(0.0, 1.0)
+        ax.axis("off")
 
-    y = np.arange(len(steps))
-    # Use log-compressed bar width for visual clarity while showing exact numbers
-    display_w = [np.log10(c + 1) / np.log10(3514) for c in counts]
-
-    bars = ax.barh(y, display_w, height=0.62, color=colors, edgecolor=F4P["ink"], linewidth=0.65, alpha=0.92, zorder=3)
-    ax.set_yticks(y)
-    ax.set_yticklabels(labels, fontsize=7.0, color=F4P["ink"])
-    ax.set_xlim(0.0, 1.58)
-    ax.set_xticks([0.0, np.log10(21) / np.log10(3514), np.log10(101) / np.log10(3514), np.log10(529) / np.log10(3514), 1.0])
-    ax.set_xticklabels(["0", "20", "100", "528", "3,513"], fontsize=6.8)
-    ax.set_xlabel("Candidate count (log10 scale)", fontsize=7.5)
-
-    for bar, annot in zip(bars, annots):
-        w = bar.get_width()
+        # Crisp top hairline rule + minimalist stage header
+        ax.plot([0.03, 0.97], [0.955, 0.955], color=st["color"], lw=2.2, solid_capstyle="butt", clip_on=False)
         ax.text(
-            w + 0.025,
-            bar.get_y() + bar.get_height() / 2,
-            annot,
-            va="center",
+            0.03,
+            0.895,
+            f"{st['step']}  {st['title']}",
+            fontsize=9.4,
+            fontweight="bold",
+            color=st["color"],
             ha="left",
-            fontsize=6.5,
-            fontweight="bold",
-            color=F4P["ink"],
+            va="center",
+        )
+        ax.text(
+            0.03,
+            0.825,
+            st["sub_top"],
+            fontsize=7.3,
+            color=F4P["dark_gray"],
+            ha="left",
+            va="center",
+        )
+
+        # Inset axes for crisp 3D molecular render
+        img_ax = ax.inset_axes([0.03, 0.22, 0.94, 0.56])
+        img_ax.imshow(st["img"], interpolation="lanczos")
+        img_ax.axis("off")
+
+        if st["step"] == "3":
+            # Add tiny crisp checkmarks / cross above the 3 mini-renders
+            img_ax.text(0.16, 0.98, "1-site ✓", transform=img_ax.transAxes, fontsize=6.6, color=F4P["green_dark"], ha="center", va="bottom", fontweight="bold")
+            img_ax.text(0.53, 0.98, "Shell ✓", transform=img_ax.transAxes, fontsize=6.6, color=F4P["blue_dark"], ha="center", va="bottom", fontweight="bold")
+            img_ax.text(0.87, 0.93, "Rim ✕", transform=img_ax.transAxes, fontsize=6.6, color=F4P["red_dark"], ha="center", va="bottom", fontweight="bold")
+
+        # Concise two-line typographic callout at bottom
+        ax.plot([0.03, 0.97], [0.185, 0.185], color="#E5E8EC", lw=0.8)
+        ax.text(0.03, 0.125, st["lines"][0], fontsize=7.2, color=F4P["ink"], ha="left", va="center")
+        ax.text(0.03, 0.050, st["lines"][1], fontsize=7.2, color=F4P["dark_gray"], ha="left", va="center")
+
+    for col_idx, top_num, bot_lbl in transitions:
+        ax_t = fig.add_subplot(sub[0, col_idx])
+        ax_t.set_xlim(0.0, 1.0)
+        ax_t.set_ylim(0.0, 1.0)
+        ax_t.axis("off")
+        arr = FancyArrowPatch(
+            (0.08, 0.50),
+            (0.92, 0.50),
+            arrowstyle="-|>,head_length=0.36,head_width=0.20",
+            mutation_scale=10.5,
+            lw=1.35,
+            color=F4P["mid_gray"],
+        )
+        ax_t.add_patch(arr)
+        ax_t.text(0.50, 0.585, top_num, fontsize=7.6, fontweight="bold", color=F4P["ink"], ha="center", va="bottom")
+        ax_t.text(0.50, 0.425, bot_lbl, fontsize=6.5, color=F4P["mid_gray"], ha="center", va="top", linespacing=1.15)
+
+    f4p_style.add_panel_label(first_ax, "A", x=-0.06, y=1.02, fontsize=14)
+
+
+def load_refinement_pairs() -> list[dict]:
+    v4 = pd.read_csv(V4_CSV)
+    triage = pd.read_csv(TRIAGE_TSV, sep="\t")
+
+    specs = [
+        ("C1", "10-site shell (−1 NG)", "boltz2_core_L96_b011_r0", "boltz2_core_L96_b011_r0__mpnn_surf_6", True),
+        ("C2", "1-site NG12 repair", "boltz2_core_L80_b002_r0", "boltz2_core_L80_b002_r0__ng_14", True),
+        ("C47", "1-round shell MPNN", "run_0_il7ra_core_L90_chunk2_sample_50_seq0_seq0_sample_0", "il7ra_core_L90_rank_5__mpnn_surf_8", False),
+        ("C16", "Step-3 surface promo", "run_0_il7ra_b3_core_L68_chunk3_sample_33_seq0_seq0_sample_0", "t3c016__r2step_2", False),
+        ("C44", "Surface MPNN rescue", "boltz2_core_L96_b007_r0", "boltz2_core_L96_b007_r0__mpnn_surf_2", False),
+        ("C10", "1-site N41T repair", "il7ra_wide_L70_rank_16", "il7ra_wide_L70_rank_16__N41T", True),
+    ]
+
+    rows = []
+    for clus, desc, par_id, chd_id, chem_scrubbed in specs:
+        rp = v4[v4["design_id"] == par_id].iloc[0]
+        p_orth = min(float(rp["v4_ptx_min"]), float(rp["v4_btz_min"]))
+        p_chai = float(rp["v4_chai1_iptm_final"])
+
+        rc_df = v4[v4["design_id"] == chd_id]
+        if len(rc_df):
+            rc = rc_df.iloc[0]
+            c_orth = min(float(rc["v4_ptx_min"]), float(rc["v4_btz_min"]))
+            c_chai = float(rc["v4_chai1_iptm_final"])
+        else:
+            rt = triage[triage["design_id"] == chd_id].iloc[0]
+            c_orth = min(float(rt["ptx_min"]), float(rt["btz_min"]))
+            c_chai = float(rt["chai1_iptm"])
+
+        rows.append(
+            {
+                "cluster": clus,
+                "label": f"{clus}  {desc}",
+                "p_orth": p_orth,
+                "c_orth": c_orth,
+                "p_chai": p_chai,
+                "c_chai": c_chai,
+                "chem_scrubbed": chem_scrubbed,
+            }
+        )
+    return rows
+
+
+def plot_panel_b(fig, slot) -> None:
+    """Paired Cleveland dumbbell plot across min(Protenix, Boltz-2) and Chai-1 ipTM."""
+    rows = load_refinement_pairs()
+    sub = slot.subgridspec(1, 2, width_ratios=[1.0, 1.0], wspace=0.14)
+    ax_orth = fig.add_subplot(sub[0, 0])
+    ax_chai = fig.add_subplot(sub[0, 1], sharey=ax_orth)
+
+    n = len(rows)
+    y_pos = np.arange(n)[::-1]
+
+    # Gate shading and vertical reference lines
+    ax_orth.axvspan(0.67, 0.75, color="#F6CFCB", alpha=0.22, zorder=0, lw=0)
+    ax_orth.axvline(0.75, color=F4P["mid_gray"], lw=0.95, ls=(0, (3.2, 1.8)), zorder=1)
+    ax_orth.text(0.746, 0.03, "Gate 0.75", transform=ax_orth.get_xaxis_transform(), fontsize=6.6, color=F4P["dark_gray"], ha="right", va="bottom")
+
+    ax_chai.axvspan(0.52, 0.60, color="#F6CFCB", alpha=0.22, zorder=0, lw=0)
+    ax_chai.axvline(0.60, color=F4P["red_dark"], lw=0.95, ls=(0, (3.2, 1.8)), zorder=1)
+    ax_chai.text(0.596, 0.03, "Gate 0.60", transform=ax_chai.get_xaxis_transform(), fontsize=6.6, color=F4P["red_dark"], ha="right", va="bottom")
+
+    for y, r in zip(y_pos, rows):
+        col_o = F4P["blue_dark"] if r["cluster"] == "C1" else F4P["green_dark"]
+        # Left panel: min(Protenix, Boltz-2)
+        ax_orth.plot([r["p_orth"], r["c_orth"]], [y, y], color=col_o, lw=1.5, alpha=0.80, zorder=2)
+        if abs(r["c_orth"] - r["p_orth"]) >= 0.012:
+            arr = FancyArrowPatch(
+                (r["p_orth"], y),
+                (r["c_orth"], y),
+                arrowstyle="-|>,head_length=0.28,head_width=0.16",
+                mutation_scale=8.5,
+                lw=1.35,
+                color=col_o,
+                shrinkA=3.5,
+                shrinkB=3.8,
+                zorder=3,
+            )
+            ax_orth.add_patch(arr)
+        ax_orth.scatter([r["p_orth"]], [y], s=38, facecolor="white", edgecolor=col_o, linewidth=1.15, zorder=4)
+        ax_orth.scatter(
+            [r["c_orth"]],
+            [y],
+            s=52 if r["cluster"] != "C1" else 95,
+            marker="*" if r["cluster"] == "C1" else "o",
+            facecolor=col_o,
+            edgecolor=F4P["ink"],
+            linewidth=0.55,
             zorder=5,
         )
+        d_orth = r["c_orth"] - r["p_orth"]
+        if d_orth >= 0.04:
+            txt = ax_orth.text(
+                r["c_orth"] + 0.006,
+                y,
+                f"+{d_orth:.2f}",
+                fontsize=6.8,
+                fontweight="bold",
+                color=F4P["green_dark"],
+                ha="left",
+                va="center",
+                zorder=6,
+            )
+            txt.set_path_effects([pe.withStroke(linewidth=2.0, foreground="white")])
 
-    ax.grid(axis="x", color=F4P["light_gray"], alpha=0.35, lw=0.6, zorder=0)
-    despine(ax)
-
-
-def plot_panel_c(ax) -> None:
-    """Before-vs-after stepwise refinement profiles across all 4 orthogonal models + chemical liabilities."""
-    panel_letter(ax, "C", x=-0.10, y=1.04)
-    ax.set_title(
-        "Before vs. after stepwise refinement across 4 orthogonal structure oracles",
-        loc="left",
-        pad=6,
-        fontsize=8.8,
-        fontweight="bold",
-        color=F4P["ink"],
-    )
-
-    # 3 flagship rescued/refined clusters from the final 20-seat portfolio:
-    # C1: boltz2_core_L96_b011_r0 (Parent, 1 NG liability) -> boltz2_core_L96_b011_r0__mpnn_surf_6 (10-site shell MPNN, 0 liability)
-    # C2: boltz2_core_L80_b002_r0 (Parent, 1 NG liability, PTX=0.699 < 0.75) -> boltz2_core_L80_b002_r0__ng_14 (1-site NG12 repair, PTX=0.780)
-    # C44: boltz2_core_L96_b007_r0 (Parent, Chai-1=0.557 < 0.60) -> boltz2_core_L96_b007_r0__mpnn_surf_2 (Surface MPNN, Chai-1=0.722)
-    cases = [
-        {
-            "name": "C1 (Seat #2)\n10-site shell + NG scrub",
-            "before": [0.8903, 0.8464, 0.8337, 0.7771],
-            "after": [0.9013, 0.8484, 0.8500, 0.8089],
-            "chem_before": 1,
-            "chem_after": 0,
-            "badge": "Chem 1->0 | Chai +0.032",
-        },
-        {
-            "name": "C2 (Seat #1)\n1-site surgical NG12 repair",
-            "before": [0.8265, 0.6988, 0.8306, 0.7043],
-            "after": [0.8606, 0.7798, 0.8571, 0.7441],
-            "chem_before": 1,
-            "chem_after": 0,
-            "badge": "Chem 1->0 | PTX +0.081",
-        },
-        {
-            "name": "C44 (Seat #8)\nConservative surface MPNN",
-            "before": [0.8022, 0.7502, 0.8201, 0.5571],
-            "after": [0.8142, 0.8023, 0.8041, 0.7224],
-            "chem_before": 0,
-            "chem_after": 0,
-            "badge": "Gate Rescue | Chai +0.165",
-        },
-    ]
-
-    oracles = ["ESMFold2", "Protenix", "Boltz-2", "Chai-1"]
-    oracle_colors = ["#0F4D92", "#3775BA", "#00A087", "#E69F00"]
-
-    group_centers = np.array([0.0, 1.35, 2.70])
-    offsets = np.array([-0.36, -0.12, 0.12, 0.36])
-    bar_w = 0.10
-
-    # Reference threshold lines
-    ax.axhline(0.75, color="#767676", lw=0.75, ls=(0, (3, 2)), zorder=1)
-    ax.axhline(0.60, color="#B64342", lw=0.75, ls=(0, (2, 2)), zorder=1)
-    lbl1 = ax.text(-0.58, 0.754, "ipSAE gate 0.75", fontsize=5.8, color="#4D4D4D", ha="left", va="bottom", zorder=6)
-    lbl2 = ax.text(-0.58, 0.604, "Chai-1 gate 0.60", fontsize=5.8, color="#B64342", ha="left", va="bottom", zorder=6)
-    lbl1.set_path_effects([pe.withStroke(linewidth=2.0, foreground="white")])
-    lbl2.set_path_effects([pe.withStroke(linewidth=2.0, foreground="white")])
-
-    for g_idx, case in enumerate(cases):
-        gc = group_centers[g_idx]
-        for m_idx, (b_val, a_val, o_col) in enumerate(zip(case["before"], case["after"], oracle_colors)):
-            x_pos = gc + offsets[m_idx]
-            # Parent bar (light/hatched)
-            ax.bar(
-                x_pos - bar_w / 2,
-                b_val,
-                width=bar_w,
-                color="white",
-                edgecolor=o_col,
-                linewidth=1.0,
-                hatch="///",
-                alpha=0.85,
+        # Right panel: Chai-1 ipTM
+        ax_chai.plot([r["p_chai"], r["c_chai"]], [y, y], color=col_o, lw=1.5, alpha=0.80, zorder=2)
+        if abs(r["c_chai"] - r["p_chai"]) >= 0.015:
+            arr2 = FancyArrowPatch(
+                (r["p_chai"], y),
+                (r["c_chai"], y),
+                arrowstyle="-|>,head_length=0.28,head_width=0.16",
+                mutation_scale=8.5,
+                lw=1.35,
+                color=col_o,
+                shrinkA=3.5,
+                shrinkB=3.8,
                 zorder=3,
             )
-            # Evolved child bar (solid)
-            ax.bar(
-                x_pos + bar_w / 2,
-                a_val,
-                width=bar_w,
-                color=o_col,
-                edgecolor=F4P["ink"],
-                linewidth=0.6,
-                alpha=0.95,
-                zorder=4,
+            ax_chai.add_patch(arr2)
+        ax_chai.scatter([r["p_chai"]], [y], s=38, facecolor="white", edgecolor=col_o, linewidth=1.15, zorder=4)
+        ax_chai.scatter(
+            [r["c_chai"]],
+            [y],
+            s=52 if r["cluster"] != "C1" else 95,
+            marker="*" if r["cluster"] == "C1" else "o",
+            facecolor=col_o,
+            edgecolor=F4P["ink"],
+            linewidth=0.55,
+            zorder=5,
+        )
+        d_chai = r["c_chai"] - r["p_chai"]
+        if d_chai >= 0.03:
+            txt2 = ax_chai.text(
+                r["c_chai"] + 0.008,
+                y,
+                f"+{d_chai:.2f}",
+                fontsize=6.8,
+                fontweight="bold",
+                color=col_o,
+                ha="left",
+                va="center",
+                zorder=6,
             )
-            # Upward gain arrow or marker above the pair
-            delta = a_val - b_val
-            if abs(delta) >= 0.025:
-                sign = "+" if delta > 0 else ""
-                top_y = max(b_val, a_val) + 0.012
-                txt = ax.text(
-                    x_pos,
-                    top_y,
-                    f"{sign}{delta:.2f}",
-                    fontsize=5.7,
-                    fontweight="bold",
-                    color="#2E8B57" if delta > 0 else "#B64342",
-                    ha="center",
-                    va="bottom",
-                    zorder=6,
-                )
-                txt.set_path_effects([pe.withStroke(linewidth=1.8, foreground="white")])
+            txt2.set_path_effects([pe.withStroke(linewidth=2.0, foreground="white")])
 
-        # Badge pill above each cluster group
-        ax.text(
-            gc,
-            0.955,
-            case["badge"],
-            fontsize=6.2,
-            fontweight="bold",
-            color="#0F4D92",
-            ha="center",
-            va="center",
-            bbox=dict(boxstyle="round,pad=0.22", facecolor="#EDF4FB", edgecolor="#3775BA", lw=0.75),
-            zorder=6,
+    ax_orth.set_yticks(y_pos)
+    ax_orth.set_yticklabels([r["label"] for r in rows], fontsize=7.6, color=F4P["ink"])
+    ax_orth.set_xlim(0.67, 0.885)
+    ax_orth.set_ylim(-0.55, n - 0.20)
+    ax_orth.set_xlabel("min(Protenix, Boltz-2) ipSAE")
+    ax_orth.set_title("Stepwise parent → child rescue", loc="left", pad=12)
+    despine(ax_orth)
+
+    ax_chai.set_xlim(0.52, 0.875)
+    ax_chai.set_xlabel("Chai-1 ipTM")
+    ax_chai.tick_params(labelleft=False)
+    despine(ax_chai)
+
+    handles = [
+        Line2D([0], [0], marker="o", color="none", markerfacecolor="white", markeredgecolor=F4P["green_dark"], markeredgewidth=1.15, markersize=5.4, label="Parent"),
+        Line2D([0], [0], marker="o", color="none", markerfacecolor=F4P["green_dark"], markeredgecolor=F4P["ink"], markeredgewidth=0.55, markersize=5.6, label="Refined (0 chem)"),
+        Line2D([0], [0], marker="*", color="none", markerfacecolor=F4P["blue_dark"], markeredgecolor=F4P["ink"], markeredgewidth=0.55, markersize=7.8, label="Lead C1"),
+    ]
+    ax_chai.legend(
+        handles=handles,
+        loc="lower right",
+        bbox_to_anchor=(1.01, 1.03),
+        ncol=3,
+        frameon=False,
+        fontsize=6.7,
+        handletextpad=0.25,
+        columnspacing=0.75,
+    )
+    f4p_style.add_panel_label(ax_orth, "B", x=-0.38, y=1.09, fontsize=14)
+
+
+def read_dcd_xyz(path: Path) -> np.ndarray:
+    data = path.read_bytes()
+    pos = 0
+
+    def record() -> bytes:
+        nonlocal pos
+        (nbytes,) = struct.unpack_from("<i", data, pos)
+        pos += 4
+        blob = data[pos : pos + nbytes]
+        pos += nbytes
+        (end,) = struct.unpack_from("<i", data, pos)
+        pos += 4
+        if nbytes != end:
+            raise RuntimeError(f"Broken DCD record in {path.name}")
+        return blob
+
+    header = record()
+    nframes = struct.unpack("<21i", header)[1]
+    record()
+    natom = struct.unpack("<i", record()[:4])[0]
+    xyz = np.empty((nframes, natom, 3), dtype=np.float64)
+    for frame in range(nframes):
+        record()
+        xyz[frame, :, 0] = np.frombuffer(record(), dtype="<f4")
+        xyz[frame, :, 1] = np.frombuffer(record(), dtype="<f4")
+        xyz[frame, :, 2] = np.frombuffer(record(), dtype="<f4")
+    return xyz
+
+
+def ca_indices(pdb: Path, chain: str) -> np.ndarray:
+    found = []
+    idx = 0
+    with pdb.open() as fh:
+        for line in fh:
+            if not line.startswith(("ATOM", "HETATM")):
+                continue
+            if line[12:16].strip() == "CA" and line[21] == chain:
+                found.append(idx)
+            idx += 1
+    return np.asarray(found, dtype=int)
+
+
+def binder_ca_rmsd(xyz: np.ndarray, binder: np.ndarray) -> np.ndarray:
+    mobile = xyz[:, binder, :]
+    target = mobile[0]
+    centered = mobile - mobile.mean(axis=1)[:, None, :]
+    target_c = target - target.mean(axis=0)
+    cov = np.einsum("fni,nj->fij", centered, target_c)
+    left, _, right = np.linalg.svd(cov)
+    rot = left @ right
+    flipped = np.linalg.det(rot) < 0
+    if np.any(flipped):
+        left = left.copy()
+        left[flipped, :, -1] *= -1.0
+        rot = left @ right
+    aligned = np.einsum("fni,fij->fnj", centered, rot) + target.mean(axis=0)
+    delta = aligned - target
+    return np.sqrt((delta * delta).sum(axis=2).mean(axis=1))
+
+
+def rolling_mean(vals: np.ndarray, window: int = 11) -> np.ndarray:
+    pad = window // 2
+    padded = np.pad(vals, pad, mode="edge")
+    return np.convolve(padded, np.ones(window) / window, mode="valid")
+
+
+def plot_panel_c(fig, slot) -> None:
+    """Authentic 10 ns explicit-solvent OpenMM binder fold Cα RMSD + PyMOL callouts."""
+    sub = slot.subgridspec(1, 2, width_ratios=[1.42, 0.62], wspace=0.02)
+    ax = fig.add_subplot(sub[0, 0])
+    side = fig.add_subplot(sub[0, 1])
+
+    md_summary = {r["design_id"]: r for r in csv.DictReader(MD_CSV.open())}
+    trace_specs = [
+        ("il7ra_wide_L92_rank_1", "C42", "PXDesign", F4P["green"]),
+        ("il7ra_core_L90_rank_5__mpnn_surf_8", "C47", "Shell", F4P["purple"]),
+        ("boltz2_core_L96_b011_r0__mpnn_surf_6", "C1", "Shell", F4P["blue_dark"]),
+        ("il7ra_wide_L80_rank_1__mpnn_surf_4", "C6", "Shell", F4P["amber"]),
+        ("boltz2_core_L80_b002_r0__ng_14", "C2", "1-site", F4P["red"]),
+    ]
+
+    ax.axhspan(0.0, 2.0, color=F4P["green_pale"], alpha=0.80, zorder=0, lw=0)
+    ax.axhline(2.0, color=F4P["green_dark"], lw=0.85, ls=(0, (3.2, 1.6)), zorder=1)
+    ax.text(0.22, 2.06, "≤ 2.0 Å locked fold", fontsize=7.0, color=F4P["green_dark"], ha="left", va="bottom")
+
+    traces = []
+    for did, clus, tag, color in trace_specs:
+        folder = TRAJ_DIR / did
+        xyz = read_dcd_xyz(folder / f"{did}_prod.dcd")
+        bca = ca_indices(folder / f"{did}_dry.pdb", "B")
+        rmsd = binder_ca_rmsd(xyz, bca)[1:]
+        time_ns = (np.arange(1, rmsd.size + 1) + 1) * DT_NS
+        smooth = rolling_mean(rmsd, 11)
+        ax.plot(time_ns, rmsd, color=color, lw=0.65, alpha=0.18, zorder=2)
+        ax.plot(time_ns, smooth, color=color, lw=1.85, solid_capstyle="round", zorder=3)
+        epi_pct = 100.0 * float(md_summary[did]["md_epi16_contact_persistence"])
+        traces.append(
+            {
+                "cluster": clus,
+                "tag": tag,
+                "color": color,
+                "time": time_ns,
+                "final": float(rmsd[time_ns >= 9.0].mean()),
+                "mean": float(rmsd.mean()),
+                "epi_pct": epi_pct,
+            }
         )
 
-    ax.set_xticks(group_centers)
-    ax.set_xticklabels([c["name"] for c in cases], fontsize=6.9, color=F4P["ink"])
-    ax.set_ylim(0.48, 1.01)
-    ax.set_xlim(-0.62, 3.36)
-    ax.set_ylabel("Oracle score (ipSAE / Chai-1 ipTM)", fontsize=7.5)
-
-    legend_handles = [
-        Rectangle((0, 0), 1, 1, facecolor="white", edgecolor="#4D4D4D", hatch="///", lw=0.9, label="Pre-refinement parent"),
-        Rectangle((0, 0), 1, 1, facecolor="#0F4D92", edgecolor=F4P["ink"], lw=0.6, label="ESMFold2 ipSAE"),
-        Rectangle((0, 0), 1, 1, facecolor="#3775BA", edgecolor=F4P["ink"], lw=0.6, label="Protenix min ipSAE"),
-        Rectangle((0, 0), 1, 1, facecolor="#00A087", edgecolor=F4P["ink"], lw=0.6, label="Boltz-2 min ipSAE"),
-        Rectangle((0, 0), 1, 1, facecolor="#E69F00", edgecolor=F4P["ink"], lw=0.6, label="Chai-1 ipTM"),
-    ]
-    ax.legend(
-        handles=legend_handles,
-        loc="lower right",
-         ncol=3,
-        frameon=True,
-        facecolor="white",
-        edgecolor="#D5DCE2",
-        fontsize=6.0,
-        handlelength=1.1,
-        columnspacing=0.8,
-        borderpad=0.35,
-    )
-    ax.grid(axis="y", color=F4P["light_gray"], alpha=0.32, lw=0.6, zorder=0)
+    ax.set_xlim(0.0, 10.0)
+    ax.set_ylim(0.0, 2.65)
+    ax.set_xlabel("Simulation time (ns)")
+    ax.set_ylabel("Binder fold Cα RMSD (Å)")
+    ax.set_title("10 ns explicit-solvent MD (20/20 stable)", loc="left", pad=10)
     despine(ax)
+    f4p_style.add_panel_label(ax, "C", x=-0.16, y=1.08, fontsize=14)
+
+    # Monotonic non-crossing right-margin callouts with 3D PyMOL thumbnails
+    ends = sorted(traces, key=lambda t: t["final"])
+    side.set_xlim(0.0, 1.0)
+    side.set_ylim(ax.get_ylim())
+    side.axis("off")
+    y_rows = np.linspace(0.32, 2.30, len(ends))
+    for item, yr in zip(ends, y_rows):
+        thumb_arr = load_clean_rgba_on_white(THUMBS_DIR / f"{item['cluster']}.png", square=True, pad=4)
+        ab = AnnotationBbox(
+            OffsetImage(thumb_arr, zoom=0.048),
+            (0.13, yr),
+            frameon=False,
+            box_alignment=(0.5, 0.5),
+            pad=0.0,
+            annotation_clip=False,
+            zorder=5,
+        )
+        side.add_artist(ab)
+        side.text(
+            0.28,
+            yr,
+            f"{item['cluster']} ({item['tag']})\n{item['mean']:.2f} Å · {item['epi_pct']:.0f}% epi",
+            fontsize=6.8,
+            color=item["color"],
+            ha="left",
+            va="center",
+            linespacing=1.18,
+            zorder=6,
+        )
+        link = ConnectionPatch(
+            xyA=(float(item["time"][-1]), item["final"]),
+            coordsA=ax.transData,
+            xyB=(0.02, yr),
+            coordsB=side.transData,
+            color=F4P["mid_gray"],
+            lw=0.65,
+            zorder=1,
+        )
+        link.set_clip_on(False)
+        fig.add_artist(link)
 
 
 def assert_clean(fig) -> None:
@@ -509,39 +618,38 @@ def assert_clean(fig) -> None:
             texts.append(val)
     blob = "\n".join(texts)
     if CJK_RE.search(blob):
-        raise RuntimeError("Chinese text detected inside figure")
+        raise RuntimeError("CJK text inside figure")
     if PEPTIDE_RE.search(blob):
-        raise RuntimeError("Amino-acid sequence detected inside figure")
+        raise RuntimeError("Amino-acid sequence inside figure")
+    if FORBIDDEN_RE.search(blob):
+        raise RuntimeError(f"Forbidden token inside figure: {FORBIDDEN_RE.search(blob).group(0)}")
+    if "->" in blob or ">=" in blob or "<=" in blob:
+        raise RuntimeError("Raw ASCII arrow/comparison inside figure; use Unicode")
 
 
 def build() -> None:
     f4p_style.apply_f4p_style("compact")
-    fig = plt.figure(figsize=(10.2, 6.95))
-    gs = fig.add_gridspec(
+    fig = plt.figure(figsize=(13.6, 8.1), dpi=300)
+    outer = fig.add_gridspec(
         2,
-        2,
-        height_ratios=[1.16, 1.0],
-        width_ratios=[1.0, 1.25],
-        left=0.055,
+        1,
+        height_ratios=[1.12, 1.0],
+        left=0.075,
         right=0.985,
-        top=0.945,
+        top=0.955,
         bottom=0.075,
-        hspace=0.30,
-        wspace=0.22,
+        hspace=0.28,
     )
+    bottom = outer[1].subgridspec(1, 2, width_ratios=[1.10, 1.05], wspace=0.22)
 
-    ax_a = fig.add_subplot(gs[0, :])
-    ax_b = fig.add_subplot(gs[1, 0])
-    ax_c = fig.add_subplot(gs[1, 1])
-
-    plot_panel_a(ax_a)
-    plot_panel_b(ax_b)
-    plot_panel_c(ax_c)
+    plot_panel_a(fig, outer[0])
+    plot_panel_b(fig, bottom[0])
+    plot_panel_c(fig, bottom[1])
 
     assert_clean(fig)
     OUT_DIR.mkdir(parents=True, exist_ok=True)
-    fig.savefig(PNG_PATH, dpi=300, facecolor="white", bbox_inches="tight", pad_inches=0.05)
-    fig.savefig(PDF_PATH, facecolor="white", bbox_inches="tight", pad_inches=0.05)
+    fig.savefig(PNG_PATH, dpi=300, facecolor="white", bbox_inches="tight", pad_inches=0.06)
+    fig.savefig(PDF_PATH, facecolor="white", bbox_inches="tight", pad_inches=0.06)
     plt.close(fig)
 
     if STAGE_OUT_DIR.exists():

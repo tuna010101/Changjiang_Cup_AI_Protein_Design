@@ -28,5 +28,5 @@
 | `shared_vhh/vhh_esmfold2_lib.py` | **核心引擎**：`BanCdrCysteine` 19-氨基酸单纯形梯度优化器（`batched_simplex_APGM`）、两阶段软/硬退火、离线 CPU-staged `bfloat16` 权重加载（峰值显存 ~17 GB）、以及 **PSSM 信息熵引导的 FR–CDR 全链化学风险自动擦除器 `scrub_liabilities()`** |
 | `shared_vhh/design_esmfold2_vhh.py` | VHH 纳米抗体 CDR 从头梯度直优主程序（支持 `Experimental-Fast-Cutoff2025` 与带靶点 `.a3m` MSA 的全长 `biohub/ESMFold2`） |
 | `shared_vhh/redesign_crystal_docked_vhh.py` | 面向 RFantibody / IgGM / 早期命中模板的野生型偏置 PSSM 软优化与单/双点突变可开发性精修引擎 |
-| `shared_vhh/select_vhh_portfolio.py` | 基于 `scipy.optimize.milp` 的 20 席 VHH 组合优化求解器（强制 `2 Cys`、`0` 化学风险、`Novelty <= 70%`、`CDR123 & CDR3 < 50%` 成对互斥、以及 $\ge 6$ 种独立 VHH 框架覆盖） |
+| `shared_vhh/select_vhh_portfolio.py` | 基于 `scipy.optimize.milp` 的 20 席 VHH 组合优化求解器（强制 `2 Cys`、`0` 化学风险、`Novelty <= 70%`、`CDR123 & CDR3 < 50%` 成对互斥、以及 `≥ 6` 种独立 VHH 框架覆盖） |
 | [hf_vhh_resources.md](hf_vhh_resources.md) | 纳米抗体公开语料（`VHHCorpus-2M`、`SAbDab`、`ProteinBase`）与预训练抗体语言模型调研白皮书 |

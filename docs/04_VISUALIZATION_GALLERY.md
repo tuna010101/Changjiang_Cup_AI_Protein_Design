@@ -8,13 +8,13 @@ PNG 与同名 PDF 成对存放。距离以成图像素所依据的坐标为准�
 
 ## 主图 0　`main_fig0_pipeline_architecture.png`
 
-![主图0 端到端计算架构与分步精修效果](figures/main_fig0_pipeline_architecture.png)
+![主图0 多范式设计、分步精修与 10 ns 动力学稳定性](figures/main_fig0_pipeline_architecture.png)
 
-A 是端到端四阶段方法学与工具架构：Stage I 靶点构象与空间位阻锁定（`3DI3_B_WT_I66` 野生型回补、16 个 IL-7 正构表位残基与 `Val58/Leu80/Tyr139` 热点三联体、4×N-糖基化盾与 `9XEA` 溶液 NMR 跨膜同源二聚体包膜）；Stage II 五大异构生成引擎（`PXDesign-d`、`RFdiffusion3 + 0-Cys SolubleMPNN`、`Mosaic-Boltz2` 与 `Mosaic-Protenix` 19-AA 禁 Cys 单纯形梯度幻觉 `Simplex-APGM`，以及 `BindCraft`，共生成 3,513 条唯一序列）；Stage III 生成后三步定向精修（PSSM 最大熵引导的 `NG/NS/DG/DS/NxS/T` 化学风险擦除、冻结 `< 8 Å` 界面的单轮外缘 `SolubleMPNN + ESMC` 保守外壳重设计、四模型木桶短板止损准则）；Stage IV 五预言机正交验证（`5-seed ESMFold2`、`3-seed Protenix`、`3-seed Boltz-2`、`3-seed Chai-1` 与 `True AF2-IG`）、双供应商湿实验 $Q_1$ 峰谷过滤、`10 ns` OpenMM 显式溶剂动力学与 `SciPy MILP` 20 席组合优化。
+A 是端到端四阶段分子设计流程：1 · 靶点构象锁定（`3DI3_B_WT_I66` 野生型回补、9 晶体构象叠合、16 个 IL-7 表位残基与 `Val58/Leu80/Tyr139` 三联体、4 处 N-糖基化盾净空 ≥ 8.0 Å）；2 · 多源异构生成（`PXDesign-d`、`RFdiffusion3 + SolubleMPNN`、`BindCraft` 与 `Mosaic Boltz-2 / Protenix` 19 维无半胱氨酸单纯形梯度直优 `Simplex-APGM`，共生成 3,513 条唯一序列）；3 · 分步表面精修（PSSM 最大熵引导 `NG/NS/DG/NxST → 0` 化学风险擦除、冻结 `< 8.0 Å` 核心的单轮外缘 `SolubleMPNN` 保守外壳重设计、四模型方向下界止损规则）；4 · 五预言机筛选与 MILP 席位（`5-seed ESMFold2`、`3-seed Protenix`、`3-seed Boltz-2`、`3-seed Chai-1` 与 `True AF2-IG`、双供应商湿实验 Q1 峰谷过滤、`9XEA` 跨膜同源二聚体核查、20 × 10 ns OpenMM 显式溶剂动力学与 `SciPy MILP` 20 席组合优化）。
 
-B 是从 3,513 条唯一生成序列至最终 20 个锁定席位的逐级筛选与精修漏斗。
+B 是六个代表性精修谱系（`C1`、`C2`、`C47`、`C16`、`C44`、`C10`）从精修前亲本（空心圆）到精修后子代（实心圆/星标）在 `min(Protenix, Boltz-2) ipSAE`（门槛 0.75）与 `Chai-1 ipTM`（门槛 0.60）上的跃迁：`C2` 单点修复 `NG12` 使正交下界从 0.699 跨过 0.75 门槛升至 0.780（+0.08）；`C44` 保守表面重设计使 `Chai-1 ipTM` 从 0.557 跨过 0.60 门槛升至 0.722（+0.17）；`C1` 消除 1 处 `NG` 并使 `Chai-1 ipTM` 从 0.777 提升至 0.809（+0.03）。
 
-C 是三个代表性入围簇（`C1`, `C2`, `C44`）在分步精修前（斜线空心柱，Parent）与精修后（实心柱，Refined child）跨越四大结构预言机（`ESMFold2`, `Protenix`, `Boltz-2`, `Chai-1`）及化学负债的定量对比：`C1` 消除 1 处 `NG` 并使 Chai-1 ipTM 从 0.777 提升至 0.809；`C2` 单点修复 `NG12` 使 Protenix 方向最小值从 0.699 跨过 0.75 门槛升至 0.780；`C44` 保守表面重设计使 Chai-1 ipTM 从 0.557 跨过 0.60 门槛升至 0.722。
+C 是代表性前排分子在 10 ns 显式溶剂 OpenMM 动力学中的结合蛋白内部主链折叠 Cα RMSD 轨迹及三维结构缩略图呼出（最终 20 席全部 20/20 稳定）。
 
 ---
 

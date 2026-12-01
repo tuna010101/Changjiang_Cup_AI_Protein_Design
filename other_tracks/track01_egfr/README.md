@@ -12,7 +12,7 @@
    - To prevent gradient dilution across the 621-residue four-domain ectodomain during inner-loop hallucination, we formulated two high-resolution design crops: **`d3_core`** (`mature 310–480`, `171 aa`, `51` hotspot residues) and **`domain_iii`** (`mature 310–512`, `203 aa`, `57` hotspot residues).
    - Every candidate VHH was subsequently transferred onto the **full 621-residue ectodomain (`P00533-1` `25–645`) + ColabFold MSA** for official single-seed ESMFold2 complex evaluation.
 2. **pH 6.0 Tumor Microenvironment Electrostatic Engineering (`scripts/egfr_geometry.py`):**
-   - Computed Henderson–Hasselbalch charge shifts ($\Delta Q = Q_{\text{pH 6.0}} - Q_{\text{pH 7.4}}$) across the binder and interface (`His` $\text{p}K_a = 6.0$), tracking protonated binder imidazole nitrogens within $6\,\text{\AA}$ of Domain III `Asp/Glu` carboxylates while penalizing unpaired buried acidic side chains ($\ge 10\,\text{\AA}^2$ SASA loss on binding without a cross-interface `His/Lys/Arg` counter-ion).
+   - Computed Henderson–Hasselbalch charge shifts (`ΔQ = Q(pH 6.0) − Q(pH 7.4)`) across the binder and interface (`His pKa = 6.0`), tracking protonated binder imidazole nitrogens within 6 Å of Domain III `Asp/Glu` carboxylates while penalizing unpaired buried acidic side chains (≥ 10 Å² SASA loss on binding without a cross-interface `His/Lys/Arg` counter-ion).
 
 ---
 
@@ -30,11 +30,11 @@ Our **Simplex-APGM + In-Loop Liability Scrubbing** campaign produced `101` uniqu
 | **Exact Canonical Disulfide (`2 Cys`) & Zero Liabilities (`chem = 0`)** | **`20 / 20` (100%)** | `100%` |
 | **Max Identity vs. 50 Known EGFR Binders/Ligands (`>=80%` cov)** | **`69.83%`** | `<= 70.0%` |
 | **Max Pairwise `CDR1+2+3` / `CDR3` Identity Across 20 Seats** | **`39.39%`** / **`40.00%`** | `< 50.0%` |
-| **Distinct VHH Frameworks Covered** | **`6 / 6`** (`syn4:4, alp2:4, cam5:4, lla3:3, cam1:3, alp6:2`) | $\ge 4$ |
+| **Distinct VHH Frameworks Covered** | **`6 / 6`** (`syn4:4, alp2:4, cam5:4, lla3:3, cam1:3, alp6:2`) | `≥ 4` |
 
 ### Top-10 Selected VHH Candidates (`runs/05_portfolio_drill/portfolio_20.csv`, Sequences Redacted)
 
-| Rank | Design ID | Framework | Len | Crop Epitope | Full-621aa `ipSAE` | Full-621aa `ipTM` | Binder `pLDDT` | D3 Contacts (`<5 Å`) | Glycan `ND2` Min (Å) | $\Delta Q_{\text{pH6-7.4}}$ | Known ID (%) |
+| Rank | Design ID | Framework | Len | Crop Epitope | Full-621aa `ipSAE` | Full-621aa `ipTM` | Binder `pLDDT` | D3 Contacts (`<5 Å`) | Glycan `ND2` Min (Å) | `ΔQ` (pH 6.0−7.4) | Known ID (%) |
 | :---: | :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
 | 1 | `ef2_vhh_syn4_glew_sol_L126_d3_core_s8330021_b0` | `syn4_glew_sol` | 126 | `d3_core` | **`0.7614`** | `0.9107` | `87.00` | 28 | `6.78` | `+0.82` | `64.41` |
 | 2 | `ef2_vhh_lla3_kqrel_L123_d3_core_s6120014_b0` | `lla3_kqrel` | 123 | `d3_core` | **`0.7498`** | **`0.9321`** | `88.99` | 21 | `3.99` | `+0.36` | `65.83` |

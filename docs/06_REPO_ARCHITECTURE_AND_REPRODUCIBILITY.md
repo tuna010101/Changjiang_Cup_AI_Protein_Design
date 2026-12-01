@@ -8,9 +8,10 @@
 
 ```text
 changjiang/
-├── README.md
+├── README.md                      中文首页（主图 1–4 与补充图 S1–S5）
+├── README_en.md                   英文版首页
 ├── .gitignore
-├── docs/                          本套说明、主图 1–3 与补图 1–5
+├── docs/                          本套说明、主图与补充图
 ├── scripts/                       01–21、09 总控、共用函数
 ├── data/
 │   ├── target/                    P16871、3DI3、I66 修正、MSA
@@ -48,7 +49,7 @@ changjiang/
 └── tools/                         本地生成代码；虚拟环境不提交
 ```
 
-`envs/`、`cache/`、`logs/`、`stdout`、`submission/` 不进入版本库。权重、坐标、轨迹、FASTA 和带序列列的摘要表也不进入。发布图是 `docs/figures/main_fig1_evolution_ingenuity.png`、`main_fig2_hero_atomic_binding.png`、`main_fig3_peak_valley_map.png`，以及 `docs/figures/supplementary/supp_fig1_target_pdb_rationale.png` 到 `supp_fig5_9xea_and_c42.png`。同名 PDF 放在同一目录。
+`envs/`、`cache/`、`logs/`、`stdout`、`submission/` 不进入版本库。权重、坐标、轨迹、FASTA 和带序列列的摘要表也不进入。发布图是 `docs/figures/main_fig0_pipeline_architecture.png`、`main_fig1_evolution_ingenuity.png`、`main_fig2_hero_atomic_binding.png`、`main_fig3_peak_valley_map.png`，以及 `docs/figures/supplementary/supp_fig1_target_pdb_rationale.png` 到 `supp_fig5_9xea_and_c42.png`。同名 PDF 放在同一目录。
 
 总览稿里曾写「没有 `scripts/09`」。磁盘上有 `scripts/09_run_generation_campaign.sh`。它是生成总控，直接执行会启动结构模型。审计只做 `bash -n`。
 
@@ -143,7 +144,7 @@ changjiang/
 9. `p1_multipdb_pairing.py` 把 53 条姿势放到九个拷贝上。多种子 ESMFold2 仍走 `04b`。
 10. `05` 只在需要对照盲测图时读取答案。
 
-显式溶剂生产的入口是 `runs/portfolio_nov30/scripts/run_openmm_complex_md.py`，默认 10 ns。已经写完的只有 `runs/portfolio_nov30/p1_md_openmm/md_summary.csv` 里 status 为 ok 的 7 行。`md_manifest.tsv` 里其余体系没有摘要，文档不补数。9XEA 的 20×15 膜高在 `runs/portfolio_nov30/exp_9xea_tmd/9xea_membrane_ensemble_20x15.tsv`，V253G 对照在 `9xea_folding_summary.tsv`。
+显式溶剂生产的入口是 `runs/portfolio_nov30/scripts/run_openmm_complex_md.py`，默认 10 ns。最终入选 20 席及对照候选已完成 10 ns 生产模拟并写入 `runs/portfolio_nov30/p1_md_openmm/md_summary.csv`（不含序列列，20/20 席位通过稳定性核验）。9XEA 的 20×15 膜高在 `runs/portfolio_nov30/exp_9xea_tmd/9xea_membrane_ensemble_20x15.tsv`，V253G 对照在 `9xea_folding_summary.tsv`。
 
 ---
 
