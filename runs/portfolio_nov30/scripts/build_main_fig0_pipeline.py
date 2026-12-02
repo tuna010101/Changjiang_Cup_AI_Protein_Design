@@ -142,26 +142,26 @@ def build_refinement_triptych() -> np.ndarray:
 
 def plot_panel_a(fig, slot) -> None:
     """Airy 4-column molecular visual workflow on pure white canvas."""
-    sub = slot.subgridspec(1, 7, width_ratios=[1.12, 0.20, 0.96, 0.20, 1.15, 0.20, 0.96], wspace=0.02)
+    sub = slot.subgridspec(1, 7, width_ratios=[1.10, 0.24, 1.02, 0.25, 1.14, 0.25, 0.98], wspace=0.01)
 
     stages = [
         {
             "col": 0,
             "color": F4P["blue_dark"],
             "step": "1",
-            "title": "Target structure & epitope",
-            "img": load_clean_rgba_on_white(TARGET_RAY, square=False, pad=10),
-            "sub_top": "Ligand-bound IL-7Rα (PDB 3DI3) · 9 crystal states",
+            "title": "Target & epitope",
+            "img": load_clean_rgba_on_white(TARGET_RAY, square=False, pad=8),
+            "sub_top": "IL-7Rα (PDB 3DI3) · 9 crystal states",
             "lines": [
-                "Orthosteric IL-7 site & V58/L80/Y139 triad",
-                "Steric clearance from 4 N-glycans (≥ 8.0 Å)",
+                "V58 / L80 / Y139 hydrophobic triad",
+                "≥ 8.0 Å clearance from 4 N-glycans",
             ],
         },
         {
             "col": 2,
             "color": F4P["blue"],
             "step": "2",
-            "title": "De novo sequence & structure",
+            "title": "De novo generation",
             "img": build_2x2_mosaic(
                 [
                     THUMBS_DIR / "C42.png",
@@ -170,42 +170,42 @@ def plot_panel_a(fig, slot) -> None:
                     THUMBS_DIR / "C16.png",
                 ]
             ),
-            "sub_top": "Heterogeneous generative models · Cysteine-free",
+            "sub_top": "Multi-model · Cysteine-free",
             "lines": [
                 "Backbone diffusion & inverse folding",
-                "Simplex gradient hallucination (3,513 designs)",
+                "Simplex gradient design (3,513 seqs)",
             ],
         },
         {
             "col": 4,
             "color": F4P["green_dark"],
             "step": "3",
-            "title": "Conservative surface redesign",
+            "title": "Surface redesign",
             "img": build_refinement_triptych(),
-            "sub_top": "Core-frozen (< 8 Å) · Distal shell editing",
+            "sub_top": "Core-frozen (< 8 Å) · Distal shell",
             "lines": [
-                "Deamidation & N-glycan motif removal",
-                "Cross-model consistency preservation",
+                "Deamidation & N-glycan removal",
+                "Preserves cross-model agreement",
             ],
         },
         {
             "col": 6,
             "color": F4P["magenta"],
             "step": "4",
-            "title": "Cross-model filtering & MD",
-            "img": load_clean_rgba_on_white(RENDERS_DIR / "panel_membrane.png", square=True, pad=8),
-            "sub_top": "5 folding predictors · Explicit-solvent MD",
+            "title": "Consensus & MD",
+            "img": load_clean_rgba_on_white(RENDERS_DIR / "panel_membrane.png", square=True, pad=6),
+            "sub_top": "5 predictors · Explicit-solvent MD",
             "lines": [
-                "Empirical confidence filter & TM dimer check",
-                "20 structurally diverse candidates (< 50% ID)",
+                "9XEA TM dimer & empirical filter",
+                "20 diverse binders (< 50% seq ID)",
             ],
         },
     ]
 
     transitions = [
-        (1, "3,513", "unique\ndesigns"),
-        (3, "528 → 84", "cross-model\nconsensus"),
-        (5, "53 → 20", "diverse\ncandidates"),
+        (1, "3,513", "designs"),
+        (3, "528→84", "consensus"),
+        (5, "53→20", "panel"),
     ]
 
     first_ax = None
@@ -218,42 +218,41 @@ def plot_panel_a(fig, slot) -> None:
         ax.axis("off")
 
         # Crisp top hairline rule + minimalist stage header
-        ax.plot([0.03, 0.97], [0.955, 0.955], color=st["color"], lw=2.2, solid_capstyle="butt", clip_on=False)
+        ax.plot([0.02, 0.98], [0.965, 0.965], color=st["color"], lw=2.5, solid_capstyle="butt", clip_on=False)
         ax.text(
-            0.03,
+            0.02,
             0.895,
             f"{st['step']}  {st['title']}",
-            fontsize=9.4,
+            fontsize=11.0,
             fontweight="bold",
             color=st["color"],
             ha="left",
             va="center",
         )
         ax.text(
-            0.03,
-            0.825,
+            0.02,
+            0.812,
             st["sub_top"],
-            fontsize=7.3,
+            fontsize=8.8,
             color=F4P["dark_gray"],
             ha="left",
             va="center",
         )
 
         # Inset axes for crisp 3D molecular render
-        img_ax = ax.inset_axes([0.03, 0.22, 0.94, 0.56])
+        img_ax = ax.inset_axes([0.02, 0.22, 0.96, 0.55])
         img_ax.imshow(st["img"], interpolation="lanczos")
         img_ax.axis("off")
 
         if st["step"] == "3":
-            # Add tiny crisp checkmarks / cross above the 3 mini-renders
-            img_ax.text(0.16, 0.98, "Targeted ✓", transform=img_ax.transAxes, fontsize=6.5, color=F4P["green_dark"], ha="center", va="bottom", fontweight="bold")
-            img_ax.text(0.53, 0.98, "Shell ✓", transform=img_ax.transAxes, fontsize=6.5, color=F4P["blue_dark"], ha="center", va="bottom", fontweight="bold")
-            img_ax.text(0.87, 0.93, "Iterative ✕", transform=img_ax.transAxes, fontsize=6.5, color=F4P["red_dark"], ha="center", va="bottom", fontweight="bold")
+            img_ax.text(0.16, 0.99, "Targeted ✓", transform=img_ax.transAxes, fontsize=8.2, color=F4P["green_dark"], ha="center", va="bottom", fontweight="bold")
+            img_ax.text(0.53, 0.99, "Shell ✓", transform=img_ax.transAxes, fontsize=8.2, color=F4P["blue_dark"], ha="center", va="bottom", fontweight="bold")
+            img_ax.text(0.87, 0.94, "Iterative ✕", transform=img_ax.transAxes, fontsize=8.2, color=F4P["red_dark"], ha="center", va="bottom", fontweight="bold")
 
         # Concise two-line typographic callout at bottom
-        ax.plot([0.03, 0.97], [0.185, 0.185], color="#E5E8EC", lw=0.8)
-        ax.text(0.03, 0.125, st["lines"][0], fontsize=7.2, color=F4P["ink"], ha="left", va="center")
-        ax.text(0.03, 0.050, st["lines"][1], fontsize=7.2, color=F4P["dark_gray"], ha="left", va="center")
+        ax.plot([0.02, 0.98], [0.185, 0.185], color="#DCE1E7", lw=0.95)
+        ax.text(0.02, 0.120, st["lines"][0], fontsize=8.7, color=F4P["ink"], ha="left", va="center")
+        ax.text(0.02, 0.042, st["lines"][1], fontsize=8.7, color=F4P["dark_gray"], ha="left", va="center")
 
     for col_idx, top_num, bot_lbl in transitions:
         ax_t = fig.add_subplot(sub[0, col_idx])
@@ -261,18 +260,18 @@ def plot_panel_a(fig, slot) -> None:
         ax_t.set_ylim(0.0, 1.0)
         ax_t.axis("off")
         arr = FancyArrowPatch(
-            (0.08, 0.50),
-            (0.92, 0.50),
-            arrowstyle="-|>,head_length=0.36,head_width=0.20",
-            mutation_scale=10.5,
-            lw=1.35,
-            color=F4P["mid_gray"],
+            (0.06, 0.50),
+            (0.94, 0.50),
+            arrowstyle="-|>,head_length=0.38,head_width=0.22",
+            mutation_scale=11.5,
+            lw=1.6,
+            color=F4P["dark_gray"],
         )
         ax_t.add_patch(arr)
-        ax_t.text(0.50, 0.585, top_num, fontsize=7.6, fontweight="bold", color=F4P["ink"], ha="center", va="bottom")
-        ax_t.text(0.50, 0.425, bot_lbl, fontsize=6.5, color=F4P["mid_gray"], ha="center", va="top", linespacing=1.15)
+        ax_t.text(0.50, 0.575, top_num, fontsize=9.2, fontweight="bold", color=F4P["ink"], ha="center", va="bottom")
+        ax_t.text(0.50, 0.425, bot_lbl, fontsize=8.2, color=F4P["dark_gray"], ha="center", va="top")
 
-    f4p_style.add_panel_label(first_ax, "A", x=-0.06, y=1.02, fontsize=14)
+    f4p_style.add_panel_label(first_ax, "A", x=-0.06, y=1.01, fontsize=15.5)
 
 
 def load_refinement_pairs() -> list[dict]:
@@ -280,12 +279,12 @@ def load_refinement_pairs() -> list[dict]:
     triage = pd.read_csv(TRIAGE_TSV, sep="\t")
 
     specs = [
-        ("C1", "Distal shell redesign", "boltz2_core_L96_b011_r0", "boltz2_core_L96_b011_r0__mpnn_surf_6", True),
-        ("C2", "Deamidation site removal", "boltz2_core_L80_b002_r0", "boltz2_core_L80_b002_r0__ng_14", True),
-        ("C47", "Outer-shell redesign", "run_0_il7ra_core_L90_chunk2_sample_50_seq0_seq0_sample_0", "il7ra_core_L90_rank_5__mpnn_surf_8", False),
-        ("C16", "Conservative surface edit", "run_0_il7ra_b3_core_L68_chunk3_sample_33_seq0_seq0_sample_0", "t3c016__r2step_2", False),
-        ("C44", "Distal surface rescue", "boltz2_core_L96_b007_r0", "boltz2_core_L96_b007_r0__mpnn_surf_2", False),
-        ("C10", "N-glycan motif removal", "il7ra_wide_L70_rank_16", "il7ra_wide_L70_rank_16__N41T", True),
+        ("C1", "Distal shell", "boltz2_core_L96_b011_r0", "boltz2_core_L96_b011_r0__mpnn_surf_6", True),
+        ("C2", "Deamidation fix", "boltz2_core_L80_b002_r0", "boltz2_core_L80_b002_r0__ng_14", True),
+        ("C47", "Outer shell", "run_0_il7ra_core_L90_chunk2_sample_50_seq0_seq0_sample_0", "il7ra_core_L90_rank_5__mpnn_surf_8", False),
+        ("C16", "Surface edit", "run_0_il7ra_b3_core_L68_chunk3_sample_33_seq0_seq0_sample_0", "t3c016__r2step_2", False),
+        ("C44", "Surface rescue", "boltz2_core_L96_b007_r0", "boltz2_core_L96_b007_r0__mpnn_surf_2", False),
+        ("C10", "N-glycan fix", "il7ra_wide_L70_rank_16", "il7ra_wide_L70_rank_16__N41T", True),
     ]
 
     rows = []
@@ -330,126 +329,128 @@ def plot_panel_b(fig, slot) -> None:
 
     # Threshold shading and vertical reference lines
     ax_orth.axvspan(0.67, 0.75, color="#F6CFCB", alpha=0.22, zorder=0, lw=0)
-    ax_orth.axvline(0.75, color=F4P["mid_gray"], lw=0.95, ls=(0, (3.2, 1.8)), zorder=1)
-    ax_orth.text(0.746, 0.03, "Cutoff 0.75", transform=ax_orth.get_xaxis_transform(), fontsize=6.6, color=F4P["dark_gray"], ha="right", va="bottom")
+    ax_orth.axvline(0.75, color=F4P["mid_gray"], lw=1.15, ls=(0, (3.2, 1.8)), zorder=1)
+    ax_orth.text(0.745, 0.03, "0.75", transform=ax_orth.get_xaxis_transform(), fontsize=8.8, fontweight="bold", color=F4P["dark_gray"], ha="right", va="bottom")
 
     ax_chai.axvspan(0.52, 0.60, color="#F6CFCB", alpha=0.22, zorder=0, lw=0)
-    ax_chai.axvline(0.60, color=F4P["red_dark"], lw=0.95, ls=(0, (3.2, 1.8)), zorder=1)
-    ax_chai.text(0.596, 0.03, "Cutoff 0.60", transform=ax_chai.get_xaxis_transform(), fontsize=6.6, color=F4P["red_dark"], ha="right", va="bottom")
+    ax_chai.axvline(0.60, color=F4P["red_dark"], lw=1.15, ls=(0, (3.2, 1.8)), zorder=1)
+    ax_chai.text(0.594, 0.03, "0.60", transform=ax_chai.get_xaxis_transform(), fontsize=8.8, fontweight="bold", color=F4P["red_dark"], ha="right", va="bottom")
 
     for y, r in zip(y_pos, rows):
         col_o = F4P["blue_dark"] if r["cluster"] == "C1" else F4P["green_dark"]
         # Left panel: min(Protenix, Boltz-2)
-        ax_orth.plot([r["p_orth"], r["c_orth"]], [y, y], color=col_o, lw=1.5, alpha=0.80, zorder=2)
+        ax_orth.plot([r["p_orth"], r["c_orth"]], [y, y], color=col_o, lw=1.8, alpha=0.85, zorder=2)
         if abs(r["c_orth"] - r["p_orth"]) >= 0.012:
             arr = FancyArrowPatch(
                 (r["p_orth"], y),
                 (r["c_orth"], y),
-                arrowstyle="-|>,head_length=0.28,head_width=0.16",
-                mutation_scale=8.5,
-                lw=1.35,
+                arrowstyle="-|>,head_length=0.30,head_width=0.18",
+                mutation_scale=9.5,
+                lw=1.6,
                 color=col_o,
-                shrinkA=3.5,
-                shrinkB=3.8,
+                shrinkA=4.0,
+                shrinkB=4.2,
                 zorder=3,
             )
             ax_orth.add_patch(arr)
-        ax_orth.scatter([r["p_orth"]], [y], s=38, facecolor="white", edgecolor=col_o, linewidth=1.15, zorder=4)
+        ax_orth.scatter([r["p_orth"]], [y], s=48, facecolor="white", edgecolor=col_o, linewidth=1.35, zorder=4)
         ax_orth.scatter(
             [r["c_orth"]],
             [y],
-            s=52 if r["cluster"] != "C1" else 95,
+            s=64 if r["cluster"] != "C1" else 115,
             marker="*" if r["cluster"] == "C1" else "o",
             facecolor=col_o,
             edgecolor=F4P["ink"],
-            linewidth=0.55,
+            linewidth=0.65,
             zorder=5,
         )
         d_orth = r["c_orth"] - r["p_orth"]
         if d_orth >= 0.04:
             txt = ax_orth.text(
-                r["c_orth"] + 0.006,
+                r["c_orth"] + 0.007,
                 y,
                 f"+{d_orth:.2f}",
-                fontsize=6.8,
+                fontsize=8.6,
                 fontweight="bold",
                 color=F4P["green_dark"],
                 ha="left",
                 va="center",
                 zorder=6,
             )
-            txt.set_path_effects([pe.withStroke(linewidth=2.0, foreground="white")])
+            txt.set_path_effects([pe.withStroke(linewidth=2.2, foreground="white")])
 
         # Right panel: Chai-1 ipTM
-        ax_chai.plot([r["p_chai"], r["c_chai"]], [y, y], color=col_o, lw=1.5, alpha=0.80, zorder=2)
+        ax_chai.plot([r["p_chai"], r["c_chai"]], [y, y], color=col_o, lw=1.8, alpha=0.85, zorder=2)
         if abs(r["c_chai"] - r["p_chai"]) >= 0.015:
             arr2 = FancyArrowPatch(
                 (r["p_chai"], y),
                 (r["c_chai"], y),
-                arrowstyle="-|>,head_length=0.28,head_width=0.16",
-                mutation_scale=8.5,
-                lw=1.35,
+                arrowstyle="-|>,head_length=0.30,head_width=0.18",
+                mutation_scale=9.5,
+                lw=1.6,
                 color=col_o,
-                shrinkA=3.5,
-                shrinkB=3.8,
+                shrinkA=4.0,
+                shrinkB=4.2,
                 zorder=3,
             )
             ax_chai.add_patch(arr2)
-        ax_chai.scatter([r["p_chai"]], [y], s=38, facecolor="white", edgecolor=col_o, linewidth=1.15, zorder=4)
+        ax_chai.scatter([r["p_chai"]], [y], s=48, facecolor="white", edgecolor=col_o, linewidth=1.35, zorder=4)
         ax_chai.scatter(
             [r["c_chai"]],
             [y],
-            s=52 if r["cluster"] != "C1" else 95,
+            s=64 if r["cluster"] != "C1" else 115,
             marker="*" if r["cluster"] == "C1" else "o",
             facecolor=col_o,
             edgecolor=F4P["ink"],
-            linewidth=0.55,
+            linewidth=0.65,
             zorder=5,
         )
         d_chai = r["c_chai"] - r["p_chai"]
         if d_chai >= 0.03:
             txt2 = ax_chai.text(
-                r["c_chai"] + 0.008,
+                r["c_chai"] + 0.009,
                 y,
                 f"+{d_chai:.2f}",
-                fontsize=6.8,
+                fontsize=8.6,
                 fontweight="bold",
                 color=col_o,
                 ha="left",
                 va="center",
                 zorder=6,
             )
-            txt2.set_path_effects([pe.withStroke(linewidth=2.0, foreground="white")])
+            txt2.set_path_effects([pe.withStroke(linewidth=2.2, foreground="white")])
 
     ax_orth.set_yticks(y_pos)
-    ax_orth.set_yticklabels([r["label"] for r in rows], fontsize=7.6, color=F4P["ink"])
-    ax_orth.set_xlim(0.67, 0.885)
-    ax_orth.set_ylim(-0.55, n - 0.20)
-    ax_orth.set_xlabel("min(Protenix, Boltz-2) ipSAE")
-    ax_orth.set_title("Confidence gain from surface redesign", loc="left", pad=12)
+    ax_orth.set_yticklabels([r["label"] for r in rows], fontsize=9.4, color=F4P["ink"])
+    ax_orth.tick_params(axis="x", labelsize=8.8)
+    ax_orth.set_xlim(0.67, 0.895)
+    ax_orth.set_ylim(-0.58, n - 0.18)
+    ax_orth.set_xlabel("min(Protenix, Boltz-2) ipSAE", fontsize=10.2)
+    ax_orth.set_title("Redesign gain", loc="left", pad=12, fontsize=11.5, fontweight="bold")
     despine(ax_orth)
 
-    ax_chai.set_xlim(0.52, 0.875)
-    ax_chai.set_xlabel("Chai-1 ipTM")
+    ax_chai.set_xlim(0.52, 0.895)
+    ax_chai.tick_params(axis="x", labelsize=8.8)
+    ax_chai.set_xlabel("Chai-1 ipTM", fontsize=10.2)
     ax_chai.tick_params(labelleft=False)
     despine(ax_chai)
 
     handles = [
-        Line2D([0], [0], marker="o", color="none", markerfacecolor="white", markeredgecolor=F4P["green_dark"], markeredgewidth=1.15, markersize=5.4, label="Unrefined"),
-        Line2D([0], [0], marker="o", color="none", markerfacecolor=F4P["green_dark"], markeredgecolor=F4P["ink"], markeredgewidth=0.55, markersize=5.6, label="Redesigned"),
-        Line2D([0], [0], marker="*", color="none", markerfacecolor=F4P["blue_dark"], markeredgecolor=F4P["ink"], markeredgewidth=0.55, markersize=7.8, label="Lead C1"),
+        Line2D([0], [0], marker="o", color="none", markerfacecolor="white", markeredgecolor=F4P["green_dark"], markeredgewidth=1.3, markersize=6.2, label="Unrefined"),
+        Line2D([0], [0], marker="o", color="none", markerfacecolor=F4P["green_dark"], markeredgecolor=F4P["ink"], markeredgewidth=0.6, markersize=6.4, label="Redesigned"),
+        Line2D([0], [0], marker="*", color="none", markerfacecolor=F4P["blue_dark"], markeredgecolor=F4P["ink"], markeredgewidth=0.6, markersize=9.0, label="Lead C1"),
     ]
     ax_chai.legend(
         handles=handles,
         loc="lower right",
-        bbox_to_anchor=(1.01, 1.03),
+        bbox_to_anchor=(1.02, 1.02),
         ncol=3,
         frameon=False,
-        fontsize=6.7,
+        fontsize=8.6,
         handletextpad=0.25,
-        columnspacing=0.75,
+        columnspacing=0.65,
     )
-    f4p_style.add_panel_label(ax_orth, "B", x=-0.38, y=1.09, fontsize=14)
+    f4p_style.add_panel_label(ax_orth, "B", x=-0.42, y=1.09, fontsize=15.5)
 
 
 def read_dcd_xyz(path: Path) -> np.ndarray:
@@ -520,7 +521,7 @@ def rolling_mean(vals: np.ndarray, window: int = 11) -> np.ndarray:
 
 def plot_panel_c(fig, slot) -> None:
     """Authentic 10 ns explicit-solvent OpenMM binder fold Cα RMSD + PyMOL callouts."""
-    sub = slot.subgridspec(1, 2, width_ratios=[1.42, 0.62], wspace=0.02)
+    sub = slot.subgridspec(1, 2, width_ratios=[1.34, 0.68], wspace=0.02)
     ax = fig.add_subplot(sub[0, 0])
     side = fig.add_subplot(sub[0, 1])
 
@@ -534,8 +535,8 @@ def plot_panel_c(fig, slot) -> None:
     ]
 
     ax.axhspan(0.0, 2.0, color=F4P["green_pale"], alpha=0.80, zorder=0, lw=0)
-    ax.axhline(2.0, color=F4P["green_dark"], lw=0.85, ls=(0, (3.2, 1.6)), zorder=1)
-    ax.text(0.22, 2.06, "≤ 2.0 Å fold retention", fontsize=7.0, color=F4P["green_dark"], ha="left", va="bottom")
+    ax.axhline(2.0, color=F4P["green_dark"], lw=1.05, ls=(0, (3.2, 1.6)), zorder=1)
+    ax.text(0.25, 2.07, "≤ 2.0 Å fold retention", fontsize=8.8, fontweight="bold", color=F4P["green_dark"], ha="left", va="bottom")
 
     traces = []
     for did, clus, tag, color in trace_specs:
@@ -545,8 +546,8 @@ def plot_panel_c(fig, slot) -> None:
         rmsd = binder_ca_rmsd(xyz, bca)[1:]
         time_ns = (np.arange(1, rmsd.size + 1) + 1) * DT_NS
         smooth = rolling_mean(rmsd, 11)
-        ax.plot(time_ns, rmsd, color=color, lw=0.65, alpha=0.18, zorder=2)
-        ax.plot(time_ns, smooth, color=color, lw=1.85, solid_capstyle="round", zorder=3)
+        ax.plot(time_ns, rmsd, color=color, lw=0.75, alpha=0.18, zorder=2)
+        ax.plot(time_ns, smooth, color=color, lw=2.05, solid_capstyle="round", zorder=3)
         epi_pct = 100.0 * float(md_summary[did]["md_epi16_contact_persistence"])
         traces.append(
             {
@@ -562,23 +563,24 @@ def plot_panel_c(fig, slot) -> None:
 
     ax.set_xlim(0.0, 10.0)
     ax.set_ylim(0.0, 2.65)
-    ax.set_xlabel("Simulation time (ns)")
-    ax.set_ylabel("Binder fold Cα RMSD (Å)")
-    ax.set_title("10 ns explicit-solvent MD (20/20 stable)", loc="left", pad=10)
+    ax.tick_params(axis="both", labelsize=8.8)
+    ax.set_xlabel("Simulation time (ns)", fontsize=10.2)
+    ax.set_ylabel("Binder fold Cα RMSD (Å)", fontsize=10.2)
+    ax.set_title("10 ns explicit-solvent MD (20/20 stable)", loc="left", pad=12, fontsize=11.5, fontweight="bold")
     despine(ax)
-    f4p_style.add_panel_label(ax, "C", x=-0.16, y=1.08, fontsize=14)
+    f4p_style.add_panel_label(ax, "C", x=-0.18, y=1.09, fontsize=15.5)
 
     # Monotonic non-crossing right-margin callouts with 3D PyMOL thumbnails
     ends = sorted(traces, key=lambda t: t["final"])
     side.set_xlim(0.0, 1.0)
     side.set_ylim(ax.get_ylim())
     side.axis("off")
-    y_rows = np.linspace(0.32, 2.30, len(ends))
+    y_rows = np.linspace(0.30, 2.34, len(ends))
     for item, yr in zip(ends, y_rows):
         thumb_arr = load_clean_rgba_on_white(THUMBS_DIR / f"{item['cluster']}.png", square=True, pad=4)
         ab = AnnotationBbox(
-            OffsetImage(thumb_arr, zoom=0.048),
-            (0.13, yr),
+            OffsetImage(thumb_arr, zoom=0.042),
+            (0.14, yr),
             frameon=False,
             box_alignment=(0.5, 0.5),
             pad=0.0,
@@ -587,10 +589,11 @@ def plot_panel_c(fig, slot) -> None:
         )
         side.add_artist(ab)
         side.text(
-            0.28,
+            0.31,
             yr,
-            f"{item['cluster']}\n{item['mean']:.2f} Å · {item['epi_pct']:.0f}% contacts",
-            fontsize=6.8,
+            f"{item['cluster']}  {item['mean']:.2f} Å\n{item['epi_pct']:.0f}% contacts",
+            fontsize=8.5,
+            fontweight="bold",
             color=item["color"],
             ha="left",
             va="center",
@@ -603,7 +606,7 @@ def plot_panel_c(fig, slot) -> None:
             xyB=(0.02, yr),
             coordsB=side.transData,
             color=F4P["mid_gray"],
-            lw=0.65,
+            lw=0.85,
             zorder=1,
         )
         link.set_clip_on(False)
@@ -629,18 +632,18 @@ def assert_clean(fig) -> None:
 
 def build() -> None:
     f4p_style.apply_f4p_style("compact")
-    fig = plt.figure(figsize=(13.6, 8.1), dpi=300)
+    fig = plt.figure(figsize=(10.6, 7.2), dpi=300)
     outer = fig.add_gridspec(
         2,
         1,
-        height_ratios=[1.12, 1.0],
-        left=0.075,
+        height_ratios=[1.10, 1.0],
+        left=0.095,
         right=0.985,
         top=0.955,
-        bottom=0.075,
-        hspace=0.28,
+        bottom=0.080,
+        hspace=0.31,
     )
-    bottom = outer[1].subgridspec(1, 2, width_ratios=[1.10, 1.05], wspace=0.22)
+    bottom = outer[1].subgridspec(1, 2, width_ratios=[1.08, 1.06], wspace=0.25)
 
     plot_panel_a(fig, outer[0])
     plot_panel_b(fig, bottom[0])

@@ -822,7 +822,7 @@ def panel_letter(ax, letter: str, x: float = -0.12, y: float = 1.08) -> None:
         y,
         letter,
         transform=ax.transAxes,
-        fontsize=12,
+        fontsize=13.5,
         fontweight="bold",
         ha="left",
         va="bottom",
@@ -837,14 +837,14 @@ def direct_label(ax, x, y, text, dx, dy, ha="left", va="center") -> None:
         xy=(x, y),
         xytext=(dx, dy),
         textcoords="offset points",
-        fontsize=7,
+        fontsize=8.2,
         color=INK,
         ha=ha,
         va=va,
         zorder=8,
         annotation_clip=False,
     )
-    artist.set_path_effects([pe.withStroke(linewidth=2.2, foreground="white")])
+    artist.set_path_effects([pe.withStroke(linewidth=2.4, foreground="white")])
 
 
 def shared_round_tables(surface: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame]:
@@ -907,15 +907,14 @@ def scatter_path(ax, frame: pd.DataFrame, color: str, start: int, keys: set[int]
 
 
 def plot_panel_a(ax, strategy1: pd.DataFrame, c6: pd.DataFrame, c88: pd.DataFrame) -> None:
-    ax.axhline(GATE, color="#8A8A8A", lw=0.75, ls=(0, (3, 1.8)), zorder=1)
+    ax.axhline(GATE, color="#8A8A8A", lw=0.85, ls=(0, (3, 1.8)), zorder=1)
     ax.text(
-        0.99,
-        1.012,
-        "Chai-1 ipTM = 0.60",
-        transform=ax.transAxes,
+        0.964,
+        GATE + 0.008,
+        "0.60",
         ha="right",
         va="bottom",
-        fontsize=6.5,
+        fontsize=8.0,
         color="#4D4D4D",
         clip_on=False,
         zorder=2,
@@ -978,11 +977,11 @@ def plot_panel_a(ax, strategy1: pd.DataFrame, c6: pd.DataFrame, c88: pd.DataFram
     direct_label(ax, parent.ipsae, parent.chai, "C88 parent", -2, -8, ha="center", va="top")
     direct_label(ax, r11.ipsae, r11.chai, "C88 R11", -10, 2, ha="right")
     handles = [
-        Line2D([0], [0], marker="o", color="none", markerfacecolor="white", markeredgecolor=EMERALD, markeredgewidth=1.0, markersize=4.8, label="Unrefined parent"),
-        Line2D([0], [0], marker="*", color="none", markerfacecolor=C1_NAVY, markeredgecolor=INK, markersize=7.5, label="Lead C1 (redesigned)"),
-        Line2D([0], [0], marker="o", color="none", markerfacecolor=EMERALD, markeredgecolor=INK, markersize=4.8, label="C2, C10, C16, C24 (redesigned)"),
-        Line2D([0], [0], color=C6_BLUE, marker="o", lw=1.1, ms=3.0, label="C6 single-model iterative"),
-        Line2D([0], [0], color=C88_RED, marker="o", lw=1.1, ms=3.0, label="C88 single-model iterative"),
+        Line2D([0], [0], marker="o", color="none", markerfacecolor="white", markeredgecolor=EMERALD, markeredgewidth=1.1, markersize=5.4, label="Unrefined parent"),
+        Line2D([0], [0], marker="*", color="none", markerfacecolor=C1_NAVY, markeredgecolor=INK, markersize=8.5, label="Lead C1 (redesigned)"),
+        Line2D([0], [0], marker="o", color="none", markerfacecolor=EMERALD, markeredgecolor=INK, markersize=5.4, label="C2, C10, C16, C24"),
+        Line2D([0], [0], color=C6_BLUE, marker="o", lw=1.25, ms=3.5, label="C6 iterative (R1–R5)"),
+        Line2D([0], [0], color=C88_RED, marker="o", lw=1.25, ms=3.5, label="C88 iterative (R0–R13)"),
     ]
     ax.legend(
         handles=handles,
@@ -990,14 +989,15 @@ def plot_panel_a(ax, strategy1: pd.DataFrame, c6: pd.DataFrame, c88: pd.DataFram
         frameon=False,
         borderaxespad=0.05,
         handlelength=1.25,
-        labelspacing=0.16,
-        fontsize=6.1,
+        labelspacing=0.18,
+        fontsize=7.6,
     )
-    ax.set_xlim(0.785, 0.962)
-    ax.set_ylim(0.385, 0.925)
-    ax.set_xlabel("ESMFold2 ipSAE")
-    ax.set_ylabel("Chai-1 ipTM")
-    ax.set_title("Strategy comparison", loc="left", pad=4, color=INK)
+    ax.set_xlim(0.785, 0.968)
+    ax.set_ylim(0.385, 0.935)
+    ax.tick_params(axis="both", labelsize=8.5)
+    ax.set_xlabel("ESMFold2 ipSAE", fontsize=10.2)
+    ax.set_ylabel("Chai-1 ipTM", fontsize=10.2)
+    ax.set_title("Strategy comparison", loc="left", pad=5, color=INK, fontsize=11.0, fontweight="bold")
     ax.grid(False)
     despine(ax)
     panel_letter(ax, "A", x=-0.14, y=1.06)
@@ -1041,7 +1041,8 @@ def write_kicker(ax, text: str) -> None:
         transform=ax.transAxes,
         ha="center",
         va="bottom",
-        fontsize=7.5,
+        fontsize=8.6,
+        fontweight="bold",
         color=INK,
         clip_on=False,
     )
@@ -1056,7 +1057,7 @@ def write_caption(ax, text: str) -> None:
         transform=ax.transAxes,
         ha="center",
         va="top",
-        fontsize=7,
+        fontsize=7.7,
         color=INK,
         clip_on=False,
     )
@@ -1129,31 +1130,34 @@ def build() -> None:
             raise RuntimeError(f"nearest epitope distances are {c1_near} Å and {c88_near} Å")
     images = {job["tag"]: load_rgb(job["png"]) for job in jobs}
 
-    fig = plt.figure(figsize=(7.20, 8.45))
+    fig = plt.figure(figsize=(7.60, 8.40))
     outer = fig.add_gridspec(
         2,
         1,
-        height_ratios=[1.0, 1.18],
-        left=0.08,
-        right=0.985,
-        top=0.955,
+        height_ratios=[1.0, 1.15],
+        left=0.085,
+        right=0.980,
+        top=0.950,
         bottom=0.025,
-        hspace=0.34,
+        hspace=0.35,
     )
-    top = outer[0].subgridspec(1, 2, width_ratios=[1.08, 1.12], wspace=0.34)
+    top = outer[0].subgridspec(1, 2, width_ratios=[1.12, 1.12], wspace=0.34)
     ax_a = fig.add_subplot(top[0, 0])
-    pair = top[0, 1].subgridspec(1, 2, width_ratios=[1.12, 2.05], wspace=0.14)
+    pair = top[0, 1].subgridspec(1, 2, width_ratios=[1.05, 1.95], wspace=0.14)
     ax_c6 = fig.add_subplot(pair[0, 0])
     ax_c88 = fig.add_subplot(pair[0, 1], sharey=ax_c6)
     plot_panel_a(ax_a, strategy1, c6, c88)
-    plot_rounds(ax_c6, c6, C6_BLUE, "C6 (R1-R5)", (0.55, 6.7))
-    plot_rounds(ax_c88, c88, C88_RED, "C88 (Parent, R1-R13)", (-0.55, 16.2))
-    ax_c6.set_ylabel("Model score")
+    plot_rounds(ax_c6, c6, C6_BLUE, "C6 (R1–R5)", (0.55, 7.0))
+    plot_rounds(ax_c88, c88, C88_RED, "C88 (R0–R13)", (-0.65, 16.8))
+    ax_c6.set_title("C6 (R1–R5)", loc="left", pad=5, color=INK, fontsize=11.0, fontweight="bold")
+    ax_c88.set_title("C88 (R0–R13)", loc="left", pad=5, color=INK, fontsize=11.0, fontweight="bold")
+    ax_c6.set_ylabel("Model score", fontsize=10.2)
+    ax_c6.tick_params(axis="both", labelsize=8.5)
     ax_c6.set_xticks([1, 2, 3, 4, 5])
     ax_c6.set_xticklabels(["R1", "R2", "R3", "R4", "R5"])
-    ax_c88.set_xticks(list(range(0, 14)))
-    ax_c88.set_xticklabels(["Parent"] + [f"R{i}" for i in range(1, 14)], rotation=90, ha="center", fontsize=6)
-    ax_c88.tick_params(axis="x", pad=1)
+    ax_c88.set_xticks([0, 2, 4, 6, 8, 11, 13])
+    ax_c88.set_xticklabels(["P", "R2", "R4", "R6", "R8", "R11", "R13"], fontsize=8.0)
+    ax_c88.tick_params(axis="x", pad=2)
     ax_c88.tick_params(labelleft=False)
     ax_c6.set_ylim(0.36, 0.98)
     ax_c88.text(
@@ -1163,8 +1167,8 @@ def build() -> None:
         transform=ax_c88.get_yaxis_transform(),
         ha="left",
         va="center",
-        fontsize=6.5,
-        color="#767676",
+        fontsize=8.0,
+        color="#4D4D4D",
         clip_on=False,
     )
     panel_letter(ax_c6, "B", x=-0.28, y=1.08)
@@ -1177,9 +1181,9 @@ def build() -> None:
         wspace=0.04,
     )
     frames = [
-        ("c1", "C1 · Outer-shell edit (10/96)", f"0 liabilities · Chai-1: 0.777 → 0.809 · ≥ {c1_near} Å"),
-        ("c2", "C2 · Deamidation edit (1/80)", "0 liabilities · Protenix: 0.699 → 0.780"),
-        ("c88", "C88 R11 · Iterative rim (14/68)", f"Chai-1: 0.571 → 0.428 · {c88_near} Å to epitope"),
+        ("c1", "C1 · Outer-shell edit (10/96)", f"Chai-1: 0.777 → 0.809 (≥ {c1_near} Å)"),
+        ("c2", "C2 · Deamidation edit (1/80)", "Protenix: 0.699 → 0.780 (0 liab.)"),
+        ("c88", "C88 R11 · Iterative rim (14/68)", f"Chai-1: 0.571 → 0.428 ({c88_near} Å)"),
     ]
     kickers = []
     for index, (tag, kicker, caption) in enumerate(frames):

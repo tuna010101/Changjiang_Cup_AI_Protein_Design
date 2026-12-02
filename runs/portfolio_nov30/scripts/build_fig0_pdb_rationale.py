@@ -22,11 +22,11 @@ from matplotlib.patches import Patch
 
 ROOT = Path("/root/autodl-tmp/changjiang")
 PANEL = ROOT / "runs/portfolio_nov30/multi_pdb_panel"
-OUT = ROOT / "docs/figures"
+OUT = ROOT / "docs/figures/supplementary"
 METRICS = PANEL / "fig0_conformer_metrics.tsv"
 SUPER = PANEL / "fig0_superposition.pdb"
 RAY = PANEL / "fig0_pymol_ray.png"
-STEM = "fig0_target_pdb_rationale"
+STEM = "supp_fig1_target_pdb_rationale"
 
 CLASS_COLOR = {
     "apo": "#009E73",
@@ -57,16 +57,16 @@ def configure() -> None:
             "axes.unicode_minus": False,
             "pdf.fonttype": 42,
             "ps.fonttype": 42,
-            "font.size": 8,
-            "axes.labelsize": 8,
-            "xtick.labelsize": 7,
-            "ytick.labelsize": 7,
-            "legend.fontsize": 6.5,
-            "axes.linewidth": 0.6,
-            "xtick.major.width": 0.6,
-            "ytick.major.width": 0.6,
-            "xtick.major.size": 3.0,
-            "ytick.major.size": 3.0,
+            "font.size": 10.2,
+            "axes.labelsize": 11.2,
+            "xtick.labelsize": 9.4,
+            "ytick.labelsize": 9.4,
+            "legend.fontsize": 8.6,
+            "axes.linewidth": 1.0,
+            "xtick.major.width": 0.9,
+            "ytick.major.width": 0.9,
+            "xtick.major.size": 3.4,
+            "ytick.major.size": 3.4,
             "xtick.direction": "out",
             "ytick.direction": "out",
             "figure.facecolor": "white",
@@ -79,17 +79,17 @@ def configure() -> None:
 def despine(ax) -> None:
     ax.spines["top"].set_visible(False)
     ax.spines["right"].set_visible(False)
-    ax.spines["left"].set_linewidth(0.6)
-    ax.spines["bottom"].set_linewidth(0.6)
+    ax.spines["left"].set_linewidth(1.0)
+    ax.spines["bottom"].set_linewidth(1.0)
 
 
 def panel_head(ax, letter: str, title: str) -> None:
     ax.text(
-        -0.015, 1.12, letter, transform=ax.transAxes, fontsize=14,
+        -0.02, 1.11, letter, transform=ax.transAxes, fontsize=15.5,
         fontweight="bold", ha="left", va="bottom", clip_on=False,
     )
     ax.text(
-        0.07, 1.12, title, transform=ax.transAxes, fontsize=9,
+        0.075, 1.11, title, transform=ax.transAxes, fontsize=11.8, fontweight="bold",
         ha="left", va="bottom", clip_on=False,
     )
 
@@ -190,8 +190,8 @@ def short_label(row) -> str:
 
 def draw(metrics: pd.DataFrame) -> None:
     configure()
-    fig = plt.figure(figsize=(14.2, 8.2))
-    gs = fig.add_gridspec(2, 2, left=0.055, right=0.985, top=0.88, bottom=0.11, wspace=0.30, hspace=0.52)
+    fig = plt.figure(figsize=(11.2, 7.8))
+    gs = fig.add_gridspec(2, 2, left=0.068, right=0.985, top=0.885, bottom=0.105, wspace=0.31, hspace=0.52)
     ax_a = fig.add_subplot(gs[0, 0])
     ax_b = fig.add_subplot(gs[0, 1])
     ax_c = fig.add_subplot(gs[1, 0])
@@ -204,27 +204,26 @@ def draw(metrics: pd.DataFrame) -> None:
         if not np.isfinite(row["resolution_A"]) or not np.isfinite(row["mean_bfactor_epitope16"]):
             continue
         cov = float(row["d1d2_coverage_frac"])
-        size = 55 + 260 * cov
+        size = 60 + 260 * cov
         edge = "black" if (row["pdb_id"] == "3UP1" and row["il7ra_chain"] == "A") else "white"
-        lw = 1.1 if edge == "black" else 0.4
+        lw = 1.3 if edge == "black" else 0.5
         ax_a.scatter(
             row["resolution_A"], row["mean_bfactor_epitope16"],
             s=size, c=CLASS_COLOR[row["klass"]], edgecolors=edge, linewidths=lw,
             zorder=3 if edge == "black" else 2, alpha=0.95,
         )
     callouts = [
-        ("3UP1", "A", "3UP1 A", 2.30, 28),
-        ("5J11", "B", "5J11 B", 2.36, 102),
-        ("3DI2", "B", "3DI2", 2.78, 24),
-        ("3DI3", "B", "3DI3 B", 2.52, 52),
-        ("6P50", "C", "6P50 C", 2.52, 118),
-        ("6P67", "K", "6P67", 2.52, 158),
+        ("3UP1", "A", "3UP1 A", 2.31, 27),
+        ("5J11", "B", "5J11 B", 2.34, 103),
+        ("3DI2", "B", "3DI2", 2.76, 25),
+        ("3DI3", "B", "3DI3 B", 2.50, 52),
+        ("6P50", "C", "6P50 C", 2.50, 118),
+        ("6P67", "K", "6P67", 2.50, 160),
     ]
-    # 7OPB (three chains) and 3UP1 B sit on top of each other at 2.14–2.15 Å.
-    ax_a.plot([2.188, 2.188], [47.0, 65.0], color="#555555", lw=0.5, zorder=1)
-    ax_a.plot([2.188, 2.210], [47.0, 47.0], color="#555555", lw=0.5, zorder=1)
-    ax_a.plot([2.188, 2.210], [65.0, 65.0], color="#555555", lw=0.5, zorder=1)
-    ax_a.text(2.222, 56.0, "7OPB\n3UP1 B", fontsize=6.5, ha="left", va="center", linespacing=0.95)
+    ax_a.plot([2.188, 2.188], [47.0, 65.0], color="#555555", lw=0.75, zorder=1)
+    ax_a.plot([2.188, 2.210], [47.0, 47.0], color="#555555", lw=0.75, zorder=1)
+    ax_a.plot([2.188, 2.210], [65.0, 65.0], color="#555555", lw=0.75, zorder=1)
+    ax_a.text(2.222, 56.0, "7OPB /\n3UP1 B", fontsize=8.8, ha="left", va="center", linespacing=1.0)
     for pdb, chain, text, tx, ty in callouts:
         hit = xray[(xray["pdb_id"] == pdb) & (xray["il7ra_chain"] == chain)]
         if hit.empty:
@@ -234,31 +233,31 @@ def draw(metrics: pd.DataFrame) -> None:
             text,
             (row["resolution_A"], row["mean_bfactor_epitope16"]),
             xytext=(tx, ty), textcoords="data",
-            fontsize=6.5, ha="left", va="center",
-            arrowprops=dict(arrowstyle="-", color="#555555", lw=0.45),
+            fontsize=8.8, fontweight="bold", ha="left", va="center",
+            arrowprops=dict(arrowstyle="-", color="#555555", lw=0.75),
         )
     ax_a.set_xlabel("Resolution (Å)")
-    ax_a.set_ylabel(r"Mean epitope-16 C$\alpha$ B-factor (Å$^2$)")
+    ax_a.set_ylabel(r"Mean epitope C$\alpha$ B-factor (Å$^2$)")
     ax_a.set_xlim(2.02, 3.08)
-    ax_a.set_ylim(15, 215)
+    ax_a.set_ylim(12, 222)
     ax_a.text(
-        0.34, 0.97,
-        "9XEA (2026): NMR transmembrane\ndimer, no ECD, not plotted",
-        transform=ax_a.transAxes, ha="left", va="top", fontsize=6.4,
-        bbox=dict(boxstyle="round,pad=0.25", facecolor="white", edgecolor="#CCCCCC", linewidth=0.4),
+        0.37, 0.98,
+        "9XEA: NMR TM dimer\n(no ectodomain)",
+        transform=ax_a.transAxes, ha="left", va="top", fontsize=8.4,
+        bbox=dict(boxstyle="round,pad=0.25", facecolor="white", edgecolor="#CCCCCC", linewidth=0.6),
     )
     class_handles = [
         Line2D([0], [0], marker="o", color="none", markerfacecolor=CLASS_COLOR[k], markeredgecolor="white",
-               markersize=6.5, label=CLASS_LABEL[k])
+               markersize=7.2, label=CLASS_LABEL[k])
         for k in ("apo", "il7_holo", "tslp", "antagonist", "mab")
     ]
     class_handles.extend([
         Line2D([0], [0], marker="o", color="none", markerfacecolor="#BDBDBD", markeredgecolor="white",
-               markersize=5.0, label="D1+D2 coverage 50%"),
+               markersize=5.5, label="D1 only (50%)"),
         Line2D([0], [0], marker="o", color="none", markerfacecolor="#BDBDBD", markeredgecolor="white",
-               markersize=8.0, label="D1+D2 coverage 100%"),
+               markersize=8.5, label="D1+D2 (100%)"),
     ])
-    ax_a.legend(handles=class_handles, loc="upper left", frameon=False, borderaxespad=0.15, labelspacing=0.22)
+    ax_a.legend(handles=class_handles, loc="upper left", frameon=False, borderaxespad=0.1, labelspacing=0.22, fontsize=8.3)
     despine(ax_a)
     panel_head(ax_a, "A", "Structural quality of human IL-7Rα")
 
@@ -267,18 +266,16 @@ def draw(metrics: pd.DataFrame) -> None:
     ax_b.imshow(img, aspect="auto")
     ax_b.set_axis_off()
     proxy = [
-        Patch(facecolor="#009E73", edgecolor="none", label="3UP1 chain A, apo"),
-        Patch(facecolor="#D55E00", edgecolor="none", label="3UP1 chain B, apo"),
-        Patch(facecolor="#0072B2", edgecolor="none", label="3DI3 chain B, IL-7"),
-        Patch(facecolor="#E69F00", edgecolor="none", label="7OPB chain A, antagonist"),
-        Patch(facecolor="#CC79A7", edgecolor="none", label="5J11 chain B, TSLP"),
-        Patch(facecolor="#9ECAE1", edgecolor="none", label="IL-7, transparent"),
-        Patch(facecolor="#F6C48A", edgecolor="none", label="Antagonist, transparent"),
+        Patch(facecolor="#009E73", edgecolor="none", label="3UP1 A (apo)"),
+        Patch(facecolor="#D55E00", edgecolor="none", label="3UP1 B (apo)"),
+        Patch(facecolor="#0072B2", edgecolor="none", label="3DI3 B (IL-7)"),
+        Patch(facecolor="#E69F00", edgecolor="none", label="7OPB A (binder)"),
+        Patch(facecolor="#CC79A7", edgecolor="none", label="5J11 B (TSLP)"),
+        Line2D([0], [0], marker="o", color="none", markerfacecolor="#F0E442",
+               markeredgecolor="#555555", markeredgewidth=0.4, markersize=6.0, label="Val58 / Leu80 / Tyr139"),
     ]
-    proxy.append(Line2D([0], [0], marker="o", color="none", markerfacecolor="#F0E442",
-                        markeredgecolor="none", markersize=5, label="Spheres: Val58, Leu80, Tyr139"))
     pos = ax_b.get_position()
-    gap = 0.098
+    gap = 0.115
     avail_h = pos.height - gap
     avail_w = pos.width
     img_aspect = img.shape[1] / float(img.shape[0])
@@ -291,18 +288,18 @@ def draw(metrics: pd.DataFrame) -> None:
     x_off = pos.x0 + max(0.0, (avail_w - new_w) / 2.0)
     ax_b.set_position([x_off, pos.y0, new_w, new_h])
     fig.text(
-        pos.x0 - 0.004, pos.y1 + 0.004, "B", fontsize=14, fontweight="bold",
+        pos.x0 - 0.006, pos.y1 + 0.006, "B", fontsize=15.5, fontweight="bold",
         ha="left", va="bottom",
     )
     fig.text(
-        pos.x0 + 0.018, pos.y1 + 0.006, "D2 superposition: apo versus liganded states",
-        fontsize=9, ha="left", va="bottom",
+        pos.x0 + 0.022, pos.y1 + 0.008, "D2 superposition: apo vs. liganded",
+        fontsize=11.8, fontweight="bold", ha="left", va="bottom",
     )
     fig.legend(
         handles=proxy, loc="lower left",
-        bbox_to_anchor=(pos.x0, pos.y0 + new_h + 0.016),
-        bbox_transform=fig.transFigure, frameon=False, ncol=4, fontsize=5.6,
-        handlelength=0.8, labelspacing=0.15, columnspacing=0.65, handletextpad=0.3,
+        bbox_to_anchor=(pos.x0, pos.y0 + new_h + 0.012),
+        bbox_transform=fig.transFigure, frameon=False, ncol=3, fontsize=8.4,
+        handlelength=1.0, labelspacing=0.22, columnspacing=0.80, handletextpad=0.35,
         borderaxespad=0.0,
     )
 
@@ -321,26 +318,26 @@ def draw(metrics: pd.DataFrame) -> None:
     masked = np.ma.masked_invalid(mat)
     im = ax_c.imshow(masked, aspect="auto", cmap=cmap, vmin=0.0, vmax=4.0, interpolation="nearest")
     ax_c.set_xticks(range(4))
-    ax_c.set_xticklabels(["Epitope-16\nRMSD", "Val58", "Leu80", "Tyr139"])
+    ax_c.set_xticklabels(["Epitope\nRMSD", "Val58", "Leu80", "Tyr139"], fontsize=9.4)
     ax_c.set_yticks(range(len(heat)))
     ylabels = [f"{r.pdb_id} {r.il7ra_chain}" for r in heat.itertuples()]
-    ax_c.set_yticklabels(ylabels)
+    ax_c.set_yticklabels(ylabels, fontsize=8.4, fontweight="bold")
     for tick, klass in zip(ax_c.get_yticklabels(), heat["klass"]):
         tick.set_color(CLASS_COLOR.get(klass, "#222222"))
     for i in range(mat.shape[0]):
         for j in range(mat.shape[1]):
             val = mat[i, j]
             text = "n.d." if not np.isfinite(val) else f"{val:.2f}"
-            tone = "#222222" if (not np.isfinite(val) or val < 2.2) else "white"
-            ax_c.text(j, i, text, ha="center", va="center", fontsize=6.2, color=tone)
-    cbar = fig.colorbar(im, ax=ax_c, fraction=0.046, pad=0.02)
-    cbar.set_label(r"C$\alpha$ distance vs 3UP1 chain A (Å)", fontsize=7)
-    cbar.ax.tick_params(labelsize=6.5, width=0.5, length=2.5)
-    cbar.outline.set_linewidth(0.4)
+            tone = "#1E1E1E" if (not np.isfinite(val) or val < 2.2) else "white"
+            ax_c.text(j, i, text, ha="center", va="center", fontsize=8.4, fontweight="bold", color=tone)
+    cbar = fig.colorbar(im, ax=ax_c, fraction=0.046, pad=0.025)
+    cbar.set_label(r"C$\alpha$ shift vs. 3UP1 A (Å)", fontsize=10.0)
+    cbar.ax.tick_params(labelsize=8.8, width=0.8, length=3.0)
+    cbar.outline.set_linewidth(0.7)
     ax_c.tick_params(length=0)
     for spine in ax_c.spines.values():
         spine.set_visible(False)
-    panel_head(ax_c, "C", "Epitope plasticity versus apo chain A")
+    panel_head(ax_c, "C", "Epitope plasticity vs. apo 3UP1 A")
 
     # Panel D
     show = metrics[metrics["panel_d"] == 1].copy()
@@ -348,25 +345,25 @@ def draw(metrics: pd.DataFrame) -> None:
     show["conformer"] = pd.Categorical(show["conformer"], categories=d_order, ordered=True)
     show = show.sort_values("conformer")
     x = np.arange(len(show))
-    width = 0.18
+    width = 0.19
     series = [
-        ("mean_epi_contact_frac", "#0072B2", "Epitope-16 contacts"),
-        ("mean_hotspot_frac", "#E69F00", "Hotspot coverage"),
-        ("frac_nag_clear", "#009E73", "NAG clearance ≥ 4 Å"),
+        ("mean_epi_contact_frac", "#0072B2", "Epitope contacts"),
+        ("mean_hotspot_frac", "#E69F00", "Hotspot triad"),
+        ("frac_nag_clear", "#009E73", "Glycan ≥ 4 Å"),
         ("frac_clash_free", "#333333", "Clash-free"),
     ]
     for i, (col, color, _lab) in enumerate(series):
         vals = show[col].to_numpy(dtype=float)
         bars = ax_d.bar(
             x + (i - 1.5) * width, vals, width=width, color=color,
-            edgecolor="white", linewidth=0.3, zorder=2,
+            edgecolor="white", linewidth=0.35, zorder=2,
         )
         if col == "frac_nag_clear":
             for bar, src in zip(bars, show["nag_source"]):
                 if src == "transplanted":
                     bar.set_hatch("///")
                     bar.set_edgecolor("#0B6A4A")
-                    bar.set_linewidth(0.4)
+                    bar.set_linewidth(0.5)
     ax_d.set_xticks(x)
     xt = []
     for row in show.itertuples():
@@ -374,26 +371,26 @@ def draw(metrics: pd.DataFrame) -> None:
             "apo": "apo",
             "il7_holo": "IL-7",
             "tslp": "TSLP",
-            "antagonist": "antagonist",
+            "antagonist": "binder",
             "mab": "mAb",
         }[row.klass]
-        extra = "\nD1 only" if row.conformer == "6P50_C" else f"\n{tag}"
-        xt.append(f"{row.pdb_id} {row.il7ra_chain}{extra}")
-    ax_d.set_xticklabels(xt, fontsize=6.4)
-    ax_d.set_ylim(0, 1.48)
+        extra = "\nD1" if row.conformer == "6P50_C" else f"\n{tag}"
+        xt.append(f"{row.pdb_id}\n{row.il7ra_chain} ({extra.strip()})")
+    ax_d.set_xticklabels(xt, fontsize=7.8)
+    ax_d.set_ylim(0, 1.52)
     ax_d.set_yticks([0, 0.25, 0.5, 0.75, 1.0])
-    ax_d.set_ylabel("Fraction of Top-20 designs")
-    ax_d.axhline(1.0, color="#DDDDDD", lw=0.5, zorder=0)
+    ax_d.set_ylabel("Fraction of selected panel")
+    ax_d.axhline(1.0, color="#DDDDDD", lw=0.7, zorder=0)
     handles = [
         Patch(facecolor=color, edgecolor="white", label=lab) for _c, color, lab in series
     ]
-    handles.append(Patch(facecolor="#009E73", edgecolor="#0B6A4A", hatch="///", label="NAG from 3DI3 model"))
+    handles.append(Patch(facecolor="#009E73", edgecolor="#0B6A4A", hatch="///", label="Mapped 3DI3 glycan"))
     ax_d.legend(
-        handles=handles, loc="upper center", bbox_to_anchor=(0.5, 0.99),
-        frameon=False, ncol=3, labelspacing=0.18, columnspacing=0.7, borderaxespad=0.0,
+        handles=handles, loc="upper center", bbox_to_anchor=(0.5, 1.01),
+        frameon=False, ncol=3, fontsize=8.0, labelspacing=0.2, columnspacing=0.65, borderaxespad=0.0,
     )
     despine(ax_d)
-    panel_head(ax_d, "D", "Top-20 fit on apo and complex states")
+    panel_head(ax_d, "D", "Candidate compatibility across states")
 
     OUT.mkdir(parents=True, exist_ok=True)
     png = OUT / f"{STEM}.png"
@@ -415,11 +412,10 @@ def assert_figure(png: Path, pdf: Path) -> None:
         raise RuntimeError(f"forbidden token in PDF: {FORBIDDEN.search(text).group(0)}")
     if png.stat().st_size < 50_000 or pdf.stat().st_size < 20_000:
         raise RuntimeError("figure file is unexpectedly small")
-    # Canvas is 14.2 x 8.2 in at 300 dpi.
     import struct
     blob = png.read_bytes()
     width, height = struct.unpack(">II", blob[16:24])
-    expect = (int(round(14.2 * 300)), int(round(8.2 * 300)))
+    expect = (int(round(11.2 * 300)), int(round(7.8 * 300)))
     if (width, height) != expect:
         raise RuntimeError(f"PNG size {(width, height)} != {expect}")
 

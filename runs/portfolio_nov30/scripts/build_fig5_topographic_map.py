@@ -403,9 +403,9 @@ def style_axes(ax) -> None:
     ax.spines["right"].set_visible(False)
     ax.spines["left"].set_color(F4P["ink"])
     ax.spines["bottom"].set_color(F4P["ink"])
-    ax.spines["left"].set_linewidth(1.1)
-    ax.spines["bottom"].set_linewidth(1.1)
-    ax.tick_params(length=3.0, width=0.9, pad=2.0, colors=F4P["ink"], labelsize=7.5)
+    ax.spines["left"].set_linewidth(1.2)
+    ax.spines["bottom"].set_linewidth(1.2)
+    ax.tick_params(length=3.4, width=1.0, pad=2.5, colors=F4P["ink"], labelsize=8.8)
     ax.grid(False)
     ax.set_axisbelow(True)
 
@@ -519,24 +519,25 @@ def draw(cons: pd.DataFrame, metrics: dict, surface: dict, threshold: dict):
 
     diag_hi = min(surface["xmax"], surface["ymax"])
     diag_lo = max(surface["xmin"], surface["ymin"])
-    ax_a.plot([diag_lo, diag_hi], [diag_lo, diag_hi], color="#B4B4B4", lw=0.7, zorder=2, solid_capstyle="butt")
+    ax_a.plot([diag_lo, diag_hi], [diag_lo, diag_hi], color="#B4B4B4", lw=0.9, zorder=2, solid_capstyle="butt")
     ax_a.text(
-        0.44,
-        0.36,
+        0.43,
+        0.355,
         "min = mean",
-        color="#767676",
-        fontsize=6.5,
+        color="#5A5A5A",
+        fontsize=8.2,
         ha="left",
         va="bottom",
         zorder=3,
     )
-    ax_a.axvline(cliff, color="#4D4D4D", lw=0.85, ls=(0, (3.0, 1.8)), zorder=3)
+    ax_a.axvline(cliff, color="#4D4D4D", lw=1.05, ls=(0, (3.0, 1.8)), zorder=3)
     ax_a.text(
         cliff - 0.012,
-        0.78,
+        0.775,
         "Bottom quintile (Q1)",
-        color="#4D4D4D",
-        fontsize=6.5,
+        color="#3A3A3A",
+        fontsize=8.3,
+        fontweight="bold",
         ha="right",
         va="bottom",
         zorder=6,
@@ -548,47 +549,48 @@ def draw(cons: pd.DataFrame, metrics: dict, surface: dict, threshold: dict):
         neg["mean10"],
         neg["min10"],
         marker="x",
-        s=28,
+        s=34,
         c=F4P["ink"],
-        linewidths=1.05,
+        linewidths=1.2,
         zorder=5,
         label="Non-binder (n = 39)",
     )
     ax_a.scatter(
         pos["mean10"],
         pos["min10"],
-        s=22,
+        s=28,
         c=F4P["green_dark"],
         edgecolors=F4P["ink"],
-        linewidths=0.4,
+        linewidths=0.5,
         zorder=6,
         label="Binder (n = 35)",
     )
     ax_a.set_xlim(surface["xmin"], surface["xmax"])
     ax_a.set_ylim(surface["ymin"], surface["ymax"])
-    ax_a.set_xlabel("Ensemble mean interface score (ipSAE)")
-    ax_a.set_ylabel("Worst-case directional score (min ipSAE)")
+    ax_a.set_xlabel("Ensemble mean interface score (ipSAE)", fontsize=10.2)
+    ax_a.set_ylabel("Worst-case directional score (min ipSAE)", fontsize=10.2)
     style_axes(ax_a)
-    f4p_style.add_panel_label(ax_a, "A", x=-0.16, y=1.14, fontsize=12)
+    f4p_style.add_panel_label(ax_a, "A", x=-0.17, y=1.13, fontsize=13.5)
     ax_a.legend(
         loc="upper left",
         bbox_to_anchor=(0.01, 0.64),
         frameon=False,
         borderaxespad=0.0,
-        handlelength=1.15,
-        labelspacing=0.25,
+        handlelength=1.1,
+        labelspacing=0.28,
+        fontsize=8.2,
     )
     pos_a = ax_a.get_position()
-    cax = fig.add_axes([pos_a.x0, pos_a.y1 + 0.012, pos_a.width * 0.46, 0.014])
+    cax = fig.add_axes([pos_a.x0, pos_a.y1 + 0.012, pos_a.width * 0.48, 0.015])
     sm = plt.cm.ScalarMappable(norm=norm, cmap=cmap)
     sm.set_array([])
     cbar = fig.colorbar(sm, cax=cax, orientation="horizontal")
-    cbar.outline.set_linewidth(0.6)
+    cbar.outline.set_linewidth(0.7)
     cbar.outline.set_edgecolor(F4P["dark_gray"])
-    cbar.ax.tick_params(labelsize=6.5, length=2.0, width=0.6, pad=1, colors=F4P["ink"])
+    cbar.ax.tick_params(labelsize=8.0, length=2.2, width=0.7, pad=1.5, colors=F4P["ink"])
     tick_candidates = [round(vmin, 2), round(0.5 * (vmin + vmax), 2), round(vmax, 2)]
     cbar.set_ticks(sorted(set(tick_candidates)))
-    cax.set_title("P(binder)", fontsize=7, color=F4P["ink"], pad=2, loc="left")
+    cax.set_title("P(binder)", fontsize=8.5, fontweight="bold", color=F4P["ink"], pad=3, loc="left")
     cax.grid(False)
 
     xq = np.arange(len(qrows), dtype=float)
@@ -600,16 +602,16 @@ def draw(cons: pd.DataFrame, metrics: dict, surface: dict, threshold: dict):
         rates,
         yerr=np.vstack([rates - lo, hi - rates]),
         fmt="o",
-        ms=6.4,
+        ms=6.8,
         color=F4P["ink"],
         ecolor=F4P["ink"],
-        elinewidth=1.05,
-        capsize=3.2,
-        capthick=1.0,
+        elinewidth=1.15,
+        capsize=3.5,
+        capthick=1.1,
         zorder=4,
     )
     base = 35.0 / 74.0
-    ax_b.axhline(base, color="#8A8A8A", lw=0.75, ls=(0, (3, 1.8)), zorder=1)
+    ax_b.axhline(base, color="#8A8A8A", lw=0.9, ls=(0, (3, 1.8)), zorder=1)
     for i, row in enumerate(qrows):
         ax_b.text(
             i,
@@ -617,18 +619,19 @@ def draw(cons: pd.DataFrame, metrics: dict, surface: dict, threshold: dict):
             f"{row['hits']}/{row['n']}",
             ha="center",
             va="bottom",
-            fontsize=7.5,
+            fontsize=8.6,
+            fontweight="bold",
             color=F4P["ink"],
             zorder=5,
         )
     base_label = ax_b.text(
-        4.28,
-        base + 0.02,
+        4.15,
+        base + 0.025,
         "35/74 (0.47)",
         ha="left",
         va="bottom",
-        fontsize=6.5,
-        color="#4D4D4D",
+        fontsize=8.0,
+        color="#3D3D3D",
         clip_on=False,
         zorder=6,
     )
@@ -637,12 +640,12 @@ def draw(cons: pd.DataFrame, metrics: dict, surface: dict, threshold: dict):
     ax_b.set_xticklabels(["Q1", "Q2", "Q3", "Q4", "Q5"])
     ax_b.set_yticks([0.0, 0.25, 0.5, 0.75, 1.0])
     ax_b.set_xlim(-0.55, 5.85)
-    ax_b.set_ylim(-0.06, 1.12)
-    ax_b.set_xlabel("Ensemble ipSAE quintile")
-    ax_b.set_ylabel("Experimental binding rate")
-    ax_b.set_title("Binding rate by score quintile", loc="left", pad=8, color=F4P["ink"])
+    ax_b.set_ylim(-0.06, 1.15)
+    ax_b.set_xlabel("Ensemble ipSAE quintile", fontsize=10.2)
+    ax_b.set_ylabel("Experimental binding rate", fontsize=10.2)
+    ax_b.set_title("Binding rate by score quintile", loc="left", pad=8, color=F4P["ink"], fontsize=11.0, fontweight="bold")
     style_axes(ax_b)
-    f4p_style.add_panel_label(ax_b, "B", x=-0.22, y=1.08, fontsize=12)
+    f4p_style.add_panel_label(ax_b, "B", x=-0.22, y=1.08, fontsize=13.5)
 
     rows = cohort_rows(metrics)
     # Four IL-7Rα rows, then a gap, then the separate Blind-42 test.
@@ -655,22 +658,22 @@ def draw(cons: pd.DataFrame, metrics: dict, surface: dict, threshold: dict):
             [row["hi"] - row["auc"] for row in rows],
         ],
         fmt="o",
-        ms=5.4,
+        ms=6.0,
         color=F4P["blue_dark"],
         ecolor=F4P["ink"],
-        elinewidth=1.0,
-        capsize=2.6,
-        capthick=0.9,
+        elinewidth=1.15,
+        capsize=3.0,
+        capthick=1.0,
         zorder=3,
     )
-    ax_c.axvline(0.5, color="#B0B0B0", lw=0.7, ls=(0, (2.4, 1.6)), zorder=1)
+    ax_c.axvline(0.5, color="#B0B0B0", lw=0.85, ls=(0, (2.4, 1.6)), zorder=1)
     ax_c.set_xlim(0.18, 1.05)
     ax_c.set_ylim(-0.85, 4.85)
-    ax_c.set_xlabel("AUROC")
+    ax_c.set_xlabel("AUROC", fontsize=10.2)
     style_axes(ax_c)
     ax_c.set_yticks([])
     ax_c.spines["left"].set_visible(False)
-    chance = ax_c.text(0.5, 4.55, "0.5", ha="center", va="bottom", fontsize=6.5, color="#767676", clip_on=False)
+    chance = ax_c.text(0.5, 4.55, "0.5", ha="center", va="bottom", fontsize=8.0, color="#5A5A5A", clip_on=False)
     chance.set_path_effects([pe.withStroke(linewidth=2.2, foreground="white")])
     for spine in ax_lab.spines.values():
         spine.set_visible(False)
@@ -685,12 +688,12 @@ def draw(cons: pd.DataFrame, metrics: dict, surface: dict, threshold: dict):
             f"{row['name']} (n = {row['n']})",
             ha="right",
             va="center",
-            fontsize=6.6,
+            fontsize=8.2,
             color=F4P["ink"],
             transform=ax_lab.get_yaxis_transform(),
             clip_on=False,
         )
-    f4p_style.add_panel_label(ax_lab, "C", x=-0.02, y=1.10, fontsize=12)
+    f4p_style.add_panel_label(ax_lab, "C", x=-0.02, y=1.10, fontsize=13.5)
     ax_lab.text(
         0.0,
         1.02,
@@ -698,7 +701,8 @@ def draw(cons: pd.DataFrame, metrics: dict, surface: dict, threshold: dict):
         transform=ax_lab.transAxes,
         ha="left",
         va="bottom",
-        fontsize=11,
+        fontsize=11.0,
+        fontweight="bold",
         color=F4P["ink"],
         clip_on=False,
     )
