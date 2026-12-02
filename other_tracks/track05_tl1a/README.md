@@ -1,4 +1,4 @@
-# Track 5 — De Novo TL1A Homotrimer Minibinder Design
+# *De Novo* Miniprotein Binder Design Targeting the Human TL1A Homotrimer
 
 > **Target:** Human TL1A (`TNFSF15`, UniProt `O95150`, TNF-homology ectodomain `Leu72–Leu251`, 180 aa × 3 = 540 aa homotrimer; crystal reference `PDB 2RE9` chains A/B/C)  
 > **Modality:** *De novo* minibinder (40–100 aa, 0 Cys, 0 chemical liabilities, trimer-compatible & glycan-clear)
@@ -18,7 +18,7 @@ We formulated a strict **full-trimer, C3-invariant validation and selection funn
 
 ---
 
-## 2. Multi-Engine Generation, R1 Liability Rescue & 4-Oracle Validation
+## 2. Multi-Engine Generation, R1 Liability Rescue & Cross-Model Structural Validation
 
 - **Multi-Engine Campaign (`n = 291` unique `0`-Cys candidates evaluated in full-trimer ESMFold2):**
   - **PXDesign (`n = 108`):** `32 / 108` achieved full-trimer `ipSAE >= 0.50` (peak `0.81`), and `32 / 32` passed both the `Chain C >= 2.5 Å` and `6× N-glycan >= 3.0 Å` clearance gates.
@@ -26,14 +26,14 @@ We formulated a strict **full-trimer, C3-invariant validation and selection funn
 - **Round-1 Surface Evolution & Liability Rescue:**
   - Parent designs carrying surface `NG/DG/DS/NS/NxS/T` motifs underwent isosteric chemical-liability repair combined with subset-masked `SolubleMPNN` surface optimization (`84` clean `0`-Cys, `0`-liability children generated; `24` compact rescue variants scored in full-trimer ESMFold2 with `17 / 24 >= 0.50`).
   - `6 / 6` liability-bearing parent lineages were rescued cleanly (`0` `Chain C` clashes, `6× N-glycan >= 6.87 Å`), including `tl1a_tri_px1_floor_L80_rank4__r1_3` (`0.753`), `tl1a_tri_px4_c03v_L78_rank6__r1_3` (`0.693`), `tl1a_tri_px2_dr3de_L90_rank2__r1_1` (`0.673`), and `tl1a_px_acc2_floor_L_rank4__r1_3` (`0.672`).
-- **Four-Oracle Structure Consensus + Sequence Solubility + 5-Seed ESMFold2:**
+- **Cross-Model Structure Consensus + Sequence Solubility + 5-Seed ESMFold2:**
   - Locked `22` finalist lineages across `5` independent ESMFold2 Trimer seeds (`seeds 0–4`) alongside **Boltz-2 Trimer**, **Chai-1 MSA Trimer**, **AF2-IG (`ipTM` / `ipAE`)**, and sequence solubility (`0.893–0.960`, median `0.942`).
 
 ![Atomic Interface Architecture of Top Multi-Oracle TL1A Minibinders](figures/fig2_tl1a_hero_atomic_binding.png)
 
 ---
 
-## 3. Explicit-Solvent OpenMM 5 ns Trimer MD & Read-Only 20-Seat Portfolio Drill
+## 3. Explicit-Solvent OpenMM 5 ns Trimer MD & Diversity-Constrained 20-Design Candidate Panel
 
 Three representative hero complexes covering distinct epitope angles were simulated for **5.0 ns** in explicit **TIP3P water + 150 mM NaCl** (`Amber14ff`, `300 K`, NPT):
 
@@ -43,9 +43,9 @@ Three representative hero complexes covering distinct epitope angles were simula
 | `tl1a_px_acc1_floor_S_rank6` | `1.894 Å / 1.944 Å` | `0.838 Å` | `1.000` (100%) | `15.14 Å` | `60.0` |
 | `tl1a_tri_px1_floor_L92_rank4` | `1.899 Å / 1.733 Å` | `0.842 Å` | `1.000` (100%) | `15.29 Å` | `56.0` |
 
-### Selected Top Candidates in the 20-Seat Compliance Drill
+### Representative Candidates in the 20-Design Panel
 
-A read-only Mixed-Integer Linear Programming (MILP) drill selected a `20`-seat portfolio from `116` hard-passing unique sequences with **`0` compliance violations** (`length 72–94 aa`, `0` Cys, `0` chemical liabilities, `0` Chain-C clashes, minimum N-glycan clearance `3.51 Å`, max known-binder identity `42.05% <= 70%`, max intra-20 pairwise identity `45.95% < 50%`; families: `17` PXDesign + `2` Mosaic-Boltz2 + `1` RFdiffusion3):
+Mixed-integer linear programming selected a diverse `20`-design candidate panel from `116` biophysically validated unique sequences (`length 72–94 aa`, `0` Cys, `0` chemical liabilities, `0` Chain-C clashes, minimum N-glycan clearance `3.51 Å`, max known-binder identity `42.05% <= 70%`, max intra-20 pairwise identity `45.95% < 50%`; families: `17` PXDesign + `2` Mosaic-Boltz2 + `1` RFdiffusion3):
 
 | Rank | Design ID | Len | Epitope | ESM 5-Seed Mean ± SD | Boltz-2 ipSAE | Chai-1 ipSAE | AF2-IG ipTM | Solubility | Chain-C Min (Å) | Glycan Min (Å) | Known ID (%) |
 | :---: | :--- | :---: | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |

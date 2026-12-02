@@ -412,11 +412,11 @@ def style_axes(ax) -> None:
 
 def cohort_rows(metrics: dict) -> list[dict]:
     spec = [
-        ("Full cohort", "binder_final, mean10", ("A", "claude90", "all", "mean10")),
-        ("Vendor consensus", "both-bind vs neither, mean10", ("A", "claude90_vendor_consensus", "all", "mean10")),
-        ("PXDesign", "binder_final, mean10", ("B", "claude90", "PXDesign", "mean10")),
-        ("BoltzGen", "binder_final, mean10", ("B", "claude90", "BoltzGen", "mean10")),
-        ("Blind-42", "strong vs none, min4", ("A", "blind42_strong_vs_none", "all", "min4")),
+        ("All tested designs", "ensemble ipSAE", ("A", "claude90", "all", "mean10")),
+        ("Replicate-concordant set", "ensemble ipSAE", ("A", "claude90_vendor_consensus", "all", "mean10")),
+        ("PXDesign subset", "ensemble ipSAE", ("B", "claude90", "PXDesign", "mean10")),
+        ("BoltzGen subset", "ensemble ipSAE", ("B", "claude90", "BoltzGen", "mean10")),
+        ("External holdout set", "4-model floor", ("A", "blind42_strong_vs_none", "all", "min4")),
     ]
     rows = []
     for name, definition, key in spec:
@@ -534,7 +534,7 @@ def draw(cons: pd.DataFrame, metrics: dict, surface: dict, threshold: dict):
     ax_a.text(
         cliff - 0.012,
         0.78,
-        "Lowest 20% mean10",
+        "Bottom quintile (Q1)",
         color="#4D4D4D",
         fontsize=6.5,
         ha="right",
@@ -552,7 +552,7 @@ def draw(cons: pd.DataFrame, metrics: dict, surface: dict, threshold: dict):
         c=F4P["ink"],
         linewidths=1.05,
         zorder=5,
-        label="Consensus non-binder (39)",
+        label="Non-binder (n = 39)",
     )
     ax_a.scatter(
         pos["mean10"],
@@ -562,12 +562,12 @@ def draw(cons: pd.DataFrame, metrics: dict, surface: dict, threshold: dict):
         edgecolors=F4P["ink"],
         linewidths=0.4,
         zorder=6,
-        label="Consensus binder (35)",
+        label="Binder (n = 35)",
     )
     ax_a.set_xlim(surface["xmin"], surface["xmax"])
     ax_a.set_ylim(surface["ymin"], surface["ymax"])
-    ax_a.set_xlabel("mean10   (10-model ipSAE mean)")
-    ax_a.set_ylabel("min10   (lowest of the same 10)")
+    ax_a.set_xlabel("Ensemble mean interface score (ipSAE)")
+    ax_a.set_ylabel("Worst-case directional score (min ipSAE)")
     style_axes(ax_a)
     f4p_style.add_panel_label(ax_a, "A", x=-0.16, y=1.14, fontsize=12)
     ax_a.legend(
@@ -638,9 +638,9 @@ def draw(cons: pd.DataFrame, metrics: dict, surface: dict, threshold: dict):
     ax_b.set_yticks([0.0, 0.25, 0.5, 0.75, 1.0])
     ax_b.set_xlim(-0.55, 5.85)
     ax_b.set_ylim(-0.06, 1.12)
-    ax_b.set_xlabel("mean10 quintile")
-    ax_b.set_ylabel("Hit rate")
-    ax_b.set_title("Elevation transect", loc="left", pad=8, color=F4P["ink"])
+    ax_b.set_xlabel("Ensemble ipSAE quintile")
+    ax_b.set_ylabel("Experimental binding rate")
+    ax_b.set_title("Binding rate by score quintile", loc="left", pad=8, color=F4P["ink"])
     style_axes(ax_b)
     f4p_style.add_panel_label(ax_b, "B", x=-0.22, y=1.08, fontsize=12)
 
@@ -682,10 +682,10 @@ def draw(cons: pd.DataFrame, metrics: dict, surface: dict, threshold: dict):
         ax_lab.text(
             0.98,
             y_pos,
-            f"{row['name']}, {row['definition']} (n={row['n']})",
+            f"{row['name']} (n = {row['n']})",
             ha="right",
             va="center",
-            fontsize=6.2,
+            fontsize=6.6,
             color=F4P["ink"],
             transform=ax_lab.get_yaxis_transform(),
             clip_on=False,

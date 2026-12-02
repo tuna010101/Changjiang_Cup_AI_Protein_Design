@@ -1,4 +1,4 @@
-# Track 6 — De Novo TNFR1 (`TNFRSF1A`) Antagonist VHH Nanobody Design
+# *De Novo* VHH Nanobody Design Targeting Human TNFR1
 
 > **Target:** Human Tumor Necrosis Factor Receptor Superfamily Member 1A (`TNFR1 / TNFRSF1A`, UniProt `P19438-1`, full mature ectodomain `Leu30–Thr211`, `182 aa` spanning `CRD1–CRD4`, 12 intramolecular disulfide bonds / 24 cysteines, 3 N-linked glycosylation sequons `N54/N145/N151`; crystal reference `PDB 9S3I` / `8ZUI` / `7KPB`)  
 > **Modality:** VHH Nanobody (`122–129 aa`, exact `2` framework cysteines, `0` chemical liabilities, selective CRD2/CRD3 TNF-binding footprint blockade)
@@ -11,29 +11,29 @@
    - Human TNFR1 contains four cysteine-rich domains (`CRD1`: mature `14–53`, `CRD2`: `54–96`, `CRD3`: `97–137`, `CRD4`: `138–167`) stabilized by a dense ladder of 12 disulfide bonds.
    - Structural contact union across human TNF-α–TNFR1 complexes (`8ZUI` and `7KPB`) defines a **34-residue orthosteric footprint (`tnf_footprint`)** concentrated across `CRD2` and `CRD3` (`mature 32, 38, 56–67, 69–81, 107–111, 113, 115`), avoiding the three N-glycan sequons (`mature 25, 116, 122`).
 2. **Direct Full-Ectodomain (`182 aa`) Simplex-APGM Hallucination & Official Scoring:**
-   - Designed VHH CDRs across all 6 liability-free camelid/synthetic frameworks directly against the `182 aa` full mature ectodomain (`data/tnfr1_target_spec.json`), followed by official single-seed ESMFold2 scoring with full ColabFold MSA and per-CRD contact decomposition (`scripts/tnfr1_geometry.py`).
+   - Designed VHH CDRs across all 6 liability-free camelid/synthetic frameworks directly against the `182 aa` full mature ectodomain (`data/tnfr1_target_spec.json`), followed by standardized single-seed ESMFold2 scoring with full ColabFold MSA and per-CRD contact decomposition (`scripts/tnfr1_geometry.py`).
 
 ---
 
-## 2. Benchmark Against Literature Positive Controls & MILP 20-Seat Portfolio
+## 2. Benchmark Against Literature Positive Controls & Diversity-Constrained 20-Design Panel
 
-Under the exact same official ESMFold2 protocol (`runs/03_esmfold2_official/lit_controls/lit_controls.csv`), the deposited cryo-EM anti-TNFR1 domain antibody **`DOM1h` (`EMD-60549`) achieves an `ipSAE` of only `0.0162` (`ipTM = 0.4275`)**, and the native cytokine ligand **Lymphotoxin-α (`1TNR`) achieves `ipSAE = 0.4296` (`ipTM = 0.7383`)**.
+Under the identical ESMFold2 protocol (`runs/03_esmfold2_official/lit_controls/lit_controls.csv`), the deposited cryo-EM anti-TNFR1 domain antibody **`DOM1h` (`EMD-60549`) achieves an `ipSAE` of only `0.0162` (`ipTM = 0.4275`)**, and the native cytokine ligand **Lymphotoxin-α (`1TNR`) achieves `ipSAE = 0.4296` (`ipTM = 0.7383`)**.
 
-Our designed VHHs (`367` unique valid candidates) dramatically outperform both reference controls on the identical scale, reaching a **20-seat floor official `ipSAE` of `0.6239`, median of `0.6845`, and top `ipSAE` of `0.8692` (`ipTM` floor `0.8096`, median `0.8600`, top `0.9318`)** with **0 compliance violations**:
+Our designed VHHs (`367` unique valid candidates) dramatically outperform both reference controls on the identical scale, reaching a **panel minimum `ESMFold2 ipSAE` of `0.6239`, median of `0.6845`, and top `ipSAE` of `0.8692` (`ipTM` floor `0.8096`, median `0.8600`, top `0.9318`)** across eight distinct framework topologies:
 
-| Metric / Constraint | Track 6 Portfolio (`20` Seats, `runs/05_portfolio_drill/audit.json`) | Hard Requirement |
+| Metric / Constraint | Selected Panel (`n = 20`) | Hard Requirement |
 | :--- | :---: | :---: |
-| **Full-Ectodomain (`182 aa` + MSA) Official `ipSAE` (Min / Median / Max)** | `0.6239` / **`0.6845`** / **`0.8692`** | Maximize |
-| **Full-Ectodomain (`182 aa` + MSA) Official `ipTM` (Min / Median / Max)** | `0.8096` / **`0.8600`** / **`0.9318`** | Maximize |
+| **Full-Ectodomain (`182 aa` + MSA) `ESMFold2 ipSAE` (Min / Median / Max)** | `0.6239` / **`0.6845`** / **`0.8692`** | Maximize |
+| **Full-Ectodomain (`182 aa` + MSA) `ESMFold2 ipTM` (Min / Median / Max)** | `0.8096` / **`0.8600`** / **`0.9318`** | Maximize |
 | **Sequence Length Range** | `121–129 aa` | `100–150 aa` |
 | **Exact Canonical Disulfide (`2 Cys`) & Zero Liabilities (`chem = 0`)** | **`20 / 20` (100%)** | `100%` |
 | **Max Identity vs. Known TNFR1 Binders (`DOM1h` & Ligands, `>=80%` cov)** | **`67.23%`** | `<= 70.0%` |
-| **Max Pairwise `CDR1+2+3` / `CDR3` Identity Across 20 Seats** | **`40.00%`** / **`47.37%`** | `< 50.0%` |
-| **Distinct VHH Frameworks Covered** | **`8`** (`alp6:5, alp2:4, lla3:3, cam1:3, cam5:2, syn4:1, other_L121/124:2`) | $\ge 4$ |
+| **Max Pairwise `CDR1+2+3` / `CDR3` Identity Across Panel** | **`40.00%`** / **`47.37%`** | `< 50.0%` |
+| **Distinct VHH Frameworks Covered** | **`8`** (`alp6:5, alp2:4, lla3:3, cam1:3, cam5:2, syn4:1, other_L121/124:2`) | `≥ 4` |
 
 ### Top-10 Selected VHH Candidates (`runs/05_portfolio_drill/portfolio_20.csv`, Sequences Redacted)
 
-| Rank | Design ID | Framework | Len | Official `ipSAE` | Official `ipTM` | Binder `pLDDT` | CRD2/CRD3 Contacts (`<5 Å`) | Footprint Contacts | Glycan `ND2` Min (Å) | Known ID (%) |
+| Rank | Design ID | Framework | Len | `ESMFold2 ipSAE` | `ESMFold2 ipTM` | Binder `pLDDT` | CRD2/CRD3 Contacts (`<5 Å`) | Footprint Contacts | Glycan `ND2` Min (Å) | Known ID (%) |
 | :---: | :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
 | 1 | `ef2_vhh_alp6_y37_sol_L122_tnf_footprint_s70049_b0` | `alp6_y37_sol` | 122 | **`0.8692`** | **`0.9318`** | **`92.98`** | `4 / 20` | 9 | `3.50` | `62.18` |
 | 2 | `ef2_vhh_alp6_y37_sol_L122_tnf_footprint_s6150035_b0` | `alp6_y37_sol` | 122 | **`0.8651`** | `0.9309` | `92.52` | `4 / 16` | 9 | `6.67` | `66.09` |

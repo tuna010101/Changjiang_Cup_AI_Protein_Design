@@ -149,19 +149,19 @@ def plot_panel_a(fig, slot) -> None:
             "col": 0,
             "color": F4P["blue_dark"],
             "step": "1",
-            "title": "Target conformation lock",
+            "title": "Target structure & epitope",
             "img": load_clean_rgba_on_white(TARGET_RAY, square=False, pad=10),
-            "sub_top": "3DI3 wild-type Ile66 · 9 crystal states",
+            "sub_top": "Ligand-bound IL-7Rα (PDB 3DI3) · 9 crystal states",
             "lines": [
-                "16-site IL-7 epitope & V58/L80/Y139 triad",
-                "4× N-glycan shield clearance (≥ 8.0 Å)",
+                "Orthosteric IL-7 site & V58/L80/Y139 triad",
+                "Steric clearance from 4 N-glycans (≥ 8.0 Å)",
             ],
         },
         {
             "col": 2,
             "color": F4P["blue"],
             "step": "2",
-            "title": "Multi-origin generation",
+            "title": "De novo sequence & structure",
             "img": build_2x2_mosaic(
                 [
                     THUMBS_DIR / "C42.png",
@@ -170,42 +170,42 @@ def plot_panel_a(fig, slot) -> None:
                     THUMBS_DIR / "C16.png",
                 ]
             ),
-            "sub_top": "5 generative engines · 0 Cys",
+            "sub_top": "Heterogeneous generative models · Cysteine-free",
             "lines": [
-                "PXDesign-d · RFdiffusion3 · BindCraft",
-                "Mosaic Boltz-2 / Protenix (19-AA APGM)",
+                "Backbone diffusion & inverse folding",
+                "Simplex gradient hallucination (3,513 designs)",
             ],
         },
         {
             "col": 4,
             "color": F4P["green_dark"],
             "step": "3",
-            "title": "Stepwise surface refinement",
+            "title": "Conservative surface redesign",
             "img": build_refinement_triptych(),
-            "sub_top": "C2 (1-site) · C1 (10-site shell) vs. C88 rim",
+            "sub_top": "Core-frozen (< 8 Å) · Distal shell editing",
             "lines": [
-                "Max-entropy scrub (NG/NS/DG/NxST → 0)",
-                "Frozen < 8 Å core · 4-oracle stop-loss",
+                "Deamidation & N-glycan motif removal",
+                "Cross-model consistency preservation",
             ],
         },
         {
             "col": 6,
             "color": F4P["magenta"],
             "step": "4",
-            "title": "5-oracle triage & MILP slate",
+            "title": "Cross-model filtering & MD",
             "img": load_clean_rgba_on_white(RENDERS_DIR / "panel_membrane.png", square=True, pad=8),
-            "sub_top": "9XEA dimeric TMD · 20 × 10 ns OpenMM MD",
+            "sub_top": "5 folding predictors · Explicit-solvent MD",
             "lines": [
-                "ESMFold2 · Protenix · Boltz-2 · Chai-1 · AF2-IG",
-                "Wet-lab Q1 filter · MILP (< 50% ID, ≤ 70% nov)",
+                "Empirical confidence filter & TM dimer check",
+                "20 structurally diverse candidates (< 50% ID)",
             ],
         },
     ]
 
     transitions = [
         (1, "3,513", "unique\ndesigns"),
-        (3, "528 → 84", "4-oracle\nconsensus"),
-        (5, "53 → 20", "AF2-IG &\nMILP slate"),
+        (3, "528 → 84", "cross-model\nconsensus"),
+        (5, "53 → 20", "diverse\ncandidates"),
     ]
 
     first_ax = None
@@ -246,9 +246,9 @@ def plot_panel_a(fig, slot) -> None:
 
         if st["step"] == "3":
             # Add tiny crisp checkmarks / cross above the 3 mini-renders
-            img_ax.text(0.16, 0.98, "1-site ✓", transform=img_ax.transAxes, fontsize=6.6, color=F4P["green_dark"], ha="center", va="bottom", fontweight="bold")
-            img_ax.text(0.53, 0.98, "Shell ✓", transform=img_ax.transAxes, fontsize=6.6, color=F4P["blue_dark"], ha="center", va="bottom", fontweight="bold")
-            img_ax.text(0.87, 0.93, "Rim ✕", transform=img_ax.transAxes, fontsize=6.6, color=F4P["red_dark"], ha="center", va="bottom", fontweight="bold")
+            img_ax.text(0.16, 0.98, "Targeted ✓", transform=img_ax.transAxes, fontsize=6.5, color=F4P["green_dark"], ha="center", va="bottom", fontweight="bold")
+            img_ax.text(0.53, 0.98, "Shell ✓", transform=img_ax.transAxes, fontsize=6.5, color=F4P["blue_dark"], ha="center", va="bottom", fontweight="bold")
+            img_ax.text(0.87, 0.93, "Iterative ✕", transform=img_ax.transAxes, fontsize=6.5, color=F4P["red_dark"], ha="center", va="bottom", fontweight="bold")
 
         # Concise two-line typographic callout at bottom
         ax.plot([0.03, 0.97], [0.185, 0.185], color="#E5E8EC", lw=0.8)
@@ -280,12 +280,12 @@ def load_refinement_pairs() -> list[dict]:
     triage = pd.read_csv(TRIAGE_TSV, sep="\t")
 
     specs = [
-        ("C1", "10-site shell (−1 NG)", "boltz2_core_L96_b011_r0", "boltz2_core_L96_b011_r0__mpnn_surf_6", True),
-        ("C2", "1-site NG12 repair", "boltz2_core_L80_b002_r0", "boltz2_core_L80_b002_r0__ng_14", True),
-        ("C47", "1-round shell MPNN", "run_0_il7ra_core_L90_chunk2_sample_50_seq0_seq0_sample_0", "il7ra_core_L90_rank_5__mpnn_surf_8", False),
-        ("C16", "Step-3 surface promo", "run_0_il7ra_b3_core_L68_chunk3_sample_33_seq0_seq0_sample_0", "t3c016__r2step_2", False),
-        ("C44", "Surface MPNN rescue", "boltz2_core_L96_b007_r0", "boltz2_core_L96_b007_r0__mpnn_surf_2", False),
-        ("C10", "1-site N41T repair", "il7ra_wide_L70_rank_16", "il7ra_wide_L70_rank_16__N41T", True),
+        ("C1", "Distal shell redesign", "boltz2_core_L96_b011_r0", "boltz2_core_L96_b011_r0__mpnn_surf_6", True),
+        ("C2", "Deamidation site removal", "boltz2_core_L80_b002_r0", "boltz2_core_L80_b002_r0__ng_14", True),
+        ("C47", "Outer-shell redesign", "run_0_il7ra_core_L90_chunk2_sample_50_seq0_seq0_sample_0", "il7ra_core_L90_rank_5__mpnn_surf_8", False),
+        ("C16", "Conservative surface edit", "run_0_il7ra_b3_core_L68_chunk3_sample_33_seq0_seq0_sample_0", "t3c016__r2step_2", False),
+        ("C44", "Distal surface rescue", "boltz2_core_L96_b007_r0", "boltz2_core_L96_b007_r0__mpnn_surf_2", False),
+        ("C10", "N-glycan motif removal", "il7ra_wide_L70_rank_16", "il7ra_wide_L70_rank_16__N41T", True),
     ]
 
     rows = []
@@ -328,14 +328,14 @@ def plot_panel_b(fig, slot) -> None:
     n = len(rows)
     y_pos = np.arange(n)[::-1]
 
-    # Gate shading and vertical reference lines
+    # Threshold shading and vertical reference lines
     ax_orth.axvspan(0.67, 0.75, color="#F6CFCB", alpha=0.22, zorder=0, lw=0)
     ax_orth.axvline(0.75, color=F4P["mid_gray"], lw=0.95, ls=(0, (3.2, 1.8)), zorder=1)
-    ax_orth.text(0.746, 0.03, "Gate 0.75", transform=ax_orth.get_xaxis_transform(), fontsize=6.6, color=F4P["dark_gray"], ha="right", va="bottom")
+    ax_orth.text(0.746, 0.03, "Cutoff 0.75", transform=ax_orth.get_xaxis_transform(), fontsize=6.6, color=F4P["dark_gray"], ha="right", va="bottom")
 
     ax_chai.axvspan(0.52, 0.60, color="#F6CFCB", alpha=0.22, zorder=0, lw=0)
     ax_chai.axvline(0.60, color=F4P["red_dark"], lw=0.95, ls=(0, (3.2, 1.8)), zorder=1)
-    ax_chai.text(0.596, 0.03, "Gate 0.60", transform=ax_chai.get_xaxis_transform(), fontsize=6.6, color=F4P["red_dark"], ha="right", va="bottom")
+    ax_chai.text(0.596, 0.03, "Cutoff 0.60", transform=ax_chai.get_xaxis_transform(), fontsize=6.6, color=F4P["red_dark"], ha="right", va="bottom")
 
     for y, r in zip(y_pos, rows):
         col_o = F4P["blue_dark"] if r["cluster"] == "C1" else F4P["green_dark"]
@@ -426,7 +426,7 @@ def plot_panel_b(fig, slot) -> None:
     ax_orth.set_xlim(0.67, 0.885)
     ax_orth.set_ylim(-0.55, n - 0.20)
     ax_orth.set_xlabel("min(Protenix, Boltz-2) ipSAE")
-    ax_orth.set_title("Stepwise parent → child rescue", loc="left", pad=12)
+    ax_orth.set_title("Confidence gain from surface redesign", loc="left", pad=12)
     despine(ax_orth)
 
     ax_chai.set_xlim(0.52, 0.875)
@@ -435,8 +435,8 @@ def plot_panel_b(fig, slot) -> None:
     despine(ax_chai)
 
     handles = [
-        Line2D([0], [0], marker="o", color="none", markerfacecolor="white", markeredgecolor=F4P["green_dark"], markeredgewidth=1.15, markersize=5.4, label="Parent"),
-        Line2D([0], [0], marker="o", color="none", markerfacecolor=F4P["green_dark"], markeredgecolor=F4P["ink"], markeredgewidth=0.55, markersize=5.6, label="Refined (0 chem)"),
+        Line2D([0], [0], marker="o", color="none", markerfacecolor="white", markeredgecolor=F4P["green_dark"], markeredgewidth=1.15, markersize=5.4, label="Unrefined"),
+        Line2D([0], [0], marker="o", color="none", markerfacecolor=F4P["green_dark"], markeredgecolor=F4P["ink"], markeredgewidth=0.55, markersize=5.6, label="Redesigned"),
         Line2D([0], [0], marker="*", color="none", markerfacecolor=F4P["blue_dark"], markeredgecolor=F4P["ink"], markeredgewidth=0.55, markersize=7.8, label="Lead C1"),
     ]
     ax_chai.legend(
@@ -535,7 +535,7 @@ def plot_panel_c(fig, slot) -> None:
 
     ax.axhspan(0.0, 2.0, color=F4P["green_pale"], alpha=0.80, zorder=0, lw=0)
     ax.axhline(2.0, color=F4P["green_dark"], lw=0.85, ls=(0, (3.2, 1.6)), zorder=1)
-    ax.text(0.22, 2.06, "≤ 2.0 Å locked fold", fontsize=7.0, color=F4P["green_dark"], ha="left", va="bottom")
+    ax.text(0.22, 2.06, "≤ 2.0 Å fold retention", fontsize=7.0, color=F4P["green_dark"], ha="left", va="bottom")
 
     traces = []
     for did, clus, tag, color in trace_specs:
@@ -589,7 +589,7 @@ def plot_panel_c(fig, slot) -> None:
         side.text(
             0.28,
             yr,
-            f"{item['cluster']} ({item['tag']})\n{item['mean']:.2f} Å · {item['epi_pct']:.0f}% epi",
+            f"{item['cluster']}\n{item['mean']:.2f} Å · {item['epi_pct']:.0f}% contacts",
             fontsize=6.8,
             color=item["color"],
             ha="left",

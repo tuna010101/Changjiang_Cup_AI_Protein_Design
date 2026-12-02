@@ -1,4 +1,4 @@
-# Track 1 — De Novo EGFR (`ERBB1`) pH 6.0 Tumor-Selective VHH Nanobody Design
+# *De Novo* pH-Selective VHH Nanobody Design Targeting Human EGFR
 
 > **Target:** Human Epidermal Growth Factor Receptor (`EGFR / ERBB1`, UniProt `P00533-1`, full mature ectodomain `Leu25–Ser645`, `621 aa`, 25 disulfide bonds, 11 canonical N-glycan sequons; crystal reference `PDB 6ARU`)  
 > **Modality:** VHH Nanobody (`122–129 aa`, exact `2` framework cysteines, `0` chemical liabilities, pH 6.0 tumor-microenvironment electrostatic complementarity)
@@ -10,26 +10,26 @@
 1. **Domain III Orthosteric & Allosteric Epitope Locking:**
    - Across 71 screened EGFR crystal/cryo-EM entries ([EGFR_STRUCTURAL_LOCK.md](literature/EGFR_STRUCTURAL_LOCK.md)), therapeutic antibodies (`Cetuximab` `1YY9`, `Panitumumab` `5SX4`, `IMC-11F8` `3B2V`) and camelid nanobodies (`7D12` `4KRL/4KRM`, `EgA1` `4KRO`, `9G8` `4KRP`) converge on **Domain III** (`mature 311–480`) and the Domain II/III junction.
    - To prevent gradient dilution across the 621-residue four-domain ectodomain during inner-loop hallucination, we formulated two high-resolution design crops: **`d3_core`** (`mature 310–480`, `171 aa`, `51` hotspot residues) and **`domain_iii`** (`mature 310–512`, `203 aa`, `57` hotspot residues).
-   - Every candidate VHH was subsequently transferred onto the **full 621-residue ectodomain (`P00533-1` `25–645`) + ColabFold MSA** for official single-seed ESMFold2 complex evaluation.
+   - Every candidate VHH was subsequently transferred onto the **full 621-residue ectodomain (`P00533-1` `25–645`) + ColabFold MSA** for standardized single-seed ESMFold2 complex evaluation.
 2. **pH 6.0 Tumor Microenvironment Electrostatic Engineering (`scripts/egfr_geometry.py`):**
    - Computed Henderson–Hasselbalch charge shifts (`ΔQ = Q(pH 6.0) − Q(pH 7.4)`) across the binder and interface (`His pKa = 6.0`), tracking protonated binder imidazole nitrogens within 6 Å of Domain III `Asp/Glu` carboxylates while penalizing unpaired buried acidic side chains (≥ 10 Å² SASA loss on binding without a cross-interface `His/Lys/Arg` counter-ion).
 
 ---
 
-## 2. Benchmark Against Crystal Positive Controls & MILP 20-Seat Portfolio
+## 2. Benchmark Against Crystal Positive Controls & Diversity-Constrained 20-Design Panel
 
-Under the exact same official full-length (`621 aa` + MSA) ESMFold2 evaluation protocol (`runs/03_esmfold2_official/lit_controls/lit_controls.csv`), several crystal VHHs collapse due to missing co-evolutionary signal (`7D12`: `ipSAE = 0.0000`, `9G8`: `ipSAE = 0.1396`, `EgB4`: `0.0000`, `34E5`: `0.0000`), with only `EgA1` (`4KRO`, `0.7124`) and native `Epigen` (`0.5532`) scoring strongly.
+Under the identical full-length (`621 aa` + MSA) ESMFold2 evaluation protocol (`runs/03_esmfold2_official/lit_controls/lit_controls.csv`), several crystal VHHs collapse due to missing co-evolutionary signal (`7D12`: `ipSAE = 0.0000`, `9G8`: `ipSAE = 0.1396`, `EgB4`: `0.0000`, `34E5`: `0.0000`), with only `EgA1` (`4KRO`, `0.7124`) and native `Epigen` (`0.5532`) scoring strongly.
 
-Our **Simplex-APGM + In-Loop Liability Scrubbing** campaign produced `101` unique hard-passing full-length VHH candidates, from which the MILP solver (`runs/05_portfolio_drill/audit.json`) selected a **20-seat portfolio with 0 compliance violations**:
+Our **Simplex-APGM + In-Loop Liability Scrubbing** campaign produced `101` unique hard-passing full-length VHH candidates, from which the MILP solver (`runs/05_portfolio_drill/audit.json`) selected a **diverse 20-design candidate panel**:
 
-| Metric / Constraint | Track 1 Portfolio (`20` Seats) | Hard Requirement |
+| Metric / Constraint | Selected Panel (`n = 20`) | Hard Requirement |
 | :--- | :---: | :---: |
 | **Full-Receptor (`621 aa`) Official `ipSAE` (Min / Median / Max)** | `0.5848` / **`0.6461`** / **`0.7614`** | Maximize |
 | **Full-Receptor (`621 aa`) Official `ipTM` (Min / Median / Max)** | `0.8466` / **`0.8837`** / **`0.9321`** | Maximize |
 | **Sequence Length Range** | `122–129 aa` | `100–150 aa` |
 | **Exact Canonical Disulfide (`2 Cys`) & Zero Liabilities (`chem = 0`)** | **`20 / 20` (100%)** | `100%` |
 | **Max Identity vs. 50 Known EGFR Binders/Ligands (`>=80%` cov)** | **`69.83%`** | `<= 70.0%` |
-| **Max Pairwise `CDR1+2+3` / `CDR3` Identity Across 20 Seats** | **`39.39%`** / **`40.00%`** | `< 50.0%` |
+| **Max Pairwise `CDR1+2+3` / `CDR3` Identity Across Panel** | **`39.39%`** / **`40.00%`** | `< 50.0%` |
 | **Distinct VHH Frameworks Covered** | **`6 / 6`** (`syn4:4, alp2:4, cam5:4, lla3:3, cam1:3, alp6:2`) | `≥ 4` |
 
 ### Top-10 Selected VHH Candidates (`runs/05_portfolio_drill/portfolio_20.csv`, Sequences Redacted)

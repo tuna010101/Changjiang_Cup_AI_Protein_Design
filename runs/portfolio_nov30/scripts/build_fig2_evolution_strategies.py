@@ -960,9 +960,9 @@ def plot_panel_a(ax, strategy1: pd.DataFrame, c6: pd.DataFrame, c88: pd.DataFram
             zorder=6,
         )
     by_key = {row.key: row for row in strategy1.itertuples(index=False)}
-    direct_label(ax, by_key["C1"].esm, by_key["C1"].chai, "C1 (10-site shell)", 6, 3, ha="left", va="bottom")
+    direct_label(ax, by_key["C1"].esm, by_key["C1"].chai, "C1 (distal shell)", 6, 3, ha="left", va="bottom")
     direct_label(ax, by_key["C1"].parent_esm, by_key["C1"].parent_chai, "C1 parent", 6, -4, ha="left", va="top")
-    direct_label(ax, by_key["C2"].esm, by_key["C2"].chai, "C2 (NG12 → 0)", 0, 7, ha="center", va="bottom")
+    direct_label(ax, by_key["C2"].esm, by_key["C2"].chai, "C2 (N12 edit)", 0, 7, ha="center", va="bottom")
     direct_label(ax, by_key["C2"].parent_esm, by_key["C2"].parent_chai, "C2 parent", -4, 6, ha="right", va="bottom")
     direct_label(ax, by_key["C10"].esm, by_key["C10"].chai, "C10 (N41T)", 5, -6, ha="left", va="top")
     direct_label(ax, by_key["C16"].esm, by_key["C16"].chai, "C16", 6, -2, ha="left")
@@ -978,11 +978,11 @@ def plot_panel_a(ax, strategy1: pd.DataFrame, c6: pd.DataFrame, c88: pd.DataFram
     direct_label(ax, parent.ipsae, parent.chai, "C88 parent", -2, -8, ha="center", va="top")
     direct_label(ax, r11.ipsae, r11.chai, "C88 R11", -10, 2, ha="right")
     handles = [
-        Line2D([0], [0], marker="o", color="none", markerfacecolor="white", markeredgecolor=EMERALD, markeredgewidth=1.0, markersize=4.8, label="Parent (pre-refinement)"),
-        Line2D([0], [0], marker="*", color="none", markerfacecolor=C1_NAVY, markeredgecolor=INK, markersize=7.5, label="C1 refined (0 chem)"),
-        Line2D([0], [0], marker="o", color="none", markerfacecolor=EMERALD, markeredgecolor=INK, markersize=4.8, label="C2, C10, C16, C24 refined"),
-        Line2D([0], [0], color=C6_BLUE, marker="o", lw=1.1, ms=3.0, label="C6 greedy rim (R1-R5)"),
-        Line2D([0], [0], color=C88_RED, marker="o", lw=1.1, ms=3.0, label="C88 greedy rim (R0-R13)"),
+        Line2D([0], [0], marker="o", color="none", markerfacecolor="white", markeredgecolor=EMERALD, markeredgewidth=1.0, markersize=4.8, label="Unrefined parent"),
+        Line2D([0], [0], marker="*", color="none", markerfacecolor=C1_NAVY, markeredgecolor=INK, markersize=7.5, label="Lead C1 (redesigned)"),
+        Line2D([0], [0], marker="o", color="none", markerfacecolor=EMERALD, markeredgecolor=INK, markersize=4.8, label="C2, C10, C16, C24 (redesigned)"),
+        Line2D([0], [0], color=C6_BLUE, marker="o", lw=1.1, ms=3.0, label="C6 single-model iterative"),
+        Line2D([0], [0], color=C88_RED, marker="o", lw=1.1, ms=3.0, label="C88 single-model iterative"),
     ]
     ax.legend(
         handles=handles,
@@ -1177,9 +1177,9 @@ def build() -> None:
         wspace=0.04,
     )
     frames = [
-        ("c1", "C1 · Strategy 1: outer shell (10/96)", f"Chem 1 → 0 · Chai 0.777 → 0.809 · {c1_near} Å"),
-        ("c2", "C2 · Strategy 1: 1-site NG12 repair", "Chem 1 → 0 · PTX 0.699 → 0.780"),
-        ("c88", "C88 R11 · Strategy 2: greedy rim (14/68)", f"Chai 0.571 → 0.428 · {c88_near} Å to epitope"),
+        ("c1", "C1 · Outer-shell edit (10/96)", f"0 liabilities · Chai-1: 0.777 → 0.809 · ≥ {c1_near} Å"),
+        ("c2", "C2 · Deamidation edit (1/80)", "0 liabilities · Protenix: 0.699 → 0.780"),
+        ("c88", "C88 R11 · Iterative rim (14/68)", f"Chai-1: 0.571 → 0.428 · {c88_near} Å to epitope"),
     ]
     kickers = []
     for index, (tag, kicker, caption) in enumerate(frames):
