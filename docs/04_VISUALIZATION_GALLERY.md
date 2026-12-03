@@ -39,7 +39,7 @@
 
 ## 2. 补充图索引与候选分子 `C42` 界面测量
 
-### 补充图 S5 面板 B（候选分子 `C42`–IL-7Rα 预测界面原子对明细）
+### 图 S5 面板 B（候选分子 `C42`–IL-7Rα 预测界面原子对明细）
 
 | 图中标注距离 | 受体残基与原子 – 结合蛋白残基与原子 | 预测坐标精确距离 (Å) | 相互作用类型 |
 | :---: | :--- | ---: | :--- |
@@ -60,8 +60,8 @@
 | 图 2 | `docs/figures/main_fig1_evolution_ingenuity.png` | `docs/figures/main_fig1_evolution_ingenuity.pdf` |
 | 图 3 | `docs/figures/main_fig2_hero_atomic_binding.png` | `docs/figures/main_fig2_hero_atomic_binding.pdf` |
 | 图 4 | `docs/figures/main_fig3_peak_valley_map.png` | `docs/figures/main_fig3_peak_valley_map.pdf` |
-| 补充图 S1 | `docs/figures/supplementary/supp_fig1_target_pdb_rationale.png` | `docs/figures/supplementary/supp_fig1_target_pdb_rationale.pdf` |
-| 补充图 S2 | `docs/figures/supplementary/supp_fig2_four_model_landscape.png` | `docs/figures/supplementary/supp_fig2_four_model_landscape.pdf` |
-| 补充图 S3 | `docs/figures/supplementary/supp_fig3_multipdb_receptor_plasticity.png` | `docs/figures/supplementary/supp_fig3_multipdb_receptor_plasticity.pdf` |
-| 补充图 S4 | `docs/figures/supplementary/supp_fig4_literature_gates_and_repro.png` | `docs/figures/supplementary/supp_fig4_literature_gates_and_repro.pdf` |
-| 补充图 S5 | `docs/figures/supplementary/supp_fig5_9xea_and_c42.png` | `docs/figures/supplementary/supp_fig5_9xea_and_c42.pdf` |
+| 图 S1 | `docs/figures/supplementary/supp_fig1_target_pdb_rationale.png` | `docs/figures/supplementary/supp_fig1_target_pdb_rationale.pdf` |
+| 图 S2 | `docs/figures/supplementary/supp_fig2_four_model_landscape.png` | `docs/figures/supplementary/supp_fig2_four_model_landscape.pdf` |
+| 图 S3 | `docs/figures/supplementary/supp_fig3_multipdb_receptor_plasticity.png` | `docs/figures/supplementary/supp_fig3_multipdb_receptor_plasticity.pdf` |
+| 图 S4 | `docs/figures/supplementary/supp_fig4_literature_gates_and_repro.png` | `docs/figures/supplementary/supp_fig4_literature_gates_and_repro.pdf` |
+| 图 S5 | `docs/figures/supplementary/supp_fig5_9xea_and_c42.png` | `docs/figures/supplementary/supp_fig5_9xea_and_c42.pdf` |

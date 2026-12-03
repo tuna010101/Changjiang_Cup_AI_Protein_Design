@@ -31,7 +31,7 @@ import f4p_style
 from f4p_style import F4P
 from matplotlib.colors import LinearSegmentedColormap, Normalize
 from matplotlib.lines import Line2D
-from matplotlib.patches import Patch
+from matplotlib.patches import Patch, Rectangle
 
 ROOT = Path("/root/autodl-tmp/changjiang")
 OUT = ROOT / "docs" / "figures"
@@ -66,16 +66,16 @@ OKABE = {
 }
 LENGTH_BINS = ["≤70", "71–80", "81–90", "≥91"]
 LENGTH_COLOR = {
-    "≤70": F4P["blue_dark"],
-    "71–80": F4P["green"],
-    "81–90": F4P["gold"],
-    "≥91": F4P["red"],
+    "≤70": "#0F4D92",
+    "71–80": "#3775BA",
+    "81–90": "#009E73",
+    "≥91": "#D9822B",
 }
 CMAP_SCORE = LinearSegmentedColormap.from_list(
-    "f4p_score", [F4P["sky"], F4P["blue"], F4P["blue_dark"]]
+    "f4p_score", ["#7FB3D5", "#2874A6", "#0B2545"]
 )
 CMAP_RMSD = LinearSegmentedColormap.from_list(
-    "f4p_rmsd", [F4P["gold"], F4P["amber"], F4P["red"]]
+    "f4p_rmsd", ["#0F4D92", "#009E73", "#E69F00", "#B64342"]
 )
 ROUTE_ORDER = [
     "PXDesign",
@@ -102,14 +102,14 @@ CONFORMERS = [
     ("6P67_G", "6P67.pdb", "G", 0),
 ]
 CONF_COLOR = {
-    "3DI2_B": F4P["blue_dark"],
-    "3DI2_D": F4P["sky"],
-    "3UP1_A": F4P["green"],
-    "3UP1_B": F4P["red"],
-    "5J11_B": F4P["purple"],
-    "7OPB_A": F4P["gold"],
-    "6P50_C": F4P["dark_gray"],
-    "6P67_G": F4P["magenta"],
+    "3DI2_B": "#0F4D92",
+    "3DI2_D": "#3775BA",
+    "3UP1_A": "#009E73",
+    "3UP1_B": "#D95F02",
+    "5J11_B": "#8856A7",
+    "7OPB_A": "#D9822B",
+    "6P50_C": "#64748B",
+    "6P67_G": "#475569",
 }
 AA3 = {
     "ALA", "ARG", "ASN", "ASP", "CYS", "GLN", "GLU", "GLY", "HIS", "ILE",
@@ -118,27 +118,28 @@ AA3 = {
 
 
 def configure_style() -> None:
-    f4p_style.apply_f4p_style("wide")
+    f4p_style.apply_f4p_style("compact")
     plt.rcParams["axes.titleweight"] = "bold"
-    plt.rcParams["axes.titlesize"] = 12.5
-    plt.rcParams["axes.labelsize"] = 11.2
+    plt.rcParams["axes.titlesize"] = 12.6
+    plt.rcParams["axes.labelsize"] = 11.4
     plt.rcParams["xtick.labelsize"] = 9.6
     plt.rcParams["ytick.labelsize"] = 9.6
-    plt.rcParams["legend.fontsize"] = 9.2
+    plt.rcParams["legend.fontsize"] = 9.0
     plt.rcParams["figure.dpi"] = 120
 
 
-def despine(ax) -> None:
+def despine(ax, grid: bool = True) -> None:
     ax.spines["top"].set_visible(False)
     ax.spines["right"].set_visible(False)
     ax.spines["left"].set_visible(True)
     ax.spines["bottom"].set_visible(True)
-    ax.spines["left"].set_linewidth(1.2)
-    ax.spines["bottom"].set_linewidth(1.2)
+    ax.spines["left"].set_linewidth(1.15)
+    ax.spines["bottom"].set_linewidth(1.15)
     ax.spines["left"].set_color(F4P["ink"])
     ax.spines["bottom"].set_color(F4P["ink"])
+    ax.tick_params(direction="out", length=3.4, width=1.0, colors=F4P["ink"])
     ax.set_axisbelow(True)
-    ax.grid(True, color=F4P["light_gray"], alpha=0.28, linewidth=0.6, zorder=0)
+    ax.grid(grid, color="#E2E8F0", alpha=0.65, linewidth=0.65, zorder=0)
 
 
 def save_fig(fig, stem: str, directory: Path | None = None) -> dict:
@@ -176,8 +177,18 @@ def assert_figure_clean(fig, where: str) -> None:
     assert_no_leak(blob, where)
 
 
-def panel_label(ax, letter: str) -> None:
-    f4p_style.add_panel_label(ax, letter, x=-0.11, y=1.06, fontsize=15.5)
+def panel_label(ax, letter: str, title: str | None = None, x_let: float = -0.095, x_tit: float = -0.015, y: float = 1.075) -> None:
+    ax.text(
+        x_let, y, letter,
+        transform=ax.transAxes, fontsize=16.5, fontweight="bold",
+        color=F4P["ink"], ha="left", va="baseline", clip_on=False, zorder=10,
+    )
+    if title:
+        ax.text(
+            x_tit, y, title,
+            transform=ax.transAxes, fontsize=12.6, fontweight="bold",
+            color=F4P["ink"], ha="left", va="baseline", clip_on=False, zorder=10,
+        )
 
 
 def length_bin(length: int) -> str:
@@ -432,26 +443,31 @@ def load_gate_cascade() -> dict:
 
 def fig1(funnel: pd.DataFrame, af2: pd.DataFrame) -> dict:
     df = funnel.copy()
-    fig = plt.figure(figsize=(10.5, 7.6))
+    fig = plt.figure(figsize=(11.8, 7.9))
     outer = fig.add_gridspec(
         2, 2,
-        width_ratios=[1.12, 1.0],
-        height_ratios=[1.0, 1.0],
-        wspace=0.58,
-        hspace=0.42,
+        width_ratios=[1.14, 1.0],
+        height_ratios=[1.02, 0.98],
+        wspace=0.44,
+        hspace=0.44,
         left=0.070,
         right=0.968,
-        bottom=0.09,
-        top=0.92,
+        bottom=0.088,
+        top=0.915,
     )
-    gs_a = outer[0, 0].subgridspec(1, 2, width_ratios=[1.0, 0.048], wspace=0.07)
+    gs_a = outer[0, 0].subgridspec(1, 2, width_ratios=[1.0, 0.044], wspace=0.055)
     ax = fig.add_subplot(gs_a[0, 0])
     cax = fig.add_subplot(gs_a[0, 1])
     axb = fig.add_subplot(outer[0, 1])
-    bot_span = outer[1, :].subgridspec(1, 3, width_ratios=[0.18, 1.0, 0.18], wspace=0.02)
-    gs_c = bot_span[0, 1].subgridspec(1, 2, width_ratios=[1.0, 0.042], wspace=0.07)
+    bot_span = outer[1, :].subgridspec(1, 3, width_ratios=[0.04, 1.0, 0.04], wspace=0.01)
+    gs_c = bot_span[0, 1].subgridspec(1, 2, width_ratios=[1.0, 0.030], wspace=0.045)
     axc = fig.add_subplot(gs_c[0, 0])
     caxc = fig.add_subplot(gs_c[0, 1])
+
+    # Panel A — Four-predictor consensus
+    despine(ax, grid=True)
+    ax.add_patch(Rectangle((0.75, 0.75), 0.20, 0.14, facecolor="#F3F8FE", edgecolor="none", zorder=0))
+    ax.add_patch(Rectangle((0.80, 0.80), 0.15, 0.09, facecolor="#E6F0FA", edgecolor="none", zorder=0))
 
     norm = Normalize(vmin=0.28, vmax=0.82)
     cmap = CMAP_SCORE
@@ -462,11 +478,11 @@ def fig1(funnel: pd.DataFrame, af2: pd.DataFrame) -> dict:
         c=df.loc[~marks, "chai_med"],
         cmap=cmap,
         norm=norm,
-        s=34,
+        s=46,
         alpha=0.92,
-        linewidths=0,
+        edgecolors="white",
+        linewidths=0.55,
         zorder=3,
-        rasterized=False,
     )
     body = df.loc[marks & df["cluster_raw"].ne(1)]
     ax.scatter(
@@ -475,48 +491,56 @@ def fig1(funnel: pd.DataFrame, af2: pd.DataFrame) -> dict:
         c=body["chai_med"],
         cmap=cmap,
         norm=norm,
-        s=58,
+        s=68,
         edgecolors=F4P["ink"],
-        linewidths=0.7,
+        linewidths=0.95,
         zorder=4,
     )
     c1 = df.loc[df["cluster_raw"].eq(1)].iloc[0]
     ax.scatter(
         [float(c1.esm_mean)],
         [float(c1.orth_min)],
+        s=290,
+        marker="*",
+        facecolors="none",
+        edgecolors="#E69F00",
+        linewidths=2.0,
+        zorder=5,
+    )
+    ax.scatter(
+        [float(c1.esm_mean)],
+        [float(c1.orth_min)],
         c=[float(c1.chai_med)],
         cmap=cmap,
         norm=norm,
-        s=175,
+        s=215,
         marker="*",
         edgecolors=F4P["ink"],
-        linewidths=0.6,
+        linewidths=0.85,
         zorder=6,
     )
-    for xpos, ypos, dash in (
-        (0.75, None, (0, (3.2, 1.3))),
-        (0.80, None, (0, (1.0, 1.15))),
-    ):
-        ax.axvline(xpos, color=F4P["dark_gray"], lw=1.0, ls=dash, zorder=1)
-        ax.axhline(xpos, color=F4P["dark_gray"], lw=1.0, ls=dash, zorder=1)
-    ax.text(0.610, 0.754, "0.75", fontsize=9.2, color=F4P["dark_gray"], ha="left", va="bottom", zorder=2)
-    ax.text(0.610, 0.804, "0.80", fontsize=9.2, color=F4P["dark_gray"], ha="left", va="bottom", zorder=2)
-    ax.text(0.75, 0.957, "0.75", fontsize=9.2, color=F4P["dark_gray"], ha="center", va="bottom", zorder=2)
-    ax.text(0.80, 0.957, "0.80", fontsize=9.2, color=F4P["dark_gray"], ha="center", va="bottom", zorder=2)
+    for val, dash in ((0.75, (0, (3.2, 1.6))), (0.80, (0, (1.2, 1.3)))):
+        ax.axvline(val, color="#64748B", lw=0.95, ls=dash, zorder=1)
+        ax.axhline(val, color="#64748B", lw=0.95, ls=dash, zorder=1)
+    ax.text(0.623, 0.7525, "0.75 gate", fontsize=8.8, color="#475569", ha="left", va="bottom", zorder=2)
+    ax.text(0.623, 0.8025, "0.80 tier", fontsize=8.8, color="#475569", ha="left", va="bottom", zorder=2)
+    ax.text(0.75, 0.873, "0.75", fontsize=8.8, color="#475569", ha="center", va="top", zorder=2)
+    ax.text(0.80, 0.873, "0.80", fontsize=8.8, color="#475569", ha="center", va="top", zorder=2)
 
     offsets = {
-        1: (-12, 14, "right", "bottom"),
-        6: (14, 10, "left", "bottom"),
+        1: (-18, 10, "right", "bottom"),
+        6: (14, 9, "left", "bottom"),
         42: (16, -2, "left", "center"),
-        16: (2, -16, "center", "top"),
-        2: (22, 18, "left", "bottom"),
-        47: (-2, 34, "center", "bottom"),
-        26: (-24, 24, "right", "bottom"),
+        16: (14, -14, "left", "top"),
+        2: (18, 15, "left", "bottom"),
+        47: (-4, 24, "center", "bottom"),
+        26: (-22, 16, "right", "bottom"),
     }
     for cid, (dx, dy, ha, va) in offsets.items():
         row = df.loc[df["cluster_raw"].eq(cid)].iloc[0]
+        lbl = "Lead C1" if cid == 1 else f"C{cid}"
         ax.annotate(
-            f"C{cid}",
+            lbl,
             xy=(float(row.esm_mean), float(row.orth_min)),
             xytext=(dx, dy),
             textcoords="offset points",
@@ -524,29 +548,32 @@ def fig1(funnel: pd.DataFrame, af2: pd.DataFrame) -> dict:
             va=va,
             fontsize=9.2,
             fontweight="bold",
-            color=F4P["ink"],
-            arrowprops={"arrowstyle": "-", "lw": 0.75, "color": F4P["mid_gray"], "shrinkA": 0, "shrinkB": 2},
+            color="#0F4D92" if cid == 1 else F4P["ink"],
+            arrowprops={"arrowstyle": "-", "lw": 0.8, "color": "#64748B", "shrinkA": 1, "shrinkB": 3},
             zorder=6,
         )
 
-    ax.set_xlim(0.60, 0.97)
-    ax.set_ylim(0.72, 0.975)
+    ax.set_xlim(0.618, 0.932)
+    ax.set_ylim(0.732, 0.878)
     ax.set_xlabel("ESMFold2 ipSAE (5-seed mean)")
-    ax.set_ylabel("min(Protenix, Boltz-2)")
-    ax.set_title("Four-predictor consensus", loc="left", pad=6)
-    despine(ax)
-    panel_label(ax, "A")
+    ax.set_ylabel("min(Protenix, Boltz-2) ipSAE")
+    panel_label(ax, "A", "Four-predictor consensus", x_let=-0.125, x_tit=-0.030, y=1.065)
+
     cbar = fig.colorbar(plt.cm.ScalarMappable(norm=norm, cmap=cmap), cax=cax)
     cax.grid(False)
     cbar.outline.set_linewidth(0.8)
-    cbar.outline.set_edgecolor(F4P["dark_gray"])
-    cbar.ax.tick_params(length=2.8, width=0.9, labelsize=9.0, colors=F4P["ink"])
-    cbar.set_label("Chai-1 ipTM", fontsize=10.5)
+    cbar.outline.set_edgecolor("#94A3B8")
+    cbar.ax.tick_params(length=2.8, width=0.9, labelsize=8.8, colors=F4P["ink"])
+    cbar.set_label("Chai-1 ipTM", fontsize=10.4)
 
+    # Panel B — Generative origin & chain length
+    despine(axb, grid=True)
+    axb.yaxis.grid(False)
     counts = {(fam, bin_name): 0 for fam in ROUTE_ORDER for bin_name in LENGTH_BINS}
     for row in df.itertuples(index=False):
         counts[(row.family, row.bin)] += 1
     y = np.arange(len(ROUTE_ORDER), dtype=float)
+    axb.barh(y, np.full(len(ROUTE_ORDER), 35.0), height=0.58, color="#F8FAFC", edgecolor="none", zorder=1)
     left = np.zeros(len(ROUTE_ORDER))
     for bin_name in LENGTH_BINS:
         heights = np.array([counts[(fam, bin_name)] for fam in ROUTE_ORDER], dtype=float)
@@ -554,46 +581,50 @@ def fig1(funnel: pd.DataFrame, af2: pd.DataFrame) -> dict:
             y,
             heights,
             left=left,
-            height=0.62,
+            height=0.58,
             color=LENGTH_COLOR[bin_name],
-            edgecolor=F4P["ink"],
-            linewidth=0.45,
+            edgecolor="white",
+            linewidth=0.75,
             label=bin_name,
             zorder=2,
         )
         left += heights
+    n_tot = float(left.sum())
     for i, total in enumerate(left):
-        axb.text(total + 0.65, i, f"{int(total)}", va="center", ha="left", fontsize=9.5, fontweight="bold", color=F4P["ink"])
+        pct = int(round(100.0 * total / n_tot))
+        txt = f"{int(total)} ({pct}%)" if total >= 4 else f"{int(total)}"
+        axb.text(total + 0.75, i, txt, va="center", ha="left", fontsize=9.2, fontweight="bold", color=F4P["ink"])
     route_display = ["Surface redesign" if r == "Directed Evo" else r for r in ROUTE_ORDER]
     axb.set_yticks(y)
-    axb.set_yticklabels(route_display, fontsize=9.4)
+    axb.set_yticklabels(route_display, fontsize=9.6, fontweight="bold")
     axb.invert_yaxis()
-    axb.set_xlabel("Cluster representatives")
-    axb.set_xlim(0, max(left) + 9)
-    axb.set_ylim(len(ROUTE_ORDER) - 0.55, -0.55)
-    axb.set_title("Origin & chain length", loc="left", pad=6)
-    despine(axb)
-    panel_label(axb, "B")
+    axb.set_xlabel("Non-redundant cluster representatives (n = 53)")
+    axb.set_xlim(0, 45)
+    axb.set_ylim(len(ROUTE_ORDER) - 0.48, -0.52)
+    panel_label(axb, "B", "Generative origin & chain length", x_let=-0.16, x_tit=-0.06, y=1.065)
     axb.legend(
         loc="lower right",
         frameon=False,
         ncol=2,
         fontsize=8.8,
         title_fontsize=9.2,
-        handlelength=1.1,
-        columnspacing=0.8,
+        handlelength=1.15,
+        columnspacing=0.85,
         borderaxespad=0.2,
-        title="Length (aa)",
+        title="Chain length (aa)",
     )
 
+    # Panel C — AlphaFold2 self-consistency
+    despine(axc, grid=True)
     norm_r = Normalize(
         vmin=float(af2["true_ig_binder_rmsd_A"].min()),
         vmax=float(af2["true_ig_binder_rmsd_A"].max()),
     )
     cmap_r = CMAP_RMSD
-    axc.axhspan(0.90, 0.972, xmin=0.0, xmax=(10.0 - 4.15) / (10.55 - 4.15), color=F4P["green"], alpha=0.12, zorder=0)
-    axc.axhline(0.90, color=F4P["green"], lw=1.1, zorder=1)
-    axc.axvline(10.0, color=F4P["green"], lw=1.1, zorder=1)
+    axc.add_patch(Rectangle((4.40, 0.90), 7.00 - 4.40, 0.068, facecolor="#F0FDF4", edgecolor="none", zorder=0))
+    axc.axhline(0.90, color="#009E73", lw=1.1, ls=(0, (3.4, 1.8)), zorder=1)
+    axc.axvline(7.00, color="#009E73", lw=1.1, ls=(0, (3.4, 1.8)), zorder=1)
+
     passed = af2["pass5"].to_numpy()
     axc.scatter(
         af2.loc[passed, "true_ig_ipae_A_mean"],
@@ -601,9 +632,11 @@ def fig1(funnel: pd.DataFrame, af2: pd.DataFrame) -> dict:
         c=af2.loc[passed, "true_ig_binder_rmsd_A"],
         cmap=cmap_r,
         norm=norm_r,
-        s=42,
+        s=58,
         marker="o",
-        linewidths=0,
+        edgecolors=F4P["ink"],
+        linewidths=0.45,
+        alpha=0.93,
         zorder=3,
     )
     axc.scatter(
@@ -612,73 +645,88 @@ def fig1(funnel: pd.DataFrame, af2: pd.DataFrame) -> dict:
         c=af2.loc[~passed, "true_ig_binder_rmsd_A"],
         cmap=cmap_r,
         norm=norm_r,
-        s=60,
+        s=76,
         marker="X",
         edgecolors=F4P["ink"],
-        linewidths=0.55,
+        linewidths=0.75,
         zorder=4,
     )
     c1a = af2.loc[af2["cluster_raw"].eq(1)].iloc[0]
     axc.scatter(
         [float(c1a.true_ig_ipae_A_mean)],
         [float(c1a.true_ig_binder_plddt_mean)],
-        s=185,
+        s=295,
+        marker="*",
+        facecolors="none",
+        edgecolors="#E69F00",
+        linewidths=2.0,
+        zorder=5,
+    )
+    axc.scatter(
+        [float(c1a.true_ig_ipae_A_mean)],
+        [float(c1a.true_ig_binder_plddt_mean)],
+        s=215,
         marker="*",
         c=[float(c1a.true_ig_binder_rmsd_A)],
         cmap=cmap_r,
         norm=norm_r,
         edgecolors=F4P["ink"],
-        linewidths=0.6,
+        linewidths=0.8,
         zorder=6,
     )
     call_c = {
-        1: (7, 7),
-        2: (9, -8),
-        44: (9, -6),
-        187: (9, 6),
+        1: ("Lead C1 (4.84 Å)", (10, 6), "#0F4D92"),
+        2: ("C2 (pLDDT 0.884)", (10, -4), F4P["ink"]),
+        44: ("C44 (pLDDT 0.870)", (10, -3), F4P["ink"]),
+        187: ("C187 (complex > 2.5 Å)", (-12, 10), F4P["ink"]),
     }
-    for cid, (dx, dy) in call_c.items():
+    for cid, (lbl, (dx, dy), col) in call_c.items():
         row = af2.loc[af2["cluster_raw"].eq(cid)].iloc[0]
         axc.annotate(
-            f"C{cid}",
+            lbl,
             xy=(float(row.true_ig_ipae_A_mean), float(row.true_ig_binder_plddt_mean)),
             xytext=(dx, dy),
             textcoords="offset points",
-            fontsize=9.6,
+            fontsize=9.1,
             fontweight="bold",
-            ha="left",
+            ha="right" if dx < 0 else "left",
             va="center",
-            color=F4P["ink"],
+            color=col,
             zorder=6,
         )
-    axc.text(9.82, 0.958, "50/53 pass all 5 criteria", fontsize=9.8, fontweight="bold", color=F4P["green_dark"], ha="right", va="center")
-    axc.text(9.82, 0.941, "ipAE < 10 Å · pLDDT > 0.90", fontsize=9.2, color=F4P["green_dark"], ha="right", va="center")
-    axc.set_xlim(4.15, 10.55)
-    axc.set_ylim(0.855, 0.972)
+    axc.text(
+        6.92, 0.957, "50 / 53 (94.3%) pass all 5 criteria",
+        fontsize=10.0, fontweight="bold", color="#065F46", ha="right", va="center",
+    )
+    axc.text(
+        6.92, 0.945, "ipAE < 7.0 Å · pLDDT > 0.90 · fold < 1.5 Å · complex < 2.5 Å",
+        fontsize=8.8, color="#047857", ha="right", va="center",
+    )
+    axc.text(7.02, 0.866, "7.0 Å gate", fontsize=8.7, color="#047857", ha="left", va="bottom", rotation=90)
+    axc.set_xlim(4.42, 7.28)
+    axc.set_ylim(0.860, 0.966)
     axc.set_xlabel("Target-templated AlphaFold2 ipAE (Å)")
     axc.set_ylabel("Binder pLDDT")
-    axc.set_title("AlphaFold2 self-consistency (AF2-initial-guess)", loc="left", pad=6)
-    despine(axc)
-    panel_label(axc, "C")
+    panel_label(axc, "C", "Target-templated AlphaFold2 self-consistency (AF2-initial-guess)", x_let=-0.062, x_tit=-0.015, y=1.065)
     axc.legend(
         handles=[
-            Line2D([0], [0], marker="o", color="none", markerfacecolor=F4P["mid_gray"], markeredgecolor="none", markersize=6.2, label="Pass"),
-            Line2D([0], [0], marker="X", color="none", markerfacecolor=F4P["mid_gray"], markeredgecolor=F4P["ink"], markersize=6.8, label="Fail"),
-            Line2D([0], [0], marker="*", color="none", markerfacecolor=F4P["mid_gray"], markeredgecolor=F4P["ink"], markersize=10.0, label="Lead C1"),
+            Line2D([0], [0], marker="o", color="none", markerfacecolor="#009E73", markeredgecolor=F4P["ink"], markeredgewidth=0.5, markersize=6.8, label="Pass 5 criteria (50)"),
+            Line2D([0], [0], marker="X", color="none", markerfacecolor="#D95F02", markeredgecolor=F4P["ink"], markeredgewidth=0.7, markersize=7.2, label="Fail criteria (3)"),
+            Line2D([0], [0], marker="*", color="none", markerfacecolor="#0F4D92", markeredgecolor="#E69F00", markeredgewidth=0.9, markersize=10.5, label="Lead C1"),
         ],
         loc="lower left",
         frameon=False,
-        fontsize=9.2,
-        borderaxespad=0.2,
-        handletextpad=0.35,
-        labelspacing=0.25,
+        fontsize=9.0,
+        borderaxespad=0.25,
+        handletextpad=0.38,
+        labelspacing=0.28,
     )
     cbar_r = fig.colorbar(plt.cm.ScalarMappable(norm=norm_r, cmap=cmap_r), cax=caxc)
     caxc.grid(False)
     cbar_r.outline.set_linewidth(0.8)
-    cbar_r.outline.set_edgecolor(F4P["dark_gray"])
-    cbar_r.ax.tick_params(length=2.8, width=0.9, labelsize=9.0, colors=F4P["ink"])
-    cbar_r.set_label("Binder RMSD (Å)", fontsize=10.5)
+    cbar_r.outline.set_edgecolor("#94A3B8")
+    cbar_r.ax.tick_params(length=2.8, width=0.9, labelsize=8.8, colors=F4P["ink"])
+    cbar_r.set_label("Binder fold Cα RMSD (Å)", fontsize=10.4)
 
     assert_figure_clean(fig, "fig1")
     written = save_fig(fig, "supp_fig2_four_model_landscape")
@@ -1057,144 +1105,146 @@ def receptor_landscape() -> tuple[pd.DataFrame, dict[str, dict[int, float]]]:
 
 def fig3(landscape: pd.DataFrame, curves: dict[str, dict[int, float]]) -> dict:
     show = landscape[landscape["conformer"] != "3DI3_B_WT_I66"].reset_index(drop=True)
-    fig = plt.figure(figsize=(10.8, 5.0))
+    fig = plt.figure(figsize=(11.8, 5.1))
     gs = fig.add_gridspec(
         1, 2,
-        width_ratios=[1.32, 1.0],
-        wspace=0.36,
-        left=0.065,
+        width_ratios=[1.34, 1.0],
+        wspace=0.31,
+        left=0.062,
         right=0.985,
-        bottom=0.15,
-        top=0.81,
+        bottom=0.145,
+        top=0.845,
     )
     ax = fig.add_subplot(gs[0, 0])
     axb = fig.add_subplot(gs[0, 1])
 
-    ax.axvspan(D1_LO, D1_HI, color=F4P["blue_dark"], alpha=0.08, zorder=0, linewidth=0)
-    ax.axvspan(D2_LO, D2_HI, color=F4P["gold"], alpha=0.10, zorder=0, linewidth=0)
-    ax.text(
-        72, 6.45, "D1", fontsize=10.5, fontweight="bold", ha="center", va="center", color=F4P["blue_dark"], zorder=5,
-        bbox={"facecolor": "white", "edgecolor": "none", "pad": 0.2, "alpha": 0.9},
-    )
-    ax.text(
-        186, 6.45, "D2", fontsize=10.5, fontweight="bold", ha="center", va="center", color=F4P["amber"], zorder=5,
-        bbox={"facecolor": "white", "edgecolor": "none", "pad": 0.2, "alpha": 0.9},
-    )
+    # Panel A — Per-residue backbone Cα shift with sleek domain architecture track
+    despine(ax, grid=True)
+    # Subtle hinge boundary line
+    ax.axvline(109.5, color="#CBD5E1", lw=1.0, ls=(0, (3.0, 2.0)), zorder=1)
+    # Top domain architecture bars (instead of heavy full-height background blocks)
+    ax.add_patch(Rectangle((D1_LO, 8.70), D1_HI - D1_LO, 0.68, facecolor="#E6F0FA", edgecolor="#0F4D92", linewidth=0.9, zorder=5))
+    ax.add_patch(Rectangle((D2_LO, 8.70), D2_HI - D2_LO, 0.68, facecolor="#FEF3C7", edgecolor="#B45309", linewidth=0.9, zorder=5))
+    ax.text(0.5 * (D1_LO + D1_HI), 9.04, "D1 domain (17–109)", fontsize=9.2, fontweight="bold", ha="center", va="center", color="#0F4D92", zorder=6)
+    ax.text(0.5 * (D2_LO + D2_HI), 9.04, "D2 domain (110–209)", fontsize=9.2, fontweight="bold", ha="center", va="center", color="#92400E", zorder=6)
 
     residues = np.arange(FULL_LO, FULL_HI + 1)
     heroes = {
-        "3UP1_B": ("#E64B35", "3UP1 B (apo)", 2.2),
-        "7OPB_A": ("#0F4D92", "7OPB A (binder)", 1.95),
-        "6P67_G": ("#2E8B57", "6P67 G (mAb)", 1.95),
+        "3UP1_B": ("#D95F02", "3UP1 B (apo)", 2.15),
+        "7OPB_A": ("#0F4D92", "7OPB A (binder)", 1.90),
+        "6P67_G": ("#009E73", "6P67 G (mAb)", 1.90),
     }
     order = [name for name, *_rest in CONFORMERS if name != "3DI3_B_WT_I66"]
     hero_curves: dict[str, np.ndarray] = {}
+    dim_stack = []
     for name in order:
         dev = curves[name]
         ys = np.array([dev.get(int(i), np.nan) for i in residues], dtype=float)
         if name in heroes:
             hero_curves[name] = ys
             continue
-        ax.plot(
-            residues,
-            ys,
-            color="#999999",
-            alpha=0.42,
-            lw=1.0,
-            solid_capstyle="butt",
-            zorder=2,
-        )
+        dim_stack.append(ys)
+        ax.plot(residues, ys, color="#94A3B8", alpha=0.45, lw=0.95, zorder=2)
+
+    if dim_stack:
+        arr_dim = np.vstack(dim_stack)
+        with np.errstate(all="ignore"):
+            ymin = np.nanmin(arr_dim, axis=0)
+            ymax = np.nanmax(arr_dim, axis=0)
+        valid = np.isfinite(ymin) & np.isfinite(ymax)
+        ax.fill_between(residues[valid], ymin[valid], ymax[valid], color="#E2E8F0", alpha=0.65, zorder=1)
+
     for name, (color, _label, width) in heroes.items():
-        ax.plot(
-            residues,
-            hero_curves[name],
-            color=color,
-            lw=width,
-            solid_capstyle="round",
-            zorder=4,
-        )
+        ax.plot(residues, hero_curves[name], color=color, lw=width, solid_capstyle="round", zorder=4)
 
     guides = [
-        (29, "N29", 29, 8.90, "center", F4P["purple"], "-"),
-        (58, "Val58", 58, 8.90, "center", F4P["red"], "-"),
-        (80, "Leu80", 80, 8.90, "center", F4P["red"], "-"),
-        (131, "N131", 125, 8.90, "right", F4P["purple"], "-"),
-        (162, "N162", 168, 8.90, "left", F4P["purple"], "-"),
-        (45, "N45", 40, 8.00, "right", F4P["purple"], "-"),
-        (46, "Ile66", 51, 8.00, "left", F4P["ink"], (0, (1.3, 0.9))),
-        (139, "Tyr139", 145, 8.00, "left", F4P["red"], "-"),
+        (29, "N29", 26, 7.80, "center", "#8856A7", (0, (2.2, 1.6))),
+        (45, "N45", 43, 8.22, "right", "#8856A7", (0, (2.2, 1.6))),
+        (46, "Ile66", 48, 7.80, "left", F4P["ink"], (0, (1.2, 1.0))),
+        (58, "Val58", 61, 8.22, "center", "#B64342", "-"),
+        (80, "Leu80", 82, 7.80, "center", "#B64342", "-"),
+        (131, "N131", 128, 7.80, "right", "#8856A7", (0, (2.2, 1.6))),
+        (139, "Tyr139", 142, 8.22, "left", "#B64342", "-"),
+        (162, "N162", 165, 7.80, "left", "#8856A7", (0, (2.2, 1.6))),
     ]
     for res, text, tx, ty, ha, color, ls in guides:
-        ax.plot([res, res], [0, 7.60], color=color, lw=0.85, ls=ls, zorder=1, alpha=0.85, solid_capstyle="butt")
-        ax.text(tx, ty, text, ha=ha, va="bottom", fontsize=9.0, fontweight="bold", color=color, zorder=6)
+        ax.plot([res, res], [0, 7.62], color=color, lw=0.75, ls=ls, zorder=1, alpha=0.45)
+        ax.scatter([res], [7.62], s=18, color=color, zorder=5)
+        ax.text(tx, ty, text, ha=ha, va="bottom", fontsize=8.5, fontweight="bold", color=color, zorder=6)
 
     y139 = float(show.loc[show["conformer"].eq("3UP1_B"), "Y139"].iloc[0])
     if not (4.50 <= y139 <= 4.60):
         raise RuntimeError(f"Tyr139 annotation does not match the fit ({y139:.3f} Å)")
-    label_xy = {"3UP1_B": 139, "7OPB_A": 155, "6P67_G": 170}
-    label_text = {"3UP1_B": (106, 6.40), "7OPB_A": (92, 5.10), "6P67_G": (184, 4.55)}
-    for name, (color, label, _width) in heroes.items():
-        x_at = label_xy[name]
+
+    # Short, clean non-crossing callouts near each conformer's peak
+    peak_specs = [
+        ("3UP1_B", 136, (108, 6.25), "right"),
+        ("6P67_G", 94, (97, 4.55), "left"),
+        ("7OPB_A", 152, (172, 3.35), "left"),
+    ]
+    for name, x_at, (tx, ty), ha in peak_specs:
+        color, label, _w = heroes[name]
         y_at = float(hero_curves[name][int(np.where(residues == x_at)[0][0])])
-        tx, ty = label_text[name]
         ax.annotate(
             label,
             xy=(x_at, y_at),
             xytext=(tx, ty),
             textcoords="data",
             color=color,
-            fontsize=9.2,
+            fontsize=8.9,
             fontweight="bold",
-            ha="center",
+            ha=ha,
             va="center",
-            arrowprops={"arrowstyle": "-", "color": color, "lw": 0.75, "shrinkA": 2, "shrinkB": 2},
+            arrowprops={"arrowstyle": "-", "color": color, "lw": 0.85, "shrinkA": 2, "shrinkB": 3},
             zorder=6,
-            annotation_clip=False,
         )
+
     dim_epi = show.loc[~show["conformer"].isin(heroes), "epi16"].astype(float)
     if len(dim_epi) != 5:
         raise RuntimeError(f"expected 5 dim conformers, found {len(dim_epi)}")
     dim_label = f"5 stable conformers ({float(dim_epi.min()):.2f}–{float(dim_epi.max()):.2f} Å)"
-    ax.set_xlim(FULL_LO - 1, FULL_HI + 1)
-    ax.set_ylim(0, 9.75)
-    ax.set_xlabel("Residue (3DI3 ectodomain numbering)")
-    ax.set_ylabel("Cα deviation (Å)")
-    ax.set_title("Per-residue Cα shift", loc="left", pad=10)
+    ax.set_xlim(FULL_LO - 2, FULL_HI + 2)
+    ax.set_ylim(0, 9.65)
+    ax.set_xlabel("Residue position (3DI3 ectodomain numbering)")
+    ax.set_ylabel("Backbone Cα deviation (Å)")
     ax.legend(
-        handles=[Line2D([0], [0], color="#999999", lw=1.6, alpha=0.9, label=dim_label)],
+        handles=[
+            Patch(facecolor="#E2E8F0", edgecolor="#94A3B8", linewidth=0.8, label=dim_label),
+        ],
         loc="lower right",
-        bbox_to_anchor=(1.0, 1.01),
+        bbox_to_anchor=(1.0, 1.005),
         frameon=False,
         fontsize=8.6,
         borderaxespad=0.0,
-        handlelength=1.4,
+        handlelength=1.3,
     )
-    despine(ax)
-    panel_label(ax, "A")
+    panel_label(ax, "A", "Per-residue backbone Cα shift", x_let=-0.095, x_tit=-0.015, y=1.065)
 
-    axb.plot([0.20, 1.78], [0.20, 1.78], color=F4P["mid_gray"], lw=1.0, ls=(0, (2.0, 1.4)), zorder=1)
-    axb.text(1.22, 1.07, "y = x", fontsize=9.2, color=F4P["mid_gray"], ha="left", va="bottom")
+    # Panel B — Orthosteric epitope vs. global core RMSD
+    despine(axb, grid=True)
+    x_diag = np.linspace(0.24, 1.92, 50)
+    axb.fill_between(x_diag, 0.06, x_diag, color="#F0F9FF", alpha=0.68, zorder=0)
+    axb.plot([0.24, 1.84], [0.24, 1.84], color="#64748B", lw=1.0, ls=(0, (3.0, 1.8)), zorder=1)
+    axb.text(1.30, 1.18, "y = x", fontsize=9.0, color="#64748B", ha="left", va="top", style="italic")
+    axb.text(1.86, 0.14, "Epitope more rigid than global core", fontsize=8.4, color="#0F4D92", ha="right", va="bottom", style="italic")
+
     label_at = {
-        "3DI2_B": (0.58, 0.36, "center", "3DI2 B/D"),
+        "3DI2_B": (0.56, 0.36, "center", "3DI2 B/D (IL-7)"),
         "3DI2_D": None,
-        "7OPB_A": (0.52, 0.68, "right", "7OPB A"),
-        "5J11_B": (1.06, 0.58, "left", "5J11 B"),
-        "6P67_G": (0.98, 0.90, "left", "6P67 G"),
-        "3UP1_A": (1.10, 0.34, "left", "3UP1 A"),
-        "6P50_C": (1.42, 0.44, "center", "6P50 C (D1)"),
-        "3UP1_B": (1.40, 1.72, "right", "3UP1 B"),
+        "7OPB_A": (0.58, 0.67, "right", "7OPB A (binder)"),
+        "5J11_B": (1.07, 0.62, "left", "5J11 B (TSLP)"),
+        "6P67_G": (1.00, 0.88, "left", "6P67 G (mAb)"),
+        "3UP1_A": (1.13, 0.36, "left", "3UP1 A (apo)"),
+        "6P50_C": (1.44, 0.46, "center", "6P50 C (D1)"),
+        "3UP1_B": (1.42, 1.66, "right", "3UP1 B (apo)"),
     }
     for _, row in show.iterrows():
         name = row["conformer"]
         px, py = float(row.core193), float(row.epi16)
+        axb.scatter([px], [py], s=95, color="white", edgecolors="none", zorder=2)
         axb.scatter(
-            [px],
-            [py],
-            s=52,
-            color=CONF_COLOR[name],
-            edgecolors=F4P["ink"],
-            linewidths=0.55,
-            zorder=3,
+            [px], [py], s=72, color=CONF_COLOR[name],
+            edgecolors=F4P["ink"], linewidths=0.75, zorder=3,
         )
         spec = label_at[name]
         if spec is None:
@@ -1205,21 +1255,19 @@ def fig3(landscape: pd.DataFrame, curves: dict[str, dict[int, float]]) -> dict:
             xy=(px, py),
             xytext=(tx, ty),
             textcoords="data",
-            fontsize=9.2,
+            fontsize=8.9,
             fontweight="bold",
             ha=ha,
             va="center",
             color=F4P["ink"],
-            arrowprops={"arrowstyle": "-", "lw": 0.75, "color": F4P["mid_gray"], "shrinkA": 0, "shrinkB": 3},
+            arrowprops={"arrowstyle": "-", "lw": 0.8, "color": "#64748B", "shrinkA": 1, "shrinkB": 4},
             zorder=4,
         )
-    axb.set_xlim(0.28, 1.95)
-    axb.set_ylim(0.08, 1.88)
-    axb.set_xlabel("Global core Cα RMSD (Å)")
-    axb.set_ylabel("Epitope Cα RMSD (Å)")
-    axb.set_title("Epitope vs. global core", loc="left", pad=6)
-    despine(axb)
-    panel_label(axb, "B")
+    axb.set_xlim(0.26, 1.92)
+    axb.set_ylim(0.08, 1.84)
+    axb.set_xlabel("Global D1–D2 core Cα RMSD (Å)")
+    axb.set_ylabel("Orthosteric epitope Cα RMSD (Å)")
+    panel_label(axb, "B", "Epitope vs. global core rigidity", x_let=-0.125, x_tit=-0.025, y=1.065)
 
     assert_figure_clean(fig, "fig3")
     payload = {
@@ -1273,134 +1321,147 @@ def fig4(lit: pd.DataFrame, funnel: pd.DataFrame, cascade: dict) -> dict:
     if abs(c1 - 0.89844) > 5e-4:
         raise RuntimeError(f"C1 5-seed mean is {c1}, not 0.898")
 
-    fig = plt.figure(figsize=(10.8, 5.0))
+    fig = plt.figure(figsize=(12.2, 5.0))
     gs = fig.add_gridspec(
         1, 2,
-        width_ratios=[1.18, 1.0],
-        wspace=0.46,
-        left=0.065,
+        width_ratios=[1.12, 1.0],
+        wspace=0.52,
+        left=0.060,
         right=0.985,
-        bottom=0.17,
-        top=0.76,
+        bottom=0.165,
+        top=0.845,
     )
     ax = fig.add_subplot(gs[0, 0])
     axb = fig.add_subplot(gs[0, 1])
 
+    # Panel A — Unified ESMFold2 benchmark
+    despine(ax, grid=True)
+    ax.xaxis.grid(False)
     positions = np.arange(len(order))
+    ax.axvspan(positions[-1] - 0.44, positions[-1] + 0.44, color="#EFF6FF", zorder=0)
+
     rng = np.random.default_rng(27)
     for i, name in enumerate(order):
         vals = np.asarray(groups[name], dtype=float)
-        face = F4P["blue"] if name == "Top-20" else F4P["sky"]
-        point = F4P["blue_dark"] if name == "Top-20" else F4P["dark_gray"]
+        is_ours = (name == "Top-20")
+        v_face = "#3775BA" if is_ours else "#CBD5E1"
+        v_edge = "#0F4D92" if is_ours else "#64748B"
+        pt_col = "#0F4D92" if is_ours else "#475569"
         if len(vals) >= 8:
-            body = ax.violinplot([vals], positions=[i], widths=0.72, showextrema=False, bw_method=0.35)
+            body = ax.violinplot([vals], positions=[i], widths=0.68, showextrema=False, bw_method=0.35)
             for part in body["bodies"]:
-                part.set_facecolor(face)
-                part.set_edgecolor(F4P["ink"])
-                part.set_alpha(0.38)
-                part.set_linewidth(0.7)
+                part.set_facecolor(v_face)
+                part.set_edgecolor(v_edge)
+                part.set_alpha(0.36 if is_ours else 0.45)
+                part.set_linewidth(0.95)
             ax.boxplot(
                 [vals],
                 positions=[i],
-                widths=0.22,
+                widths=0.20,
                 showfliers=False,
-                medianprops={"color": F4P["ink"], "lw": 1.4},
-                boxprops={"color": F4P["ink"], "lw": 1.0},
-                whiskerprops={"color": F4P["ink"], "lw": 0.9},
-                capprops={"color": F4P["ink"], "lw": 0.9},
+                medianprops={"color": "#0F4D92" if is_ours else F4P["ink"], "lw": 1.6},
+                boxprops={"color": v_edge, "lw": 1.05},
+                whiskerprops={"color": v_edge, "lw": 0.95},
+                capprops={"color": v_edge, "lw": 0.95},
                 zorder=3,
             )
         else:
             med = float(np.median(vals))
-            ax.plot([i - 0.16, i + 0.16], [med, med], color=F4P["ink"], lw=1.4, zorder=4, solid_capstyle="butt")
-        jitter = rng.uniform(-0.07, 0.07, size=len(vals))
+            ax.plot([i - 0.18, i + 0.18], [med, med], color=F4P["ink"], lw=1.7, zorder=4, solid_capstyle="round")
+        jitter = rng.uniform(-0.075, 0.075, size=len(vals)) if len(vals) > 1 else np.zeros(len(vals))
         ax.scatter(
             np.full(len(vals), i) + jitter,
             vals,
-            s=22,
-            c=point,
-            alpha=0.82,
-            linewidths=0,
+            s=36 if len(vals) < 8 else 28,
+            c=pt_col,
+            edgecolors="white",
+            linewidths=0.45,
+            alpha=0.90,
             zorder=4,
         )
+
     ax.scatter(
-        [positions[-1]],
-        [c1],
-        s=135,
-        marker="*",
-        c=F4P["red"],
-        edgecolors=F4P["ink"],
-        linewidths=0.55,
-        zorder=6,
+        [positions[-1]], [c1], s=230, marker="*",
+        facecolors="none", edgecolors="#E69F00", linewidths=1.9, zorder=5,
+    )
+    ax.scatter(
+        [positions[-1]], [c1], s=165, marker="*",
+        c="#0F4D92", edgecolors=F4P["ink"], linewidths=0.7, zorder=6,
     )
     ax.annotate(
-        "C1  0.898",
+        "Lead C1 (0.898)",
         xy=(positions[-1], c1),
-        xytext=(0, 8),
+        xytext=(-14, 9),
         textcoords="offset points",
-        fontsize=9.8,
+        fontsize=9.3,
         fontweight="bold",
         ha="center",
         va="bottom",
-        color=F4P["ink"],
+        color="#0F4D92",
     )
+
     line_specs = (
-        (0.8299, (0, (1.2, 1.0)), "RFdiffusion 0.830"),
-        (0.8434, (0, (3.2, 1.2)), "PXDesign 0.843"),
-        (0.8884, (0, (1.0, 0.9, 2.6, 0.9)), "AlphaProteo 0.888"),
+        (0.8884, (0, (3.2, 1.6)), "AlphaProteo max  0.888", 1.85, "bottom"),
+        (0.8434, (0, (2.2, 1.5)), "PXDesign  0.843", 2.05, "bottom"),
+        (0.8299, (0, (1.2, 1.2)), "RFdiffusion max  0.830", 0.55, "top"),
     )
-    for ypos, dash, _lab in line_specs:
-        ax.axhline(ypos, color=F4P["dark_gray"], lw=1.0, ls=dash, zorder=1)
-    ax.legend(
-        handles=[Line2D([0], [0], color=F4P["dark_gray"], lw=1.15, ls=dash, label=lab) for _y, dash, lab in line_specs],
-        loc="lower left",
-        bbox_to_anchor=(-0.02, 1.13),
-        ncol=3,
-        fontsize=8.8,
-        frameon=False,
-        columnspacing=0.7,
-        handlelength=1.5,
-        borderaxespad=0.0,
-    )
+    for ypos, dash, lab, xpos, va in line_specs:
+        ax.axhline(ypos, color="#94A3B8", lw=0.95, ls=dash, zorder=1)
+        off_y = 0.004 if va == "bottom" else -0.005
+        ax.text(
+            xpos, ypos + off_y, lab,
+            fontsize=8.3, fontweight="bold", color="#475569", ha="center", va=va,
+            bbox={"boxstyle": "round,pad=0.12", "facecolor": "white", "edgecolor": "none", "alpha": 0.88},
+            zorder=2,
+        )
+
     tick_labels = [
         f"AlphaProteo\n(n = {len(groups['AlphaProteo'])})",
         f"PXDesign\n(n = {len(groups['PXDesign'])})",
         f"Cao 2022\n(n = {len(groups['Cao 2022'])})",
         f"RFdiffusion\n(n = {len(groups['RFdiffusion'])})",
-        "Selected 20\n(5-seed mean)",
+        "Selected 20\n(this study)",
     ]
     ax.set_xticks(positions)
-    ax.set_xticklabels(tick_labels, fontsize=8.8)
-    ax.set_ylabel("ESMFold2 ipSAE")
-    ax.set_ylim(0.46, 0.985)
-    ax.set_xlim(-0.55, len(order) - 0.45)
-    ax.set_title("Unified ESMFold2 benchmark", loc="left", pad=5)
-    despine(ax)
-    panel_label(ax, "A")
+    ax.set_xticklabels(tick_labels, fontsize=9.0)
+    ax.get_xticklabels()[-1].set_color("#0F4D92")
+    ax.get_xticklabels()[-1].set_fontweight("bold")
+    ax.set_ylabel("ESMFold2 interface score (ipSAE)")
+    ax.set_ylim(0.465, 0.965)
+    ax.set_xlim(-0.55, len(order) - 0.42)
+    panel_label(ax, "A", "Unified ESMFold2 benchmark", x_let=-0.105, x_tit=-0.020, y=1.065)
 
+    # Panel B — Candidate filtering progression
+    despine(axb, grid=True)
+    axb.yaxis.grid(False)
     stages = [
-        ("Evaluated pool", cascade["master"], f"{cascade['master']}"),
-        ("Clean chemistry (0 Cys)", cascade["chemistry"], f"{cascade['chemistry']}"),
-        ("Glycan & epitope clear", cascade["glycan_epitope"], f"{cascade['glycan_epitope']}"),
+        ("Evaluated 4-model pool", cascade["master"], f"{cascade['master']} (100%)"),
+        ("Clean chemistry (0 Cys)", cascade["chemistry"], f"{cascade['chemistry']} (74.6%)"),
+        ("N-glycan & epitope clear", cascade["glycan_epitope"], f"{cascade['glycan_epitope']} (≥ 8 Å)"),
         ("4-predictor consensus", cascade["consensus"], "84 (51 clusters)"),
-        ("Novelty ≤ 70%", 53, "53/53"),
-        ("AF2 self-consistency", 50, "50/53"),
-        ("Selected panel", 20, "20 designs"),
+        ("Public novelty ≤ 70%", 53, "53 / 53 (100%)"),
+        ("AF2 self-consistency", 50, "50 / 53 (94.3%)"),
+        ("Selected diverse panel", 20, "20 (< 50% seq ID)"),
     ]
     y = np.arange(len(stages))[::-1]
     values = [item[1] for item in stages]
-    colors = [F4P["blue_dark"]] * 4 + [F4P["green"], F4P["green"], F4P["red"]]
-    axb.barh(y, values, color=colors, edgecolor=F4P["ink"], linewidth=0.45, height=0.62, zorder=2)
-    for (_name, value, label), yi in zip(stages, y):
-        axb.text(value + 14, yi, label, va="center", ha="left", fontsize=9.2, fontweight="bold", color=F4P["ink"])
+    palette = ["#64748B", "#475569", "#3775BA", "#1E5AA8", "#009E73", "#0D9488", "#0F4D92"]
+    axb.barh(y, np.full(len(stages), float(cascade["master"])), color="#F8FAFC", edgecolor="none", height=0.58, zorder=1)
+    axb.barh(y, values, color=palette, edgecolor="white", linewidth=0.6, height=0.58, zorder=2)
+    for idx_s, ((_name, value, label), yi) in enumerate(zip(stages, y)):
+        is_final = (idx_s == len(stages) - 1)
+        axb.text(
+            value + 11, yi, label,
+            va="center", ha="left", fontsize=9.1, fontweight="bold",
+            color="#0F4D92" if is_final else F4P["ink"],
+        )
     axb.set_yticks(y)
-    axb.set_yticklabels([item[0] for item in stages], fontsize=9.4)
+    axb.set_yticklabels([item[0] for item in stages], fontsize=9.4, fontweight="bold")
+    axb.get_yticklabels()[-1].set_color("#0F4D92")
     axb.set_xlabel("Candidate count")
-    axb.set_xlim(0, 880)
+    axb.set_xlim(0, 695)
     axb.set_ylim(-0.55, len(stages) - 0.45)
-    axb.set_title("Candidate filtering progression", loc="left", pad=5)
-    despine(axb)
-    panel_label(axb, "B")
+    panel_label(axb, "B", "Candidate filtering progression", x_let=-0.16, x_tit=-0.05, y=1.065)
 
     assert_figure_clean(fig, "fig4")
     return {

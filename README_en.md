@@ -44,43 +44,43 @@ Here we integrate multi-paradigm backbone generation with cysteine-free probabil
 
 ## Supplementary Figures
 
-### Supplementary Figure S1 | Structural comparison of experimental IL-7Rα conformations and template selection
+### Figure S1 | Structural comparison of experimental IL-7Rα conformations and template selection
 
-![Supplementary Figure S1: Experimental crystal structures of human IL-7Rα](docs/figures/supplementary/supp_fig1_target_pdb_rationale.png)
+![Figure S1: Experimental crystal structures of human IL-7Rα](docs/figures/supplementary/supp_fig1_target_pdb_rationale.png)
 
-**Supplementary Figure S1 | Resolution, thermal factors, and epitope geometry across experimental human IL-7Rα structures.** Comparison of unbound (`3UP1`), IL-7–bound (`3DI2`, `3DI3`), TSLP ternary (`5J11`), antibody-bound (`6P50`, `6P67`), and antagonist miniprotein-bound (`7OPB`) crystal states. Selecting `3DI3` chain B with sequence reversion to wild-type `Ile66` preserves the native cytokine-bound D1–D2 hinge angle, crystallographic N-glycan coordinates, and complete side-chain density across `Val58`, `Leu80`, and `Tyr139`.
-
----
-
-### Supplementary Figure S2 | Multi-predictor agreement and target-templated AlphaFold2 self-consistency
-
-![Supplementary Figure S2: Cross-model confidence landscape and AlphaFold2 evaluation](docs/figures/supplementary/supp_fig2_four_model_landscape.png)
-
-**Supplementary Figure S2 | Cross-model validation and `AF2-initial-guess` assessment across 53 non-redundant structural clusters.** **(A)** Five-seed `ESMFold2 ipSAE` mean versus directional lower-bound `min(Protenix, Boltz-2) ipSAE`, colored by `Chai-1 ipTM` (lead `C1` marked with a star). **(B)** Generative methodology and chain-length distribution (55–97 residues, cysteine-free). **(C)** Independent evaluation with target-templated `AlphaFold2` (`AF2-initial-guess`): 50/53 (94.3%) cluster representatives satisfy all five monomer and interface self-consistency criteria (`ipAE < 7.0 Å`, binder `pLDDT > 0.90`, monomer fold `Cα RMSD < 1.5 Å`, and receptor-aligned binder `Cα RMSD < 2.5 Å`), with `C1` achieving `ipAE = 4.84 Å` and `pLDDT = 0.950`.
+**Figure S1 | Resolution, thermal factors, and epitope geometry across experimental human IL-7Rα structures.** Comparison of unbound (`3UP1`), IL-7–bound (`3DI2`, `3DI3`), TSLP ternary (`5J11`), antibody-bound (`6P50`, `6P67`), and antagonist miniprotein-bound (`7OPB`) crystal states. Selecting `3DI3` chain B with sequence reversion to wild-type `Ile66` preserves the native cytokine-bound D1–D2 hinge angle, crystallographic N-glycan coordinates, and complete side-chain density across `Val58`, `Leu80`, and `Tyr139`.
 
 ---
 
-### Supplementary Figure S3 | Backbone conformational plasticity across nine experimental receptor chains
+### Figure S2 | Multi-predictor agreement and target-templated AlphaFold2 self-consistency
 
-![Supplementary Figure S3: Receptor backbone conformational plasticity](docs/figures/supplementary/supp_fig3_multipdb_receptor_plasticity.png)
+![Figure S2: Cross-model confidence landscape and AlphaFold2 evaluation](docs/figures/supplementary/supp_fig2_four_model_landscape.png)
 
-**Supplementary Figure S3 | Residue-level backbone variability across seven PDB entries (nine receptor chains).** **(A)** Per-residue Cα deviation relative to the cytokine-bound reference state, showing that structural variability concentrates in distal solvent-exposed loops (residues 45–47 and 153) while the `Val58`/`Leu80`/`Tyr139` triad remains rigid (the `Tyr139` shift in `3UP1` chain B reflects crystal lattice packing). **(B)** Global D1–D2 core Cα RMSD (193 residues) plotted against 16-residue orthosteric epitope Cα RMSD.
-
----
-
-### Supplementary Figure S4 | Unified benchmarking against published binders and candidate filtering progression
-
-![Supplementary Figure S4: Benchmarking against experimentally validated IL-7Rα binders](docs/figures/supplementary/supp_fig4_literature_gates_and_repro.png)
-
-**Supplementary Figure S4 | Benchmarking against published IL-7Rα binders and stage-by-stage filtering progression.** **(A)** Interface confidence comparison between the 20 selected candidates and 38 experimentally validated IL-7Rα binders from prior studies (Cao *et al.* 2022, Watson *et al.* `RFdiffusion` 2023, Zambaldi *et al.* `AlphaProteo` 2024, and `PXDesign` 2025) evaluated under an identical `ESMFold2` protocol (highest published reference: 0.888; `C1` five-seed mean: 0.898). **(B)** Candidate retention across chemical stability, N-glycan clearance, four-predictor consensus, sequence novelty against 15,243 public binders, `AlphaFold2` self-consistency, and diversity-constrained selection of 20 final designs.
+**Figure S2 | Cross-model validation and `AF2-initial-guess` assessment across 53 non-redundant structural clusters.** **(A)** Five-seed `ESMFold2 ipSAE` mean versus directional lower-bound `min(Protenix, Boltz-2) ipSAE`, colored by `Chai-1 ipTM` (lead `C1` marked with a star). **(B)** Generative methodology and chain-length distribution (55–97 residues, cysteine-free). **(C)** Independent evaluation with target-templated `AlphaFold2` (`AF2-initial-guess`): 50/53 (94.3%) cluster representatives satisfy all five monomer and interface self-consistency criteria (`ipAE < 7.0 Å`, binder `pLDDT > 0.90`, monomer fold `Cα RMSD < 1.5 Å`, and receptor-aligned binder `Cα RMSD < 2.5 Å`), with `C1` achieving `ipAE = 4.84 Å` and `pLDDT = 0.950`.
 
 ---
 
-### Supplementary Figure S5 | Membrane-proximal steric compatibility on the `9XEA` homodimer and `C42` interface
+### Figure S3 | Backbone conformational plasticity across nine experimental receptor chains
 
-![Supplementary Figure S5: Transmembrane dimer steric placement and C42 interface](docs/figures/supplementary/supp_fig5_9xea_and_c42.png)
+![Figure S3: Receptor backbone conformational plasticity](docs/figures/supplementary/supp_fig3_multipdb_receptor_plasticity.png)
 
-**Supplementary Figure S5 | Cell-surface membrane compatibility and atomic interaction network of candidate `C42`.** **(A)** Rigid-body superposition of the predicted `C1`–IL-7Rα ectodomain complex onto the solution-NMR transmembrane homodimer (PDB: `9XEA`, residues `236–266`, 15 conformational models): all 300 assemblies (20 candidates × 15 NMR states) reside entirely on the extracellular side of the outer-leaflet plane (`z = 0`, minimum heavy-atom elevation +18.5 Å to +61.5 Å; +55.4 Å for `C1` on model 1). **(B)** Predicted polar and hydrophobic contacts of diffusion-derived binder `C42`, which maintains 0.76 Å internal backbone Cα RMSD, 9.2 inter-chain hydrogen bonds, and 3.9 salt bridges across 10 ns explicit-solvent MD.
+**Figure S3 | Residue-level backbone variability across seven PDB entries (nine receptor chains).** **(A)** Per-residue Cα deviation relative to the cytokine-bound reference state, showing that structural variability concentrates in distal solvent-exposed loops (residues 45–47 and 153) while the `Val58`/`Leu80`/`Tyr139` triad remains rigid (the `Tyr139` shift in `3UP1` chain B reflects crystal lattice packing). **(B)** Global D1–D2 core Cα RMSD (193 residues) plotted against 16-residue orthosteric epitope Cα RMSD.
+
+---
+
+### Figure S4 | Unified benchmarking against published binders and candidate filtering progression
+
+![Figure S4: Benchmarking against experimentally validated IL-7Rα binders](docs/figures/supplementary/supp_fig4_literature_gates_and_repro.png)
+
+**Figure S4 | Benchmarking against published IL-7Rα binders and stage-by-stage filtering progression.** **(A)** Interface confidence comparison between the 20 selected candidates and 38 experimentally validated IL-7Rα binders from prior studies (Cao *et al.* 2022, Watson *et al.* `RFdiffusion` 2023, Zambaldi *et al.* `AlphaProteo` 2024, and `PXDesign` 2025) evaluated under an identical `ESMFold2` protocol (highest published reference: 0.888; `C1` five-seed mean: 0.898). **(B)** Candidate retention across chemical stability, N-glycan clearance, four-predictor consensus, sequence novelty against 15,243 public binders, `AlphaFold2` self-consistency, and diversity-constrained selection of 20 final designs.
+
+---
+
+### Figure S5 | Membrane-proximal steric compatibility on the `9XEA` homodimer and `C42` interface
+
+![Figure S5: Transmembrane dimer steric placement and C42 interface](docs/figures/supplementary/supp_fig5_9xea_and_c42.png)
+
+**Figure S5 | Cell-surface membrane compatibility and atomic interaction network of candidate `C42`.** **(A)** Rigid-body superposition of the predicted `C1`–IL-7Rα ectodomain complex onto the solution-NMR transmembrane homodimer (PDB: `9XEA`, residues `236–266`, 15 conformational models): all 300 assemblies (20 candidates × 15 NMR states) reside entirely on the extracellular side of the outer-leaflet plane (`z = 0`, minimum heavy-atom elevation +18.5 Å to +61.5 Å; +55.4 Å for `C1` on model 1). **(B)** Predicted polar and hydrophobic contacts of diffusion-derived binder `C42`, which maintains 0.76 Å internal backbone Cα RMSD, 9.2 inter-chain hydrogen bonds, and 3.9 salt bridges across 10 ns explicit-solvent MD.
 
 ---
 

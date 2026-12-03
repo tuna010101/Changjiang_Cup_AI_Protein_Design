@@ -26,7 +26,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 from matplotlib import font_manager as fm
 from matplotlib.lines import Line2D
-from matplotlib.patches import Circle, Rectangle
+from matplotlib.patches import Circle, FancyArrowPatch, Rectangle
 from PIL import Image
 
 import pymol
@@ -63,7 +63,7 @@ SUPP_PNG = SUPP_DIR / "supp_fig5_9xea_and_c42.png"
 SUPP_PDF = SUPP_DIR / "supp_fig5_9xea_and_c42.pdf"
 
 FIG_W, FIG_H = 16.0, 9.2
-SUPP_W, SUPP_H = 16.0, 7.4
+SUPP_W, SUPP_H = 16.0, 7.6
 WIDTH_RATIOS = (0.34, 0.66)
 POCKET_FOV_A = 20.0
 
@@ -1606,53 +1606,150 @@ def compose_main(meta: dict, out_png: Path, out_pdf: Path, dpi: int) -> None:
     plt.close(fig)
 
 
-def _metric_block(fig, x: float, y: float, lines: list[str]) -> None:
+def supp_legend_bar(fig) -> None:
+    """Bottom legend & summary bar matching Main Figure 3."""
+    fig.canvas.draw()
+    items = [
+        ("swatch", SLATE_SURF, "IL-7R\u03b1 ectodomain"),
+        ("swatch", BIN_CART, "Bound binder (C1 / C42)"),
+        ("swatch", SAND, "9XEA TM dimer"),
+        ("dash", SAND_DEEP, "Outer leaflet (z = 0)"),
+    ]
+    x = 0.020
+    y = 0.020
+    for kind, color, text in items:
+        if kind == "swatch":
+            fig.patches.append(
+                Rectangle(
+                    (x, y), 0.014, 0.023,
+                    transform=fig.transFigure,
+                    facecolor=color, edgecolor="#334155", linewidth=0.75, zorder=5, clip_on=False,
+                )
+            )
+            x += 0.019
+        else:
+            fig.add_artist(
+                Line2D(
+                    [x, x + 0.022], [y + 0.0115, y + 0.0115],
+                    transform=fig.transFigure, color=color, linewidth=2.0,
+                    linestyle=(0, (2.8, 1.6)), solid_capstyle="butt", zorder=5,
+                )
+            )
+            x += 0.027
+        txt = fig.text(x, y + 0.011, text, fontproperties=fp(13.0, bold=True), color=INK, ha="left", va="center", zorder=5)
+        fig.canvas.draw()
+        ext = txt.get_window_extent(fig.canvas.get_renderer()).transformed(fig.transFigure.inverted())
+        x = float(ext.x1) + 0.018
+
+    fig.add_artist(
+        Line2D([x - 0.006, x - 0.006], [y + 0.001, y + 0.022], transform=fig.transFigure, color="#CBD5E1", lw=1.3, zorder=5)
+    )
     fig.text(
-        x, y, "\n".join(lines),
-        fontproperties=fp(13.8), color=INK, ha="left", va="bottom", linespacing=1.42, zorder=5,
+        x + 0.005, y + 0.011,
+        "10 ns MD: C1 90.9% contacts  \u00b7  C42 0.76 \u00c5 fold RMSD, 9.2 H-bonds, 3.9 salt bridges",
+        fontproperties=fp(12.2, bold=False), color=MUTED, ha="left", va="center", zorder=5,
     )
 
 
 def compose_supp(meta: dict, out_png: Path, out_pdf: Path, dpi: int) -> None:
     f4p_style.apply_f4p_style("compact")
     plt.rcParams["axes.grid"] = False
+    plt.rcParams["font.family"] = "Lato"
     fig = plt.figure(figsize=(SUPP_W, SUPP_H), dpi=dpi, facecolor="white")
     grid = fig.add_gridspec(
         1, 2,
-        width_ratios=[1.05, 1.05],
-        left=0.015, right=0.985, top=0.915, bottom=0.205,
-        wspace=0.04,
+        width_ratios=[0.44, 0.56],
+        left=0.018, right=0.985, top=0.905, bottom=0.095,
+        wspace=0.040,
     )
     ax_a = fig.add_subplot(grid[0, 0])
     ax_b = fig.add_subplot(grid[0, 1])
     for ax in (ax_a, ax_b):
         ax.set_axis_off()
         ax.set_facecolor("white")
+        ax.set_anchor("N")
     _heading(ax_a, "A", "Full-length 9XEA transmembrane homodimer")
     _heading(ax_b, "B", "Candidate C42 binding interface")
 
-    membrane = _open_image(meta["membrane"]["image"])
-    show_molecule(ax_a, membrane, pad_left=20, pad_right=20, band=80)
-    draw_scale_bar(ax_a, meta["membrane"]["px_per_A"], membrane.shape[1], membrane.shape[0])
+    membrane = _open_image(meta["membrane"]["image"]).copy()
+    mh, mw = membrane.shape[:2]
+    px_a = float(meta["membrane"]["px_per_A"])
+    pad_l = mw * 0.84
+    pad_r = mw * 0.66
+
     z0 = np.asarray(meta["membrane"]["z0"], dtype=float)
-    ax_a.plot(z0[:, 0], z0[:, 1], color=SAND_DEEP, lw=2.0, ls=(0, (3.4, 1.8)), zorder=4)
-    mid = z0.mean(axis=0)
+    y_z0 = float(z0[:, 1].mean())
+    y_in = min(float(mh - 4), y_z0 + 30.0 * px_a)
+
+    show_molecule(ax_a, membrane, pad_left=pad_l, pad_right=pad_r, band=84)
+    mask_m = content_mask(membrane)
+
+    slab_x0 = -pad_l * 0.30
+    slab_x1 = mw + pad_r * 0.36
+    ax_a.add_patch(
+        Rectangle(
+            (slab_x0, y_z0), slab_x1 - slab_x0, y_in - y_z0,
+            facecolor="#F8EFE0", edgecolor="none", alpha=0.52, zorder=2,
+        )
+    )
+    ax_a.plot([slab_x0, slab_x1], [y_z0, y_z0], color=SAND_DEEP, lw=2.0, ls=(0, (3.6, 1.8)), zorder=4)
+    ax_a.plot([slab_x0, slab_x1], [y_in, y_in], color="#C4A882", lw=1.3, ls=(0, (2.2, 2.0)), zorder=3)
     ax_a.text(
-        float(mid[0]), float(mid[1]) - 14.0, "Outer leaflet  (z = 0)",
-        fontproperties=fp(14.5, bold=True), color=INK, ha="center", va="bottom", zorder=5,
-        bbox={"boxstyle": "round,pad=0.18", "facecolor": "white", "edgecolor": "#CBD5E1", "linewidth": 0.8, "alpha": 0.94},
+        slab_x0 + 6.0, y_z0 - 10.0, "Outer leaflet (z = 0)",
+        fontproperties=fp(12.6, bold=True), color=SAND_DEEP, ha="left", va="bottom", zorder=6,
     )
 
+    # Left anatomical callouts left-aligned safely inside left gutter
+    anat = [
+        (mh * 0.21, "Bound C1 (2:2)", BIN_CART),
+        (mh * 0.47, "IL-7R\u03b1 ectodomain", SLATE_CART),
+        (mh * 0.82, "9XEA TM dimer", SAND_DEEP),
+    ]
+    for y_at, label, col in anat:
+        w_lbl = text_width_data(ax_a, label, 14.0)
+        x_left = -pad_l + 14.0
+        x_line_start = x_left + w_lbl + 14.0
+        edge_x = content_edge(mask_m, y_at, "left")
+        ax_a.plot([x_line_start, edge_x - 8.0], [y_at, y_at], color=HAIR, lw=1.45, solid_capstyle="round", zorder=5)
+        ax_a.text(
+            x_left, y_at, label,
+            fontproperties=fp(14.0, bold=True), color=col, ha="left", va="center", zorder=6, clip_on=False,
+        )
+
+    # Right clearance dimension bracket from outer leaflet (z = 0) up to lowest C1 heavy atom
+    b_mask = (membrane[:, :, 2].astype(int) - membrane[:, :, 0].astype(int)) > 35
+    ys_b = np.flatnonzero(b_mask.any(axis=1))
+    y_c1_low = float(ys_b[-1]) if len(ys_b) else mh * 0.36
+    x_br = mw + pad_r * 0.16
+    edge_c1 = content_edge(mask_m, y_c1_low, "right")
+    ax_a.plot([edge_c1 + 8.0, x_br + 14.0], [y_c1_low, y_c1_low], color=BIN_CART, lw=1.2, ls=(0, (2.4, 1.6)), zorder=4)
+    ax_a.add_patch(
+        FancyArrowPatch(
+            (x_br, y_z0 - 2.0), (x_br, y_c1_low + 2.0),
+            arrowstyle="<->", mutation_scale=13, linewidth=1.7, color=BIN_CART, zorder=6,
+        )
+    )
+    y_mid_br = 0.5 * (y_z0 + y_c1_low)
+    ax_a.text(
+        x_br + 18.0, y_mid_br - 12.0, "+55.4 \u00c5",
+        fontproperties=fp(15.0, bold=True), color=BIN_CART, ha="left", va="bottom", zorder=6, clip_on=False,
+    )
+    ax_a.text(
+        x_br + 18.0, y_mid_br + 6.0, "above outer\nleaflet",
+        fontproperties=fp(12.4, bold=False), color=MUTED, ha="left", va="top", linespacing=1.15, zorder=6, clip_on=False,
+    )
+
+    draw_scale_bar(ax_a, px_a, mw, mh)
+
     pocket = _open_image(meta["C42"]["image"])
-    pad = pocket.shape[1] * 0.22
-    gutter = show_molecule(ax_b, pocket, pad_left=pad, pad_right=pad, band=80)
+    pad = pocket.shape[1] * 0.21
+    gutter = show_molecule(ax_b, pocket, pad_left=pad, pad_right=pad, band=84)
     mask = content_mask(pocket)
     draw_residue_labels(ax_b, meta["C42"]["residues"], mask, pocket.shape[1], pocket.shape[0], gutter)
     draw_distance_labels(ax_b, meta["C42"]["bonds"], pocket.shape[1], pocket.shape[0])
     draw_scale_bar(ax_b, meta["C42"]["px_per_A"], pocket.shape[1], pocket.shape[0])
 
-    _metric_block(fig, 0.020, 0.018, meta["c1_metrics"])
-    _metric_block(fig, 0.535, 0.032, meta["c42_metrics"])
+    supp_legend_bar(fig)
     out_png.parent.mkdir(parents=True, exist_ok=True)
     fig.savefig(out_png, dpi=dpi, facecolor="white")
     fig.savefig(out_pdf, dpi=dpi, facecolor="white")
@@ -1728,6 +1825,7 @@ def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--preview", action="store_true")
     parser.add_argument("--compose-only", action="store_true")
+    parser.add_argument("--rerender-membrane", action="store_true")
     args = parser.parse_args()
     assert_english_source()
     quality = quality_for(args.preview)
@@ -1756,6 +1854,10 @@ def main() -> None:
 
     if args.compose_only:
         meta = json.loads(meta_path.read_text(encoding="utf-8"))
+        if args.rerender_membrane:
+            scale = float(quality["scale"])
+            meta["membrane"] = panel_membrane(out_dir / "panel_membrane.png", quality, int(1500 * scale), int(2200 * scale))
+            meta_path.write_text(json.dumps(_jsonable(meta), indent=2), encoding="utf-8")
         meta["c1_metrics"] = c1_metric_lines(stats)
         meta["c42_metrics"] = c42_metric_lines(stats)
     else:
@@ -1778,7 +1880,7 @@ def main() -> None:
             paths["C"], C1_PDB, views["hot"], c1_atoms, quality,
             int(2400 * scale), int(1090 * scale), POCKET_FOV_A,
         )
-        membrane = panel_membrane(paths["membrane"], quality, int(1400 * scale), int(900 * scale))
+        membrane = panel_membrane(paths["membrane"], quality, int(1500 * scale), int(2200 * scale))
         print("Rendering C42 pocket", flush=True)
         panel_c42 = render_pocket(
             paths["C42"], C42_PDB, c42_drawn, c42_atoms, quality,
