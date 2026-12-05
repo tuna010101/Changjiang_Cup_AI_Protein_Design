@@ -113,7 +113,23 @@ F4P = {
 # plus this list is the quiet Matplotlib fallback: Helvetica, then Arial, then
 # DejaVu Sans (always present). Putting the same list on ``font.family`` makes
 # Matplotlib warn once per missing face.
-FONT_STACK = ["Helvetica", "Arial", "DejaVu Sans", "sans-serif"]
+FONT_STACK = ["Lato", "Helvetica", "Arial", "DejaVu Sans", "sans-serif"]
+
+
+def _register_lato_fonts() -> None:
+    lato_dir = Path("/usr/share/fonts/truetype/lato")
+    if not lato_dir.is_dir():
+        return
+    existing = {Path(f.fname).name for f in mpl.font_manager.fontManager.ttflist if getattr(f, "fname", None)}
+    for ttf in sorted(lato_dir.glob("Lato-*.ttf")):
+        if ttf.name not in existing:
+            try:
+                mpl.font_manager.fontManager.addfont(str(ttf))
+            except Exception:
+                pass
+
+
+_register_lato_fonts()
 
 # Journal scale. figures4papers uses 16/2 (compact) and 24/3 (large bars);
 # these presets keep that hierarchy with the thinner spines requested here.

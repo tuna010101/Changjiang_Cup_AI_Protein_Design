@@ -474,23 +474,23 @@ def draw(cons: pd.DataFrame, metrics: dict, surface: dict, threshold: dict):
     norm = Normalize(vmin=vmin, vmax=vmax)
     cmap = single_hue()
 
-    fig = plt.figure(figsize=(7.20, 6.85))
+    fig = plt.figure(figsize=(7.65, 6.85))
     grid = fig.add_gridspec(
         2,
         2,
-        width_ratios=[1.22, 1.0],
+        width_ratios=[1.15, 1.05],
         height_ratios=[1.28, 1.05],
-        left=0.09,
+        left=0.088,
         right=0.985,
         top=0.90,
         bottom=0.08,
-        wspace=0.32,
+        wspace=0.28,
         hspace=0.40,
     )
     ax_a = fig.add_subplot(grid[:, 0])
     right = grid[:, 1].subgridspec(2, 1, height_ratios=[1.22, 1.05], hspace=0.46)
     ax_b = fig.add_subplot(right[0, 0])
-    bottom = right[1, 0].subgridspec(1, 2, width_ratios=[1.45, 0.82], wspace=0.05)
+    bottom = right[1, 0].subgridspec(1, 2, width_ratios=[1.08, 1.12], wspace=0.04)
     ax_lab = fig.add_subplot(bottom[0, 0])
     ax_c = fig.add_subplot(bottom[0, 1], sharey=ax_lab)
 
@@ -531,17 +531,18 @@ def draw(cons: pd.DataFrame, metrics: dict, surface: dict, threshold: dict):
         zorder=3,
     )
     ax_a.axvline(cliff, color="#4D4D4D", lw=1.05, ls=(0, (3.0, 1.8)), zorder=3)
-    ax_a.text(
+    q1_lbl = ax_a.text(
         cliff - 0.012,
-        0.775,
+        0.755,
         "Bottom quintile (Q1)",
         color="#3A3A3A",
-        fontsize=8.3,
+        fontsize=8.5,
         fontweight="bold",
         ha="right",
         va="bottom",
         zorder=6,
     )
+    q1_lbl.set_path_effects([pe.withStroke(linewidth=2.8, foreground="white")])
 
     pos = cons.loc[cons["consensus_pos"]]
     neg = cons.loc[cons["consensus_neg"]]
@@ -570,15 +571,15 @@ def draw(cons: pd.DataFrame, metrics: dict, surface: dict, threshold: dict):
     ax_a.set_xlabel("Ensemble mean interface score (ipSAE)", fontsize=10.2)
     ax_a.set_ylabel("Worst-case directional score (min ipSAE)", fontsize=10.2)
     style_axes(ax_a)
-    f4p_style.add_panel_label(ax_a, "A", x=-0.17, y=1.13, fontsize=13.5)
+    f4p_style.add_panel_label(ax_a, "A", x=-0.165, y=1.075, fontsize=13.8)
     ax_a.legend(
         loc="upper left",
-        bbox_to_anchor=(0.01, 0.64),
+        bbox_to_anchor=(0.02, 0.985),
         frameon=False,
         borderaxespad=0.0,
         handlelength=1.1,
         labelspacing=0.28,
-        fontsize=8.2,
+        fontsize=8.5,
     )
     pos_a = ax_a.get_position()
     cax = fig.add_axes([pos_a.x0, pos_a.y1 + 0.012, pos_a.width * 0.48, 0.015])
@@ -666,15 +667,16 @@ def draw(cons: pd.DataFrame, metrics: dict, surface: dict, threshold: dict):
         capthick=1.0,
         zorder=3,
     )
-    ax_c.axvline(0.5, color="#B0B0B0", lw=0.85, ls=(0, (2.4, 1.6)), zorder=1)
-    ax_c.set_xlim(0.18, 1.05)
-    ax_c.set_ylim(-0.85, 4.85)
+    ax_c.plot([0.5, 0.5], [-0.85, 4.54], color="#94A3B8", lw=0.90, ls=(0, (2.6, 1.8)), zorder=1)
+    ax_c.set_xlim(0.22, 1.04)
+    ax_c.set_ylim(-0.85, 4.92)
+    ax_c.set_xticks([0.25, 0.50, 0.75, 1.00])
     ax_c.set_xlabel("AUROC", fontsize=10.2)
     style_axes(ax_c)
     ax_c.set_yticks([])
     ax_c.spines["left"].set_visible(False)
-    chance = ax_c.text(0.5, 4.55, "0.5", ha="center", va="bottom", fontsize=8.0, color="#5A5A5A", clip_on=False)
-    chance.set_path_effects([pe.withStroke(linewidth=2.2, foreground="white")])
+    chance = ax_c.text(0.5, 4.60, "0.5", ha="center", va="bottom", fontsize=8.3, fontweight="bold", color="#64748B", clip_on=False)
+    chance.set_path_effects([pe.withStroke(linewidth=2.4, foreground="white")])
     for spine in ax_lab.spines.values():
         spine.set_visible(False)
     ax_lab.set_xticks([])

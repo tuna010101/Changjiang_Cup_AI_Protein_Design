@@ -102,14 +102,14 @@ CONFORMERS = [
     ("6P67_G", "6P67.pdb", "G", 0),
 ]
 CONF_COLOR = {
-    "3DI2_B": "#0F4D92",
-    "3DI2_D": "#3775BA",
-    "3UP1_A": "#009E73",
+    "3DI2_B": "#3775BA",
+    "3DI2_D": "#60A5FA",
+    "3UP1_A": "#0D9488",
     "3UP1_B": "#D95F02",
     "5J11_B": "#8856A7",
-    "7OPB_A": "#D9822B",
+    "7OPB_A": "#0F4D92",
     "6P50_C": "#64748B",
-    "6P67_G": "#475569",
+    "6P67_G": "#009E73",
 }
 AA3 = {
     "ALA", "ARG", "ASN", "ASP", "CYS", "GLN", "GLU", "GLY", "HIS", "ILE",
@@ -459,8 +459,7 @@ def fig1(funnel: pd.DataFrame, af2: pd.DataFrame) -> dict:
     ax = fig.add_subplot(gs_a[0, 0])
     cax = fig.add_subplot(gs_a[0, 1])
     axb = fig.add_subplot(outer[0, 1])
-    bot_span = outer[1, :].subgridspec(1, 3, width_ratios=[0.04, 1.0, 0.04], wspace=0.01)
-    gs_c = bot_span[0, 1].subgridspec(1, 2, width_ratios=[1.0, 0.030], wspace=0.045)
+    gs_c = outer[1, :].subgridspec(1, 2, width_ratios=[1.0, 0.024], wspace=0.032)
     axc = fig.add_subplot(gs_c[0, 0])
     caxc = fig.add_subplot(gs_c[0, 1])
 
@@ -707,11 +706,11 @@ def fig1(funnel: pd.DataFrame, af2: pd.DataFrame) -> dict:
     axc.set_ylim(0.860, 0.966)
     axc.set_xlabel("Target-templated AlphaFold2 ipAE (Å)")
     axc.set_ylabel("Binder pLDDT")
-    panel_label(axc, "C", "Target-templated AlphaFold2 self-consistency (AF2-initial-guess)", x_let=-0.062, x_tit=-0.015, y=1.065)
+    panel_label(axc, "C", "Target-templated AlphaFold2 self-consistency (AF2-initial-guess)", x_let=-0.056, x_tit=-0.012, y=1.065)
     axc.legend(
         handles=[
-            Line2D([0], [0], marker="o", color="none", markerfacecolor="#009E73", markeredgecolor=F4P["ink"], markeredgewidth=0.5, markersize=6.8, label="Pass 5 criteria (50)"),
-            Line2D([0], [0], marker="X", color="none", markerfacecolor="#D95F02", markeredgecolor=F4P["ink"], markeredgewidth=0.7, markersize=7.2, label="Fail criteria (3)"),
+            Line2D([0], [0], marker="o", color="none", markerfacecolor="white", markeredgecolor="#334155", markeredgewidth=1.25, markersize=6.8, label="Pass 5 criteria (50)"),
+            Line2D([0], [0], marker="X", color="none", markerfacecolor="#64748B", markeredgecolor=F4P["ink"], markeredgewidth=0.75, markersize=7.2, label="Fail criteria (3)"),
             Line2D([0], [0], marker="*", color="none", markerfacecolor="#0F4D92", markeredgecolor="#E69F00", markeredgewidth=0.9, markersize=10.5, label="Lead C1"),
         ],
         loc="lower left",
@@ -1168,7 +1167,8 @@ def fig3(landscape: pd.DataFrame, curves: dict[str, dict[int, float]]) -> dict:
         (162, "N162", 165, 7.80, "left", "#8856A7", (0, (2.2, 1.6))),
     ]
     for res, text, tx, ty, ha, color, ls in guides:
-        ax.plot([res, res], [0, 7.62], color=color, lw=0.75, ls=ls, zorder=1, alpha=0.45)
+        y_lo = 0.0 if res in HOT else 7.22
+        ax.plot([res, res], [y_lo, 7.62], color=color, lw=0.80 if res in HOT else 1.0, ls=ls, zorder=1, alpha=0.38 if res in HOT else 0.72)
         ax.scatter([res], [7.62], s=18, color=color, zorder=5)
         ax.text(tx, ty, text, ha=ha, va="bottom", fontsize=8.5, fontweight="bold", color=color, zorder=6)
 
@@ -1229,11 +1229,11 @@ def fig3(landscape: pd.DataFrame, curves: dict[str, dict[int, float]]) -> dict:
     axb.text(1.86, 0.14, "Epitope more rigid than global core", fontsize=8.4, color="#0F4D92", ha="right", va="bottom", style="italic")
 
     label_at = {
-        "3DI2_B": (0.56, 0.36, "center", "3DI2 B/D (IL-7)"),
+        "3DI2_B": (0.56, 0.34, "center", "3DI2 B/D (IL-7)"),
         "3DI2_D": None,
-        "7OPB_A": (0.58, 0.67, "right", "7OPB A (binder)"),
+        "7OPB_A": (0.64, 0.90, "right", "7OPB A (binder)"),
         "5J11_B": (1.07, 0.62, "left", "5J11 B (TSLP)"),
-        "6P67_G": (1.00, 0.88, "left", "6P67 G (mAb)"),
+        "6P67_G": (1.03, 0.93, "left", "6P67 G (mAb)"),
         "3UP1_A": (1.13, 0.36, "left", "3UP1 A (apo)"),
         "6P50_C": (1.44, 0.46, "center", "6P50 C (D1)"),
         "3UP1_B": (1.42, 1.66, "right", "3UP1 B (apo)"),
@@ -1406,12 +1406,12 @@ def fig4(lit: pd.DataFrame, funnel: pd.DataFrame, cascade: dict) -> dict:
         (0.8299, (0, (1.2, 1.2)), "RFdiffusion max  0.830", 0.55, "top"),
     )
     for ypos, dash, lab, xpos, va in line_specs:
-        ax.axhline(ypos, color="#94A3B8", lw=0.95, ls=dash, zorder=1)
+        ax.axhline(ypos, color="#94A3B8", lw=0.78, alpha=0.78, ls=dash, zorder=1)
         off_y = 0.004 if va == "bottom" else -0.005
         ax.text(
             xpos, ypos + off_y, lab,
-            fontsize=8.3, fontweight="bold", color="#475569", ha="center", va=va,
-            bbox={"boxstyle": "round,pad=0.12", "facecolor": "white", "edgecolor": "none", "alpha": 0.88},
+            fontsize=8.2, fontweight="bold", color="#64748B", ha="center", va=va,
+            bbox={"boxstyle": "round,pad=0.10", "facecolor": "white", "edgecolor": "none", "alpha": 0.90},
             zorder=2,
         )
 
@@ -1435,18 +1435,18 @@ def fig4(lit: pd.DataFrame, funnel: pd.DataFrame, cascade: dict) -> dict:
     despine(axb, grid=True)
     axb.yaxis.grid(False)
     stages = [
-        ("Evaluated 4-model pool", cascade["master"], f"{cascade['master']} (100%)"),
-        ("Clean chemistry (0 Cys)", cascade["chemistry"], f"{cascade['chemistry']} (74.6%)"),
-        ("N-glycan & epitope clear", cascade["glycan_epitope"], f"{cascade['glycan_epitope']} (≥ 8 Å)"),
-        ("4-predictor consensus", cascade["consensus"], "84 (51 clusters)"),
-        ("Public novelty ≤ 70%", 53, "53 / 53 (100%)"),
-        ("AF2 self-consistency", 50, "50 / 53 (94.3%)"),
+        ("Evaluated 4-model pool", cascade["master"], f"{cascade['master']} designs"),
+        ("Clean chemistry (0 Cys)", cascade["chemistry"], f"{cascade['chemistry']} / 528 (74.6%)"),
+        ("N-glycan & epitope clear", cascade["glycan_epitope"], f"{cascade['glycan_epitope']} / 528 (≥ 8 Å)"),
+        ("4-predictor consensus", cascade["consensus"], "84 → 51 clusters"),
+        ("Public novelty ≤ 70%", 53, "53 / 53 novel"),
+        ("AF2 self-consistency", 50, "50 / 53 pass (94.3%)"),
         ("Selected diverse panel", 20, "20 (< 50% seq ID)"),
     ]
     y = np.arange(len(stages))[::-1]
     values = [item[1] for item in stages]
     palette = ["#64748B", "#475569", "#3775BA", "#1E5AA8", "#009E73", "#0D9488", "#0F4D92"]
-    axb.barh(y, np.full(len(stages), float(cascade["master"])), color="#F8FAFC", edgecolor="none", height=0.58, zorder=1)
+    axb.axhspan(-0.42, 0.42, color="#EFF6FF", zorder=0)
     axb.barh(y, values, color=palette, edgecolor="white", linewidth=0.6, height=0.58, zorder=2)
     for idx_s, ((_name, value, label), yi) in enumerate(zip(stages, y)):
         is_final = (idx_s == len(stages) - 1)

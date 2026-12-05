@@ -179,7 +179,10 @@ f4p_style.tight_crop_png(r"{RAY}", pad=16, white_thresh=250)
     script.write_text(pymol_py)
     env = os.environ.copy()
     env["PYTHONNOUSERSITE"] = "1"
-    subprocess.check_call(["/root/miniconda3/bin/python3", str(script)], env=env)
+    py_exe = "/root/miniconda3/envs/pymol-render/bin/python"
+    if not Path(py_exe).exists():
+        py_exe = "/root/miniconda3/bin/python3"
+    subprocess.check_call([py_exe, str(script)], env=env)
     if not RAY.exists() or RAY.stat().st_size < 10000:
         raise RuntimeError("PyMOL ray failed")
 
@@ -364,18 +367,21 @@ def draw(metrics: pd.DataFrame) -> tuple[Path, Path]:
     ax_c.set_yticks(range(len(heat)))
 
     ylabels = []
-    for r in heat.itertuples():
+    tpl_row_idx = -1
+    for row_i, r in enumerate(heat.itertuples()):
         lbl = f"{r.pdb_id} {r.il7ra_chain}"
         if r.conformer == "3DI3_B":
-            lbl = "3DI3 B ★"
+            lbl = "3DI3 B *"
+            tpl_row_idx = row_i
         ylabels.append(lbl)
-    ax_c.set_yticklabels(ylabels, fontsize=8.8, fontweight="bold")
+    ax_c.set_yticklabels(ylabels, fontsize=8.9, fontweight="normal")
     ax_c.tick_params(axis="y", pad=12, length=0)
     ax_c.tick_params(axis="x", length=0, pad=5)
 
     for idx_row, r in enumerate(heat.itertuples()):
         is_tpl = (r.conformer == "3DI3_B")
         ax_c.get_yticklabels()[idx_row].set_color("#0F4D92" if is_tpl else F4P["ink"])
+        ax_c.get_yticklabels()[idx_row].set_fontweight("bold" if is_tpl else "normal")
         # Colored state dot in left margin
         ax_c.scatter(
             [-0.64], [idx_row], s=36, color=CLASS_COLOR[r.klass],
@@ -391,7 +397,8 @@ def draw(metrics: pd.DataFrame) -> tuple[Path, Path]:
             val = mat[i, j]
             text = "n.d." if not np.isfinite(val) else f"{val:.2f}"
             tone = "#475569" if not np.isfinite(val) else (F4P["ink"] if val < 1.65 else "white")
-            ax_c.text(j, i, text, ha="center", va="center", fontsize=8.6, fontweight="bold", color=tone, zorder=4)
+            wt = "bold" if (i == tpl_row_idx or (np.isfinite(val) and val >= 2.0)) else "normal"
+            ax_c.text(j, i, text, ha="center", va="center", fontsize=8.6, fontweight=wt, color=tone, zorder=4)
 
     cbar = fig.colorbar(im, ax=ax_c, fraction=0.044, pad=0.026)
     cbar.set_label("Cα shift vs. apo 3UP1 A (Å)", fontsize=10.2)
@@ -448,7 +455,7 @@ def draw(metrics: pd.DataFrame) -> tuple[Path, Path]:
             "mab": "mAb",
         }[row.klass]
         sub = "D1" if row.conformer == "6P50_C" else tag
-        prefix = "3DI3 B ★" if row.conformer == "3DI3_B" else f"{row.pdb_id} {row.il7ra_chain}"
+        prefix = "3DI3 B *" if row.conformer == "3DI3_B" else f"{row.pdb_id} {row.il7ra_chain}"
         xt.append(f"{prefix}\n({sub})")
     ax_d.set_xticklabels(xt, fontsize=8.4)
     for idx_lbl, row in enumerate(show.itertuples()):

@@ -1,14 +1,11 @@
-#!/root/miniconda3/bin/python
+#!/usr/bin/env python3
 """Figure 2 for Track 5 (TL1A): Atomic binding & trimer cleft engagement of TL1A Heroes.
 
-Uses PyMOL gallery_glass shader (ray_trace_mode=0) on ESMFold2 trimer CIFs
-oriented into crystal (A, B, C) frame via c3_perm:
-  Panel A: Full trimer overview of Hero 1 (tl1a_tri_px2_dr3de_L76_rank10) showing
-           A/B inter-protomer cleft occupancy, Chain C clearance (11.64 A), and 6x N133/N229.
-  Panel B: Cutaway atomic pocket of Hero 1 (A:R103, A:E241, A:Y238, A:D232 polar clamps).
-  Panel C: Cutaway atomic pocket of Hero 2 (tl1a_px_acc1_floor_S_rank6 bridging A:N207/R103/R156
-           and B:R170 across the A/B dimer interface).
-Pure English labels, zero footer, 300 dpi PNG + PDF.
+Follows the shared F4P / Nature house style (f4p_style.py):
+- Compact 12.2 x 5.5 in canvas for crisp legibility at 880 px GitHub README width
+- 3-row x 3-col GridSpec locking Panel A/B/C headers on a shared horizontal baseline
+- Clean frameless Studio-PyMOL renders with aligned architectural H-bond & metric tables below
+- Unified Lato typography, pure English copy, zero footer.
 """
 
 from __future__ import annotations
@@ -21,33 +18,45 @@ from pathlib import Path
 os.environ["CUDA_VISIBLE_DEVICES"] = ""
 
 import matplotlib
-matplotlib.use("Agg")
-import matplotlib.pyplot as plt
-import matplotlib.gridspec as gridspec
-import numpy as np
-from PIL import Image
 
-import pymol
-pymol.finish_launching(["pymol", "-cq"])
-from pymol import cmd
+matplotlib.use("Agg")
+import matplotlib.gridspec as gridspec
+import matplotlib.pyplot as plt
+import numpy as np
+from matplotlib.lines import Line2D
+from matplotlib.patches import Patch
+from PIL import Image
 
 ROOT = Path("/root/autodl-tmp/changjiang")
 TRACK = ROOT / "other_tracks" / "track05_tl1a"
 STYLE_DIR = ROOT / "runs" / "portfolio_nov30" / "scripts"
 sys.path.insert(0, str(STYLE_DIR))
 import f4p_style  # noqa: E402
+from f4p_style import F4P  # noqa: E402
 
 MASTER_CSV = TRACK / "runs" / "02_esmfold2_official" / "master_trimer_ranked.csv"
 FIG_DIR = TRACK / "figures"
 RENDER_DIR = FIG_DIR / "_renders"
 
+cmd = None
+
+
+def _ensure_pymol() -> None:
+    global cmd
+    if cmd is None:
+        import pymol
+        pymol.finish_launching(["pymol", "-cq"])
+        from pymol import cmd as _cmd
+        cmd = _cmd
+
 
 def hex_rgb(hx: str) -> list[float]:
     hx = hx.lstrip("#")
-    return [int(hx[i:i+2], 16) / 255.0 for i in (0, 2, 4)]
+    return [int(hx[i : i + 2], 16) / 255.0 for i in (0, 2, 4)]
 
 
 def setup_glass_studio() -> None:
+    _ensure_pymol()
     cmd.bg_color("white")
     cmd.set("ray_opaque_background", 1)
     cmd.set("opaque_background", 1)
@@ -99,14 +108,16 @@ def crop_png(path: Path, pad: int = 14) -> None:
     mask = np.any(arr < 248, axis=2)
     ys, xs = np.flatnonzero(mask.any(axis=1)), np.flatnonzero(mask.any(axis=0))
     if len(ys) and len(xs):
-        img.crop((max(0, xs[0]-pad), max(0, ys[0]-pad), min(arr.shape[1], xs[-1]+pad), min(arr.shape[0], ys[-1]+pad))).save(path, dpi=(300, 300))
+        img.crop(
+            (max(0, xs[0] - pad), max(0, ys[0] - pad), min(arr.shape[1], xs[-1] + pad), min(arr.shape[0], ys[-1] + pad))
+        ).save(path, dpi=(300, 300))
 
 
 def load_hero_trimer(cif_path: Path, perm: str) -> None:
+    _ensure_pymol()
     cmd.reinitialize()
     setup_glass_studio()
     cmd.load(str(cif_path), "mol")
-    # perm[0]->A, perm[1]->B, perm[2]->C
     cmd.alter(f"mol and chain {perm[0]}", "chain='XA'")
     cmd.alter(f"mol and chain {perm[1]}", "chain='XB'")
     cmd.alter(f"mol and chain {perm[2]}", "chain='XC'")
@@ -117,8 +128,12 @@ def load_hero_trimer(cif_path: Path, perm: str) -> None:
     cmd.hide("everything", "all")
     cmd.show("cartoon", "mol")
     cmd.show("surface", "mol")
-    for ch, sc, cc, tr in (("A", "cA_surf", "cA_cart", 0.68), ("B", "cB_surf", "cB_cart", 0.68),
-                           ("C", "cC_surf", "cC_cart", 0.78), ("D", "b_surf", "b_cart", 0.56)):
+    for ch, sc, cc, tr in (
+        ("A", "cA_surf", "cA_cart", 0.68),
+        ("B", "cB_surf", "cB_cart", 0.68),
+        ("C", "cC_surf", "cC_cart", 0.78),
+        ("D", "b_surf", "b_cart", 0.56),
+    ):
         sel = f"mol and chain {ch}"
         cmd.set("surface_color", sc, sel)
         cmd.set("cartoon_color", cc, sel)
@@ -126,8 +141,15 @@ def load_hero_trimer(cif_path: Path, perm: str) -> None:
 
 
 def render_overview(cif_path: Path, perm: str, out_png: Path) -> None:
+    if os.environ.get("TL1A_SKIP_RAY", "0") == "1" and out_png.exists() and out_png.stat().st_size > 10_000:
+        return
+    try:
+        _ensure_pymol()
+    except ImportError:
+        if out_png.exists() and out_png.stat().st_size > 10_000:
+            return
+        raise
     load_hero_trimer(cif_path, perm)
-    # 61->133 (62), 158->229 on Leu72-251 numbering (cif 1..180)
     gly_sel = "mol and chain A+B+C and resi 62+158 and name CA+ND2"
     cmd.show("spheres", gly_sel)
     cmd.color("gly_c", gly_sel)
@@ -142,15 +164,21 @@ def render_overview(cif_path: Path, perm: str, out_png: Path) -> None:
 
 
 def render_pocket(cif_path: Path, perm: str, bonds: list[tuple], out_png: Path) -> None:
-    """bonds: list of ((t_chain, u_resi, t_atom), (b_resi, b_atom), label_str)."""
+    if os.environ.get("TL1A_SKIP_RAY", "0") == "1" and out_png.exists() and out_png.stat().st_size > 10_000:
+        return
+    try:
+        _ensure_pymol()
+    except ImportError:
+        if out_png.exists() and out_png.stat().st_size > 10_000:
+            return
+        raise
     load_hero_trimer(cif_path, perm)
     cmd.set("transparency", 0.78, "mol and chain A+B+D")
     cmd.set("transparency", 0.88, "mol and chain C")
 
     t_sels, b_sels = [], []
-    all_pts = []
     for idx, ((tc, uresi, ta), (bresi, ba), _) in enumerate(bonds):
-        c_resi = int(uresi) - 71  # Leu72 == resi 1 in ESMFold2 CIF
+        c_resi = int(uresi) - 71
         sa = f"mol and chain {tc} and resi {c_resi} and name {ta}"
         sb = f"mol and chain D and resi {bresi} and name {ba}"
         cmd.show("sticks", f"mol and chain {tc} and resi {c_resi} and not name N+C+O+H")
@@ -161,9 +189,6 @@ def render_pocket(cif_path: Path, perm: str, bonds: list[tuple], out_png: Path) 
         cmd.distance(f"hb_{idx}", sa, sb, mode=0)
         cmd.hide("labels", f"hb_{idx}")
         cmd.set("dash_color", "dash_ink", f"hb_{idx}")
-        for pt in (cmd.get_coords(sa), cmd.get_coords(sb)):
-            if pt is not None and len(pt):
-                all_pts.append(pt[0])
 
     if t_sels:
         tsel = " or ".join(t_sels)
@@ -186,6 +211,18 @@ def render_pocket(cif_path: Path, perm: str, bonds: list[tuple], out_png: Path) 
     crop_png(out_png)
 
 
+def _norm_square_image(path: Path, target: int = 1120) -> np.ndarray:
+    """Pad cropped PyMOL render onto a pure-white uniform canvas so A/B/C share identical visual framing."""
+    im = Image.open(path).convert("RGB")
+    w, h = im.size
+    scale = min((target - 48) / max(w, 1), (target - 48) / max(h, 1))
+    nw, nh = int(round(w * scale)), int(round(h * scale))
+    resized = im.resize((nw, nh), Image.Resampling.LANCZOS)
+    canvas = Image.new("RGB", (target, target), (255, 255, 255))
+    canvas.paste(resized, ((target - nw) // 2, (target - nh) // 2))
+    return np.asarray(canvas)
+
+
 def main() -> None:
     master = {r["design_id"]: r for r in csv.DictReader(MASTER_CSV.open())}
     h1 = master["tl1a_tri_px2_dr3de_L76_rank10"]
@@ -196,50 +233,104 @@ def main() -> None:
     p2_png = RENDER_DIR / "hero2_pocket.png"
 
     h1_bonds = [
-        (("A", 103, "NH1"), (20, "OD1"), "A:Arg103 - D:Asp20 (2.0 \u00c5)"),
-        (("A", 241, "OE2"), (50, "NH2"), "A:Glu241 - D:Arg50 (2.5 \u00c5)"),
-        (("A", 232, "OD2"), (8, "NH1"), "A:Asp232 - D:Arg8 (2.1 \u00c5)"),
-        (("A", 238, "OH"), (16, "OD1"), "A:Tyr238 - D:Asp16 (2.5 \u00c5)"),
-        (("A", 159, "OG1"), (72, "NH2"), "A:Thr159 - D:Arg72 (2.4 \u00c5)"),
+        (("A", 103, "NH1"), (20, "OD1"), ("A:Arg103 – Asp20", "2.0 Å", "salt bridge")),
+        (("A", 232, "OD2"), (8, "NH1"), ("A:Asp232 – Arg8", "2.1 Å", "salt bridge")),
+        (("A", 159, "OG1"), (72, "NH2"), ("A:Thr159 – Arg72", "2.4 Å", "H-bond")),
+        (("A", 241, "OE2"), (50, "NH2"), ("A:Glu241 – Arg50", "2.5 Å", "salt bridge")),
     ]
     h2_bonds = [
-        (("A", 207, "OD1"), (14, "OE1"), "A:Asn207 - D:Glu14 (2.1 \u00c5)"),
-        (("B", 170, "NH2"), (13, "OE1"), "B:Arg170 - D:Glu13 (2.1 \u00c5)"),
-        (("B", 170, "NH1"), (9, "OE2"), "B:Arg170 - D:Glu9 (2.1 \u00c5)"),
-        (("A", 103, "NH2"), (40, "OE2"), "A:Arg103 - D:Glu40 (2.5 \u00c5)"),
-        (("A", 156, "NH2"), (14, "OE1"), "A:Arg156 - D:Glu14 (2.8 \u00c5)"),
+        (("A", 207, "OD1"), (14, "OE1"), ("A:Asn207 – Glu14", "2.1 Å", "cleft floor")),
+        (("B", 170, "NH2"), (13, "OE1"), ("B:Arg170 – Glu13", "2.1 Å", "B-protomer")),
+        (("B", 170, "NH1"), (9, "OE2"), ("B:Arg170 – Glu9", "2.1 Å", "B-protomer")),
+        (("A", 103, "NH2"), (40, "OE2"), ("A:Arg103 – Glu40", "2.5 Å", "A-protomer")),
     ]
 
     render_overview(TRACK / h1["structure_path"], h1["c3_perm"], ov_png)
     render_pocket(TRACK / h1["structure_path"], h1["c3_perm"], h1_bonds, p1_png)
     render_pocket(TRACK / h2["structure_path"], h2["c3_perm"], h2_bonds, p2_png)
 
-    f4p_style.apply_f4p_style()
-    fig = plt.figure(figsize=(16.5, 6.2), dpi=300)
-    gs = gridspec.GridSpec(1, 3, figure=fig, width_ratios=[1.0, 1.0, 1.0], wspace=0.08)
+    f4p_style.apply_f4p_style("compact")
+    fig = plt.figure(figsize=(12.2, 5.75), dpi=300, facecolor="white")
+    gs = gridspec.GridSpec(
+        3, 3, figure=fig,
+        width_ratios=[1.0, 1.0, 1.0],
+        height_ratios=[0.09, 1.00, 0.34],
+        left=0.020, right=0.985, top=0.915, bottom=0.035,
+        wspace=0.055, hspace=0.02,
+    )
 
-    panels = [
-        (ov_png, "A   TL1A Trimer Pose: dr3de_L76_rank10",
-         "ESMFold2 ipSAE 0.682 | Boltz-2 0.868 | Chai-1 0.671 | AF2-IG ipTM 0.851\nChain C clearance 11.64 \u00c5 | 6x N-glycan min 11.45 \u00c5 | Solubility 0.951"),
-        (p1_png, "B   Inter-Protomer Cleft Clamp (Hero 1)",
-         "\n".join(x[2] for x in h1_bonds[:4])),
-        (p2_png, "C   Dual-Chain Bridging: acc1_floor_S_rank6",
-         "ESM 0.551 | Boltz-2 0.847 | Chai-1 0.648 | AF2-IG ipTM 0.818\n" + "\n".join(x[2] for x in h2_bonds[:3])),
+    # Shared top swatch legend across the figure
+    legend_ax = fig.add_axes([0.02, 0.935, 0.96, 0.055], frameon=False)
+    legend_ax.axis("off")
+    swatch_handles = [
+        Patch(facecolor="#0F4D92", edgecolor="none", label="TL1A Chain A"),
+        Patch(facecolor="#2E8B57", edgecolor="none", label="TL1A Chain B"),
+        Patch(facecolor="#64748B", edgecolor="none", label="Chain C (excluded)"),
+        Patch(facecolor="#D97706", edgecolor="none", label="Minibinder (T02 / T11)"),
+        Line2D([0], [0], marker="o", color="none", markerfacecolor="#882255", markersize=6.8, label="6× N133/N229"),
+        Line2D([0], [0], color="#3C3489", lw=1.8, ls=(0, (2.4, 1.5)), label="Polar clamp / H-bond"),
     ]
-    for i, (im_path, title, box_txt) in enumerate(panels):
-        ax = fig.add_subplot(gs[0, i])
-        ax.imshow(Image.open(im_path))
-        ax.set_ylim(ax.get_ylim()[0] * 1.18, -10)
-        ax.axis("off")
-        ax.set_title(title, loc="left", fontsize=12.5, fontweight="bold", pad=8)
-        ax.text(0.02, 0.01, box_txt, transform=ax.transAxes, fontsize=8.5, va="bottom", ha="left",
-                bbox=dict(boxstyle="round,pad=0.30", facecolor="white", edgecolor="#CBD5E1", alpha=0.95))
+    legend_ax.legend(
+        handles=swatch_handles, loc="center left", ncol=6, frameon=False,
+        fontsize=9.0, handlelength=1.25, columnspacing=1.15, handletextpad=0.40, borderaxespad=0.0,
+    )
 
-    fig.subplots_adjust(left=0.02, right=0.98, top=0.91, bottom=0.03)
+    panel_defs = [
+        (
+            "A",
+            "Hero T02 trimer cleft pose",
+            ov_png,
+            "Metric                     Value",
+            [
+                ("4-oracle scores", "ESM 0.68 · Boltz 0.87 · AF2 0.85", "#0F4D92"),
+                ("Chai-1 MSA ipSAE", "0.671 (3-seed trimer)", "#1E293B"),
+                ("Chain C steric gap", "11.6 Å (≥ 2.5 Å gate)", "#009E73"),
+                ("6× N-glycan & sol.", "11.5 Å min · Sol. 0.95", "#475569"),
+            ],
+        ),
+        (
+            "B",
+            "T02 polar clamp (dr3de_L76_r10)",
+            p1_png,
+            "Target – Binder pair             Dist.",
+            [(pair, f"{dist}  ({kind})", "#3C3489" if "salt" in kind else "#1E293B") for _, _, (pair, dist, kind) in h1_bonds],
+        ),
+        (
+            "C",
+            "Hero T11 A/B bridge (acc1_floor_S)",
+            p2_png,
+            "Target – Binder pair             Dist.",
+            [(pair, f"{dist}  ({kind})", "#2E8B57" if "B-" in kind else "#0F4D92") for _, _, (pair, dist, kind) in h2_bonds],
+        ),
+    ]
+
+    for col_idx, (letter, title, im_path, subhead, table_rows) in enumerate(panel_defs):
+        # Row 0: Horizontally locked panel header
+        ax_h = fig.add_subplot(gs[0, col_idx])
+        ax_h.axis("off")
+        ax_h.text(0.01, 0.22, letter, transform=ax_h.transAxes, fontsize=16.2, fontweight="bold", color=F4P["ink"], ha="left", va="baseline")
+        ax_h.text(0.095, 0.22, title, transform=ax_h.transAxes, fontsize=11.8, fontweight="bold", color=F4P["ink"], ha="left", va="baseline")
+
+        # Row 1: Crisp centered 3D render with zero occluding text boxes
+        ax_m = fig.add_subplot(gs[1, col_idx])
+        ax_m.imshow(_norm_square_image(im_path), interpolation="lanczos")
+        ax_m.axis("off")
+
+        # Row 2: Sleek architectural tabular callout strip below the 3D render
+        ax_t = fig.add_subplot(gs[2, col_idx])
+        ax_t.set_xlim(0.0, 1.0)
+        ax_t.set_ylim(0.0, 1.0)
+        ax_t.axis("off")
+        ax_t.plot([0.02, 0.98], [0.96, 0.96], color="#CBD5E1", lw=1.0)
+        ys = [0.76, 0.54, 0.32, 0.10]
+        for (left_txt, right_txt, r_col), yr in zip(table_rows, ys):
+            ax_t.text(0.03, yr, left_txt, fontsize=8.9, fontweight="bold", color=F4P["ink"], ha="left", va="center")
+            ax_t.text(0.97, yr, right_txt, fontsize=8.9, fontweight="bold", color=r_col, ha="right", va="center")
+
     out_png = FIG_DIR / "fig2_tl1a_hero_atomic_binding.png"
     out_pdf = FIG_DIR / "fig2_tl1a_hero_atomic_binding.pdf"
-    fig.savefig(out_png, dpi=300, bbox_inches="tight")
-    fig.savefig(out_pdf, bbox_inches="tight")
+    fig.savefig(out_png, dpi=300, facecolor="white", bbox_inches="tight", pad_inches=0.05)
+    fig.savefig(out_pdf, facecolor="white", bbox_inches="tight", pad_inches=0.05)
     plt.close(fig)
     print(f"[fig2] wrote {out_png} and {out_pdf}", flush=True)
 

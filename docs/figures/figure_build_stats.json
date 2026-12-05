@@ -18,8 +18,8 @@
     "files": {
       "png": "docs/figures/supplementary/supp_fig2_four_model_landscape.png",
       "pdf": "docs/figures/supplementary/supp_fig2_four_model_landscape.pdf",
-      "png_bytes": 361623,
-      "pdf_bytes": 32393
+      "png_bytes": 633617,
+      "pdf_bytes": 50005
     }
   },
   "fig2": {
@@ -248,8 +248,8 @@
     "files": {
       "png": "docs/figures/supplementary/supp_fig3_multipdb_receptor_plasticity.png",
       "pdf": "docs/figures/supplementary/supp_fig3_multipdb_receptor_plasticity.pdf",
-      "png_bytes": 529732,
-      "pdf_bytes": 40011
+      "png_bytes": 595547,
+      "pdf_bytes": 61814
     }
   },
   "fig4": {
@@ -281,8 +281,8 @@
     "files": {
       "png": "docs/figures/supplementary/supp_fig4_literature_gates_and_repro.png",
       "pdf": "docs/figures/supplementary/supp_fig4_literature_gates_and_repro.pdf",
-      "png_bytes": 261836,
-      "pdf_bytes": 27703
+      "png_bytes": 380988,
+      "pdf_bytes": 42297
     }
   },
   "openmm": [],

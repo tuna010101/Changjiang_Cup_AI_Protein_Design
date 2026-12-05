@@ -22,6 +22,7 @@ from pathlib import Path
 import matplotlib
 
 matplotlib.use("Agg")
+import matplotlib.patheffects as pe
 import matplotlib.pyplot as plt
 import numpy as np
 from matplotlib import font_manager as fm
@@ -29,10 +30,18 @@ from matplotlib.lines import Line2D
 from matplotlib.patches import Circle, FancyArrowPatch, Rectangle
 from PIL import Image
 
-import pymol
+pymol = None
+cmd = None
 
-pymol.finish_launching(["pymol", "-cq"])
-from pymol import cmd
+
+def _ensure_pymol() -> None:
+    global pymol, cmd
+    if cmd is None:
+        import pymol as _pymol
+        _pymol.finish_launching(["pymol", "-cq"])
+        from pymol import cmd as _cmd
+        pymol = _pymol
+        cmd = _cmd
 
 SCRIPT_DIR = Path(__file__).resolve().parent
 if str(SCRIPT_DIR) not in sys.path:
@@ -379,6 +388,7 @@ def print_contacts(c1_atoms, views, c42_drawn) -> None:
 
 def studio(quality: dict) -> None:
     """Gallery glass shader. Transparency values are surface transparency."""
+    _ensure_pymol()
     cmd.bg_color("white")
     cmd.set("ray_opaque_background", 1)
     cmd.set("opaque_background", 1)
@@ -1282,35 +1292,38 @@ def _seg_hits_rect(p1, p2, rect) -> bool:
 
 
 def draw_distance_labels(ax, bonds: list[dict], img_w: int = 2400, img_h: int = 1090) -> None:
-    """Place distance pills with guaranteed zero bounding-box overlap."""
+    """Place frameless white-halo distance callouts outside the atom cluster with zero overlap."""
     if not bonds:
         return
-    # Measure exact pill dimensions in data coordinates via Matplotlib renderer
+    stroke_fx = [pe.withStroke(linewidth=3.8, foreground="white")]
     probe = ax.text(
         0.0, 0.0, "3.9 \u00c5",
-        fontproperties=fp(13.0, bold=True),
+        fontproperties=fp(13.8, bold=True),
         ha="center", va="center",
-        bbox={"boxstyle": "round,pad=0.14", "facecolor": "white", "edgecolor": "#CBD5E1", "linewidth": 0.85},
     )
+    probe.set_path_effects(stroke_fx)
     ax.figure.canvas.draw()
     renderer = ax.figure.canvas.get_renderer()
-    patch_ext = probe.get_bbox_patch().get_window_extent(renderer)
+    patch_ext = probe.get_window_extent(renderer)
     probe.remove()
     inv = ax.transData.inverted()
     d0 = inv.transform((patch_ext.x0, patch_ext.y0))
     d1 = inv.transform((patch_ext.x1, patch_ext.y1))
-    pill_w = abs(float(d1[0] - d0[0]))
-    pill_h = abs(float(d1[1] - d0[1]))
-    pad_x, pad_y = 14.5, 11.5
+    pill_w = abs(float(d1[0] - d0[0])) + 8.0
+    pill_h = abs(float(d1[1] - d0[1])) + 6.0
+    pad_x, pad_y = 14.0, 11.0
 
     atom_pts = []
     mid_pts = []
+    bond_segs = []
     for b in bonds:
-        atom_pts.append((float(b["x1"]), float(b["y1"])))
-        atom_pts.append((float(b["x2"]), float(b["y2"])))
-        mid_pts.append((0.5 * (float(b["x1"]) + float(b["x2"])), 0.5 * (float(b["y1"]) + float(b["y2"]))))
+        p1 = (float(b["x1"]), float(b["y1"]))
+        p2 = (float(b["x2"]), float(b["y2"]))
+        atom_pts.append(p1)
+        atom_pts.append(p2)
+        mid_pts.append((0.5 * (p1[0] + p2[0]), 0.5 * (p1[1] + p2[1])))
+        bond_segs.append((p1, p2))
 
-    # Order from most crowded midpoint outward so central contacts get first pick of clear lanes
     crowd = []
     for idx, (mx, my) in enumerate(mid_pts):
         near = sum(1.0 / (25.0 + float(np.hypot(mx - ox, my - oy))) for j, (ox, oy) in enumerate(mid_pts) if j != idx)
@@ -1321,8 +1334,8 @@ def draw_distance_labels(ax, bonds: list[dict], img_w: int = 2400, img_h: int = 
     placed_leaders: list[tuple[tuple[float, float], tuple[float, float]]] = []
     placements: dict[int, tuple[float, float]] = {}
 
-    angles = np.linspace(0.0, 2.0 * np.pi, 36, endpoint=False)
-    radii = (26.0, 42.0, 60.0, 82.0, 106.0, 134.0, 166.0, 202.0, 242.0, 285.0, 325.0)
+    angles = np.linspace(0.0, 2.0 * np.pi, 48, endpoint=False)
+    radii = (42.0, 62.0, 84.0, 108.0, 136.0, 168.0, 204.0, 244.0, 286.0, 326.0)
 
     for _neg_crowd, idx in crowd:
         bond = bonds[idx]
@@ -1343,45 +1356,43 @@ def draw_distance_labels(ax, bonds: list[dict], img_w: int = 2400, img_h: int = 
                 ry0 = ty - 0.5 * pill_h - pad_y
                 rx1 = tx + 0.5 * pill_w + pad_x
                 ry1 = ty + 0.5 * pill_h + pad_y
-                if rx0 < 16.0 or rx1 > float(img_w) - 16.0 or ry0 < 16.0 or ry1 > float(img_h) - 16.0:
+                if rx0 < 18.0 or rx1 > float(img_w) - 18.0 or ry0 < 18.0 or ry1 > float(img_h) - 18.0:
                     continue
-                # Hard non-overlap check against all placed pills
                 if any(not (rx1 < ox0 or rx0 > ox1 or ry1 < oy0 or ry0 > oy1) for ox0, oy0, ox1, oy1 in placed_rects):
                     continue
 
-                # Prefer perpendicular directions to the dashed bond
                 vx, vy = (tx - mx) / r, (ty - my) / r
                 along_cos = abs(vx * ux + vy * uy)
-                cost = r * 1.0 + along_cos * 22.0
+                cost = r * 0.85 + along_cos * 28.0
 
-                # Penalize covering heteroatom spheres
                 for ax_p, ay_p in atom_pts:
-                    if (tx - 0.5 * pill_w - 14.0) <= ax_p <= (tx + 0.5 * pill_w + 14.0) and (ty - 0.5 * pill_h - 14.0) <= ay_p <= (ty + 0.5 * pill_h + 14.0):
-                        cost += 380.0
-                # Penalize covering other bond midpoints
+                    if (tx - 0.5 * pill_w - 22.0) <= ax_p <= (tx + 0.5 * pill_w + 22.0) and (ty - 0.5 * pill_h - 20.0) <= ay_p <= (ty + 0.5 * pill_h + 20.0):
+                        cost += 1400.0
                 for j, (omx, omy) in enumerate(mid_pts):
-                    if j != idx and (tx - 0.5 * pill_w - 12.0) <= omx <= (tx + 0.5 * pill_w + 12.0) and (ty - 0.5 * pill_h - 12.0) <= omy <= (ty + 0.5 * pill_h + 12.0):
-                        cost += 320.0
-                # Penalize leader crossing existing pills or leaders
-                if r > 44.0:
+                    if j != idx and (tx - 0.5 * pill_w - 18.0) <= omx <= (tx + 0.5 * pill_w + 18.0) and (ty - 0.5 * pill_h - 18.0) <= omy <= (ty + 0.5 * pill_h + 18.0):
+                        cost += 1100.0
+                for j, (bp1, bp2) in enumerate(bond_segs):
+                    if j != idx and _seg_hits_rect(bp1, bp2, (tx - 0.5 * pill_w - 6.0, ty - 0.5 * pill_h - 6.0, tx + 0.5 * pill_w + 6.0, ty + 0.5 * pill_h + 6.0)):
+                        cost += 650.0
+                if r > 50.0:
                     for rect in placed_rects:
                         if _seg_hits_rect((mx, my), (tx, ty), rect):
-                            cost += 500.0
+                            cost += 900.0
                     for lp1, lp2 in placed_leaders:
                         if _segments_cross((mx, my), (tx, ty), lp1, lp2):
-                            cost += 420.0
+                            cost += 750.0
 
                 if cost < best_cost:
                     best_cost = cost
                     best_xy = (tx, ty, rx0, ry0, rx1, ry1)
-            if best_xy is not None and best_cost < r + 28.0:
+            if best_xy is not None and best_cost < r * 0.85 + 32.0:
                 break
 
         if best_xy is None:
             raise RuntimeError(f"Could not place non-overlapping distance label for {bond['name']}")
         tx, ty, rx0, ry0, rx1, ry1 = best_xy
         placed_rects.append((rx0, ry0, rx1, ry1))
-        if float(np.hypot(tx - mx, ty - my)) > 44.0:
+        if float(np.hypot(tx - mx, ty - my)) > 50.0:
             placed_leaders.append(((mx, my), (tx, ty)))
         placements[idx] = (tx, ty)
 
@@ -1389,29 +1400,32 @@ def draw_distance_labels(ax, bonds: list[dict], img_w: int = 2400, img_h: int = 
     for idx, bond in enumerate(bonds):
         tx, ty = placements[idx]
         mx, my = mid_pts[idx]
-        if float(np.hypot(tx - mx, ty - my)) > 44.0:
+        dist_r = float(np.hypot(tx - mx, ty - my))
+        if dist_r > 50.0:
+            ux_l = (tx - mx) / dist_r
+            uy_l = (ty - my) / dist_r
+            stop_r = max(12.0, dist_r - 0.42 * pill_w)
             ax.plot(
-                [mx, tx], [my, ty],
-                color=DASH, lw=1.15, alpha=0.78, solid_capstyle="round", zorder=6,
+                [mx, mx + ux_l * stop_r], [my, my + uy_l * stop_r],
+                color=DASH, lw=1.10, alpha=0.72, solid_capstyle="round", zorder=6,
             )
-            ax.scatter([mx], [my], s=14, color=DASH, zorder=6)
+            ax.scatter([mx], [my], s=12, color=DASH, zorder=6)
         art = ax.text(
             tx, ty, bond["label"],
-            fontproperties=fp(13.0, bold=True),
+            fontproperties=fp(13.8, bold=True),
             color=DASH, ha="center", va="center", zorder=8, clip_on=False,
-            bbox={"boxstyle": "round,pad=0.14", "facecolor": "white", "edgecolor": "#CBD5E1", "linewidth": 0.85, "alpha": 0.96},
         )
+        art.set_path_effects(stroke_fx)
         artists.append(art)
 
-    # Final pixel-exact renderer verification: zero pairwise pill overlap
     ax.figure.canvas.draw()
     renderer = ax.figure.canvas.get_renderer()
-    exts = [a.get_bbox_patch().get_window_extent(renderer) for a in artists]
+    exts = [a.get_window_extent(renderer) for a in artists]
     for i in range(len(exts)):
         for j in range(i + 1, len(exts)):
             e1, e2 = exts[i], exts[j]
             if not (e1.x1 <= e2.x0 + 1.0 or e1.x0 >= e2.x1 - 1.0 or e1.y1 <= e2.y0 + 1.0 or e1.y0 >= e2.y1 - 1.0):
-                raise RuntimeError(f"Distance pill overlap detected between bond {i} and bond {j}!")
+                raise RuntimeError(f"Distance label overlap detected between bond {i} and bond {j}!")
 
 
 def draw_scale_bar(ax, px_per_A: float, img_w: int, img_h: int) -> None:
@@ -1525,39 +1539,29 @@ def draw_margin_marks(ax, marks: list[dict], mask: np.ndarray, img_w: int, img_h
 
 
 def legend_bar(fig, ax) -> None:
-    """One horizontal legend under panel A."""
+    """Clean horizontal material swatch legend under Panel A."""
     fig.canvas.draw()
     items = [
-        ("swatch", SLATE_SURF, "IL-7R\u03b1"),
-        ("swatch", BIN_CART, "C1"),
+        ("swatch", SLATE_SURF, "IL-7R\u03b1 ectodomain"),
+        ("swatch", BIN_CART, "Lead C1"),
         ("swatch", GLYCAN, "N-glycan"),
         ("swatch", WINE, "Ile66"),
-        ("dash", BOX_EDGE, "1  Polar anchor"),
-        ("dash", BOX_EDGE, "2  Hotspot core"),
     ]
-    x = 0.022
-    y = 0.015
-    for kind, color, text in items:
-        if kind == "swatch":
-            fig.patches.append(
-                Rectangle(
-                    (x, y), 0.016, 0.022,
-                    transform=fig.transFigure,
-                    facecolor=color, edgecolor="#333333", linewidth=0.7, zorder=5, clip_on=False,
-                )
+    x = 0.020
+    y = 0.016
+    for _kind, color, text in items:
+        fig.patches.append(
+            Rectangle(
+                (x, y), 0.015, 0.022,
+                transform=fig.transFigure,
+                facecolor=color, edgecolor="#333333", linewidth=0.7, zorder=5, clip_on=False,
             )
-            x += 0.022
-        else:
-            fig.add_artist(
-                Line2D(
-                    [x, x + 0.024], [y + 0.011, y + 0.011],
-                    transform=fig.transFigure, color=color, linewidth=1.8,
-                    linestyle=(0, (2.6, 1.5)), solid_capstyle="butt", zorder=5,
-                )
-            )
-            x += 0.030
-        fig.text(x, y + 0.010, text, fontproperties=fp(14.5, bold=True), color=INK, ha="left", va="center", zorder=5)
-        x += 0.022 + 0.0095 * len(text)
+        )
+        x += 0.020
+        txt = fig.text(x, y + 0.010, text, fontproperties=fp(14.5, bold=True), color=INK, ha="left", va="center", zorder=5)
+        fig.canvas.draw()
+        ext = txt.get_window_extent(fig.canvas.get_renderer()).transformed(fig.transFigure.inverted())
+        x = float(ext.x1) + 0.024
 
 
 def compose_main(meta: dict, out_png: Path, out_pdf: Path, dpi: int) -> None:
@@ -1584,7 +1588,7 @@ def compose_main(meta: dict, out_png: Path, out_pdf: Path, dpi: int) -> None:
     _heading(ax_c, "C", "2   Hotspot core")
 
     hero = _open_image(meta["A"]["image"])
-    gutter_a = show_molecule(ax_a, hero, pad_left=hero.shape[1] * 0.19, pad_right=hero.shape[1] * 0.16, band=84)
+    gutter_a = show_molecule(ax_a, hero, pad_left=hero.shape[1] * 0.18, pad_right=hero.shape[1] * 0.15, band=84)
     mask_a = content_mask(hero)
     draw_zoom_boxes(ax_a, meta["A"]["boxes"], hero.shape[1], hero.shape[0])
     draw_margin_marks(ax_a, meta["A"]["marks"], mask_a, hero.shape[1], hero.shape[0], gutter_a)
@@ -1592,11 +1596,16 @@ def compose_main(meta: dict, out_png: Path, out_pdf: Path, dpi: int) -> None:
 
     for ax, key in ((ax_b, "B"), (ax_c, "C")):
         image = _open_image(meta[key]["image"])
-        pad = image.shape[1] * 0.175
+        pad = image.shape[1] * 0.145
         gutter = show_molecule(ax, image, pad_left=pad, pad_right=pad, band=84)
         mask = content_mask(image)
         draw_residue_labels(ax, meta[key]["residues"], mask, image.shape[1], image.shape[0], gutter)
-        draw_distance_labels(ax, meta[key]["bonds"], image.shape[1], image.shape[0])
+        bonds_to_label = meta[key]["bonds"]
+        if key == "C":
+            # Keep the 5 primary contacts (2 H-bonds + 3 canonical hotspot shortest contacts),
+            # omitting duplicate secondary Tyr139 >3.8 A packing numbers to prevent center clutter.
+            bonds_to_label = [b for b in bonds_to_label if float(b["dist"]) <= 3.70]
+        draw_distance_labels(ax, bonds_to_label, image.shape[1], image.shape[0])
         draw_scale_bar(ax, meta[key]["px_per_A"], image.shape[1], image.shape[0])
 
     legend_bar(fig, ax_a)
@@ -1606,17 +1615,39 @@ def compose_main(meta: dict, out_png: Path, out_pdf: Path, dpi: int) -> None:
     plt.close(fig)
 
 
+def _draw_aligned_fig_scale_bar(fig, ax, px_per_A: float, img_w: int, y_fig: float = 0.092) -> None:
+    """Draw a 10 A scale bar at a shared figure-y baseline across side-by-side panels."""
+    fig.canvas.draw()
+    p0 = ax.transData.transform((0.0, 0.0))
+    p1 = ax.transData.transform((10.0 * float(px_per_A), 0.0))
+    pc = ax.transData.transform((0.5 * float(img_w), 0.0))
+    inv_fig = fig.transFigure.inverted()
+    w_fig = abs(float(inv_fig.transform(p1)[0] - inv_fig.transform(p0)[0]))
+    xc_fig = float(inv_fig.transform(pc)[0])
+    x0 = xc_fig - 0.5 * w_fig
+    fig.add_artist(
+        Line2D(
+            [x0, x0 + w_fig], [y_fig, y_fig],
+            transform=fig.transFigure, color=INK, lw=2.3, solid_capstyle="butt", zorder=6,
+        )
+    )
+    fig.text(
+        xc_fig, y_fig - 0.010, "10 \u00c5",
+        fontproperties=fp(14.2, bold=True), color=INK, ha="center", va="top", zorder=6,
+    )
+
+
 def supp_legend_bar(fig) -> None:
-    """Bottom legend & summary bar matching Main Figure 3."""
+    """Bottom legend & clearly separated per-panel MD summary bar."""
     fig.canvas.draw()
     items = [
         ("swatch", SLATE_SURF, "IL-7R\u03b1 ectodomain"),
-        ("swatch", BIN_CART, "Bound binder (C1 / C42)"),
+        ("swatch", BIN_CART, "Binder (C1 / C42)"),
         ("swatch", SAND, "9XEA TM dimer"),
         ("dash", SAND_DEEP, "Outer leaflet (z = 0)"),
     ]
     x = 0.020
-    y = 0.020
+    y = 0.018
     for kind, color, text in items:
         if kind == "swatch":
             fig.patches.append(
@@ -1636,18 +1667,18 @@ def supp_legend_bar(fig) -> None:
                 )
             )
             x += 0.027
-        txt = fig.text(x, y + 0.011, text, fontproperties=fp(13.0, bold=True), color=INK, ha="left", va="center", zorder=5)
+        txt = fig.text(x, y + 0.011, text, fontproperties=fp(12.8, bold=True), color=INK, ha="left", va="center", zorder=5)
         fig.canvas.draw()
         ext = txt.get_window_extent(fig.canvas.get_renderer()).transformed(fig.transFigure.inverted())
-        x = float(ext.x1) + 0.018
+        x = float(ext.x1) + 0.016
 
     fig.add_artist(
-        Line2D([x - 0.006, x - 0.006], [y + 0.001, y + 0.022], transform=fig.transFigure, color="#CBD5E1", lw=1.3, zorder=5)
+        Line2D([x - 0.005, x - 0.005], [y + 0.001, y + 0.022], transform=fig.transFigure, color="#CBD5E1", lw=1.3, zorder=5)
     )
     fig.text(
-        x + 0.005, y + 0.011,
-        "10 ns MD: C1 90.9% contacts  \u00b7  C42 0.76 \u00c5 fold RMSD, 9.2 H-bonds, 3.9 salt bridges",
-        fontproperties=fp(12.2, bold=False), color=MUTED, ha="left", va="center", zorder=5,
+        x + 0.004, y + 0.011,
+        "A (C1): 90.9% MD contacts, \u0394ipTM 0.000  |  B (C42): 0.76 \u00c5 RMSD, 9.2 H-bonds, 3.9 salt bridges",
+        fontproperties=fp(11.2, bold=False), color=MUTED, ha="left", va="center", zorder=5,
     )
 
 
@@ -1658,8 +1689,8 @@ def compose_supp(meta: dict, out_png: Path, out_pdf: Path, dpi: int) -> None:
     fig = plt.figure(figsize=(SUPP_W, SUPP_H), dpi=dpi, facecolor="white")
     grid = fig.add_gridspec(
         1, 2,
-        width_ratios=[0.44, 0.56],
-        left=0.018, right=0.985, top=0.905, bottom=0.095,
+        width_ratios=[0.45, 0.55],
+        left=0.018, right=0.985, top=0.905, bottom=0.115,
         wspace=0.040,
     )
     ax_a = fig.add_subplot(grid[0, 0])
@@ -1667,9 +1698,14 @@ def compose_supp(meta: dict, out_png: Path, out_pdf: Path, dpi: int) -> None:
     for ax in (ax_a, ax_b):
         ax.set_axis_off()
         ax.set_facecolor("white")
-        ax.set_anchor("N")
-    _heading(ax_a, "A", "Full-length 9XEA transmembrane homodimer")
-    _heading(ax_b, "B", "Candidate C42 binding interface")
+        ax.set_anchor("C")
+    # Put headings on full-slot invisible axes so A and B share identical top baselines
+    head_a = fig.add_subplot(grid[0, 0], frameon=False)
+    head_b = fig.add_subplot(grid[0, 1], frameon=False)
+    for h_ax in (head_a, head_b):
+        h_ax.set_axis_off()
+    _heading(head_a, "A", "C1 ectodomain placed on 9XEA TM dimer")
+    _heading(head_b, "B", "Candidate C42 binding interface")
 
     membrane = _open_image(meta["membrane"]["image"]).copy()
     mh, mw = membrane.shape[:2]
@@ -1681,7 +1717,7 @@ def compose_supp(meta: dict, out_png: Path, out_pdf: Path, dpi: int) -> None:
     y_z0 = float(z0[:, 1].mean())
     y_in = min(float(mh - 4), y_z0 + 30.0 * px_a)
 
-    show_molecule(ax_a, membrane, pad_left=pad_l, pad_right=pad_r, band=84)
+    show_molecule(ax_a, membrane, pad_left=pad_l, pad_right=pad_r, band=24)
     mask_m = content_mask(membrane)
 
     slab_x0 = -pad_l * 0.30
@@ -1699,7 +1735,6 @@ def compose_supp(meta: dict, out_png: Path, out_pdf: Path, dpi: int) -> None:
         fontproperties=fp(12.6, bold=True), color=SAND_DEEP, ha="left", va="bottom", zorder=6,
     )
 
-    # Left anatomical callouts left-aligned safely inside left gutter
     anat = [
         (mh * 0.21, "Bound C1 (2:2)", BIN_CART),
         (mh * 0.47, "IL-7R\u03b1 ectodomain", SLATE_CART),
@@ -1716,7 +1751,6 @@ def compose_supp(meta: dict, out_png: Path, out_pdf: Path, dpi: int) -> None:
             fontproperties=fp(14.0, bold=True), color=col, ha="left", va="center", zorder=6, clip_on=False,
         )
 
-    # Right clearance dimension bracket from outer leaflet (z = 0) up to lowest C1 heavy atom
     b_mask = (membrane[:, :, 2].astype(int) - membrane[:, :, 0].astype(int)) > 35
     ys_b = np.flatnonzero(b_mask.any(axis=1))
     y_c1_low = float(ys_b[-1]) if len(ys_b) else mh * 0.36
@@ -1739,15 +1773,15 @@ def compose_supp(meta: dict, out_png: Path, out_pdf: Path, dpi: int) -> None:
         fontproperties=fp(12.4, bold=False), color=MUTED, ha="left", va="top", linespacing=1.15, zorder=6, clip_on=False,
     )
 
-    draw_scale_bar(ax_a, px_a, mw, mh)
-
     pocket = _open_image(meta["C42"]["image"])
-    pad = pocket.shape[1] * 0.21
-    gutter = show_molecule(ax_b, pocket, pad_left=pad, pad_right=pad, band=84)
+    pad = pocket.shape[1] * 0.175
+    gutter = show_molecule(ax_b, pocket, pad_left=pad, pad_right=pad, band=24)
     mask = content_mask(pocket)
     draw_residue_labels(ax_b, meta["C42"]["residues"], mask, pocket.shape[1], pocket.shape[0], gutter)
     draw_distance_labels(ax_b, meta["C42"]["bonds"], pocket.shape[1], pocket.shape[0])
-    draw_scale_bar(ax_b, meta["C42"]["px_per_A"], pocket.shape[1], pocket.shape[0])
+
+    _draw_aligned_fig_scale_bar(fig, ax_a, px_a, mw, y_fig=0.095)
+    _draw_aligned_fig_scale_bar(fig, ax_b, meta["C42"]["px_per_A"], pocket.shape[1], y_fig=0.095)
 
     supp_legend_bar(fig)
     out_png.parent.mkdir(parents=True, exist_ok=True)
