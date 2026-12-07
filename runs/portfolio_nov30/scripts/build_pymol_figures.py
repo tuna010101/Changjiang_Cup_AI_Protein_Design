@@ -1228,50 +1228,221 @@ def _spread_ys(ys: list[float], gap: float, y0: float, y1: float) -> list[float]
     return out
 
 
-def draw_residue_labels(ax, labels: list[dict], mask: np.ndarray, img_w: int, img_h: int, gutter: dict, fontsize: float = 18.5) -> None:
-    """Receptor names in the left margin, binder names in the right margin."""
-    gap = 122.0
-    y0, y1 = 52.0, float(img_h) - 52.0
-    for side, group in (
-        ("rec", sorted([row for row in labels if row["side"] == "rec"], key=lambda r: float(r["y"]))),
-        ("bin", sorted([row for row in labels if row["side"] == "bin"], key=lambda r: float(r["y"]))),
-    ):
-        if not group:
+REC_LBL_COL = "#92400E"
+BIN_LBL_COL = "#0B4F6C"
+REC_PIN_COL = "#D97706"
+BIN_PIN_COL = "#0E7490"
+HOT_BG = "#FEF3C7"
+HOT_EDGE = "#D97706"
+HOT_TXT = "#78350F"
+
+
+# Curated literature-style direct callout layout on v2_assets pocket renders:
+# Each entry maps residue text -> (label_x, label_y, ha, target_x, target_y)
+V2_RESIDUE_CALLOUTS = {
+    "B": {
+        # Receptor (IL-7Ra, amber sticks)
+        "Thr104": (470.0, 685.0, "right", 756.0, 704.0),
+        "Asp102": (1085.0, 560.0, "left", 896.0, 668.0),
+        "Gly55":  (1195.0, 150.0, "right", 1402.0, 234.0),
+        # Binder (Lead C1, teal sticks)
+        "Lys93":  (635.0, 965.0, "right", 838.0, 854.0),
+        "Gln65":  (1915.0, 235.0, "left", 1612.0, 272.0),
+    },
+    "C": {
+        # Receptor (IL-7Ra, amber sticks + golden triad pocket)
+        "Phe79":  (285.0, 330.0, "right", 726.0, 342.0),
+        "Leu80":  (285.0, 595.0, "right", 806.0, 590.0),
+        "Val58":  (285.0, 888.0, "right", 782.0, 888.0),
+        "Leu81":  (885.0, -24.0, "center", 1026.0, 338.0),
+        "Tyr139": (1955.0, 375.0, "left", 1378.0, 442.0),
+        # Binder (Lead C1, teal sticks)
+        "Ala8":   (420.0, 1082.0, "right", 814.0, 1081.0),
+        "Asn16":  (1185.0, -24.0, "center", 1114.0, 486.0),
+        "Val20":  (1955.0, 185.0, "left", 1514.0, 224.0),
+        "Leu17":  (1955.0, 565.0, "left", 1606.0, 529.0),
+    },
+    "C42": {
+        # Clockwise radial placement around pocket center (zero crossings)
+        "Tyr139": (115.0, 455.0, "right",  515.0, 492.0),
+        "Lys138": (325.0, 135.0, "right",  644.0, 273.0),
+        "Glu44":  (835.0, 38.0,  "center", 796.0, 243.0),
+        "Arg45":  (1085.0, 62.0, "center", 770.0, 492.0),
+        "Val58":  (1325.0, 175.0, "left",  893.0, 625.0),
+        "Glu59":  (1495.0, 355.0, "left",  1082.0, 485.0),
+        "Asp4":   (1595.0, 685.0, "left",  1152.0, 686.0),
+        "Asn7":   (1525.0, 935.0, "left",  1006.0, 890.0),
+        "Leu57":  (1045.0, 1155.0, "center", 916.0, 814.0),
+        "Asn42":  (665.0, 1155.0, "center", 826.0, 731.0),
+        "Leu80":  (215.0, 845.0, "right",  694.0, 795.0),
+    },
+}
+
+# Curated polar contact distance callouts: bond name -> (label_x, label_y)
+V2_BOND_CALLOUTS = {
+    "B": {
+        "A:102:OD2-B:93:NZ": (1005.0, 780.0),
+        "A:104:OG1-B:93:NZ": (675.0, 800.0),
+        "A:55:O-B:65:NE2":   (1498.0, 365.0),
+    },
+    "C": {
+        "A:81:N-B:16:OD1":   (1175.0, 225.0),
+        "A:79:O-B:16:ND2":   (1035.0, 655.0),
+    },
+    "C42": {
+        "A:138:NZ-B:44:OE1": (685.0, 155.0),
+        "A:59:N-B:4:OD1":    (1315.0, 560.0),
+        "A:80:O-B:42:ND2":   (435.0, 985.0),
+        "A:57:O-B:7:ND2":    (1285.0, 1055.0),
+    },
+}
+
+
+def draw_v2_pocket_annotations(
+    ax,
+    key: str,
+    residues: list[dict],
+    bonds: list[dict],
+    res_fontsize: float = 17.5,
+    dist_fontsize: float = 16.2,
+) -> None:
+    """Literature-standard direct-to-sidechain pointers & crisp H-bond distances."""
+    res_map = V2_RESIDUE_CALLOUTS[key]
+    bond_map = V2_BOND_CALLOUTS[key]
+    stroke_fx = [pe.withStroke(linewidth=4.2, foreground="white")]
+
+    text_artists = []
+    leader_segs = []
+
+    for row in residues:
+        name = row["text"]
+        if name not in res_map:
             continue
-        ys = _spread_ys([float(row["y"]) for row in group], gap, y0, y1)
-        for row, y in zip(group, ys):
-            width = text_width_data(ax, row["text"], fontsize)
-            atom_y = float(row["y"])
-            if side == "rec":
-                text_x = -float(gutter["left"]) + 10.0 + width
-                ha = "right"
-                edge = content_edge(mask, atom_y, "left")
-                line_end = edge - 8.0
-                line_start = text_x + 12.0
-                elbow_x = line_start + 34.0
-            else:
-                text_x = float(img_w) + float(gutter["right"]) - 10.0 - width
-                ha = "left"
-                edge = content_edge(mask, atom_y, "right")
-                line_end = edge + 8.0
-                line_start = text_x - 12.0
-                elbow_x = line_start - 34.0
-            # Sleek architectural leader: short horizontal stub + clean diagonal to surface
-            if abs(y - atom_y) <= 2.5:
-                ax.plot(
-                    [line_start, line_end], [y, atom_y],
-                    color=HAIR, lw=1.45, solid_capstyle="round", zorder=5,
-                )
-            else:
-                ax.plot(
-                    [line_start, elbow_x, line_end], [y, y, atom_y],
-                    color=HAIR, lw=1.45, solid_capstyle="round", solid_joinstyle="round", zorder=5,
-                )
-            ax.text(
-                text_x, y, row["text"],
-                fontproperties=fp(fontsize, bold=True),
-                color=INK, ha=ha, va="center", zorder=6, clip_on=False,
+        lx, ly, ha, tx, ty = res_map[name]
+        is_rec = row["side"] == "rec"
+        is_hot = bool(row.get("is_hot", False))
+        pin_col = REC_PIN_COL if is_rec else BIN_PIN_COL
+        txt_col = HOT_TXT if is_hot else (REC_LBL_COL if is_rec else BIN_LBL_COL)
+
+        disp_name = f"{name}*" if is_hot else name
+        bbox_kw = None
+        if is_hot:
+            bbox_kw = dict(
+                boxstyle="round,pad=0.22,rounding_size=0.30",
+                facecolor=HOT_BG,
+                edgecolor=HOT_EDGE,
+                linewidth=1.25,
             )
+
+        art = ax.text(
+            lx, ly, disp_name,
+            fontproperties=fp(res_fontsize, bold=True),
+            color=txt_col, ha=ha, va="center",
+            bbox=bbox_kw, zorder=9, clip_on=False,
+        )
+        if not is_hot:
+            art.set_path_effects(stroke_fx)
+        text_artists.append((f"res:{name}", art))
+
+    ax.figure.canvas.draw()
+    renderer = ax.figure.canvas.get_renderer()
+    inv = ax.transData.inverted()
+
+    for (tag, art), row in zip(text_artists, [r for r in residues if r["text"] in res_map]):
+        name = row["text"]
+        lx, ly, ha, tx, ty = res_map[name]
+        is_rec = row["side"] == "rec"
+        pin_col = REC_PIN_COL if is_rec else BIN_PIN_COL
+
+        ext = art.get_window_extent(renderer)
+        d0 = inv.transform((ext.x0, ext.y0))
+        d1 = inv.transform((ext.x1, ext.y1))
+        x_min, x_max = min(d0[0], d1[0]), max(d0[0], d1[0])
+        y_min, y_max = min(d0[1], d1[1]), max(d0[1], d1[1])
+
+        if ha == "right":
+            sx, sy = x_max + 10.0, 0.5 * (y_min + y_max)
+        elif ha == "left":
+            sx, sy = x_min - 10.0, 0.5 * (y_min + y_max)
+        else:
+            sx = 0.5 * (x_min + x_max)
+            sy = max(y_min, y_max) + 8.0 if ty > ly else min(y_min, y_max) - 8.0
+
+        dx, dy = tx - sx, ty - sy
+        dist = float(np.hypot(dx, dy)) or 1.0
+        ux, uy = dx / dist, dy / dist
+        ex, ey = tx - ux * 10.0, ty - uy * 10.0
+
+        ax.plot(
+            [sx, ex], [sy, ey],
+            color="white", lw=3.2, alpha=0.86, solid_capstyle="round", zorder=6,
+        )
+        ax.plot(
+            [sx, ex], [sy, ey],
+            color=pin_col, lw=1.45, alpha=0.92, solid_capstyle="round", zorder=7,
+        )
+        ax.scatter(
+            [ex], [ey], s=22, facecolor=pin_col, edgecolor="white", linewidth=0.9, zorder=8,
+        )
+        leader_segs.append((name, (sx, sy), (ex, ey)))
+
+    for bond in bonds:
+        bname = bond["name"]
+        if bname not in bond_map:
+            continue
+        bx, by = bond_map[bname]
+        mx = 0.5 * (float(bond["x1"]) + float(bond["x2"]))
+        my = 0.5 * (float(bond["y1"]) + float(bond["y2"]))
+
+        bart = ax.text(
+            bx, by, bond["label"],
+            fontproperties=fp(dist_fontsize, bold=True),
+            color=DASH, ha="center", va="center",
+            bbox=dict(
+                boxstyle="round,pad=0.16,rounding_size=0.25",
+                facecolor=(1.0, 1.0, 1.0, 0.93),
+                edgecolor="#CBD5E1",
+                linewidth=0.85,
+            ),
+            zorder=9, clip_on=False,
+        )
+        text_artists.append((f"bond:{bname}", bart))
+
+        ax.figure.canvas.draw()
+        ext = bart.get_window_extent(renderer)
+        d0 = inv.transform((ext.x0, ext.y0))
+        d1 = inv.transform((ext.x1, ext.y1))
+        pw = abs(float(d1[0] - d0[0]))
+        ph = abs(float(d1[1] - d0[1]))
+        dx, dy = bx - mx, by - my
+        dr = float(np.hypot(dx, dy)) or 1.0
+        stop_r = max(12.0, dr - 0.52 * max(pw * abs(dx / dr), ph * abs(dy / dr)) - 8.0)
+        if dr > 48.0 and stop_r > 16.0:
+            ux, uy = dx / dr, dy / dr
+            ax.plot(
+                [mx, mx + ux * stop_r], [my, my + uy * stop_r],
+                color="white", lw=2.8, alpha=0.85, solid_capstyle="round", zorder=6,
+            )
+            ax.plot(
+                [mx, mx + ux * stop_r], [my, my + uy * stop_r],
+                color=DASH, lw=1.30, alpha=0.88, solid_capstyle="round", zorder=7,
+            )
+            ax.scatter([mx], [my], s=16, color=DASH, zorder=8)
+
+    ax.figure.canvas.draw()
+    exts = [(tag, a.get_window_extent(renderer)) for tag, a in text_artists]
+    for i in range(len(exts)):
+        for j in range(i + 1, len(exts)):
+            t1, e1 = exts[i]
+            t2, e2 = exts[j]
+            if not (e1.x1 <= e2.x0 + 2.0 or e1.x0 >= e2.x1 - 2.0 or e1.y1 <= e2.y0 + 2.0 or e1.y0 >= e2.y1 - 2.0):
+                raise RuntimeError(f"Label overlap in {key}: {t1} vs {t2}")
+    for i in range(len(leader_segs)):
+        for j in range(i + 1, len(leader_segs)):
+            n1, p1, p2 = leader_segs[i]
+            n2, q1, q2 = leader_segs[j]
+            if _segments_cross(p1, p2, q1, q2):
+                raise RuntimeError(f"Pointer lines cross in {key}: {n1} vs {n2}")
 
 
 def _segments_cross(p1, p2, q1, q2) -> bool:
@@ -1448,13 +1619,13 @@ def draw_scale_bar(ax, px_per_A: float, img_w: int, img_h: int) -> None:
     )
 
 
-def show_molecule(ax, image: np.ndarray, pad_left: float, pad_right: float, band: float = 82.0) -> dict:
+def show_molecule(ax, image: np.ndarray, pad_left: float, pad_right: float, band: float = 82.0, top_pad: float = 56.0) -> dict:
     img_h, img_w = image.shape[:2]
     ax.imshow(image, interpolation="lanczos")
     ax.set_axis_off()
     ax.set_facecolor("white")
     ax.set_xlim(-0.5 - pad_left, img_w - 0.5 + pad_right)
-    ax.set_ylim(img_h - 0.5 + band, -0.5 - 12.0)
+    ax.set_ylim(img_h - 0.5 + band, -0.5 - top_pad)
     ax.set_aspect("equal", adjustable="box")
     return {"left": pad_left, "right": pad_right, "band": band}
 
@@ -1558,29 +1729,42 @@ def draw_margin_marks(ax, marks: list[dict], mask: np.ndarray, img_w: int, img_h
 
 
 def legend_bar(fig, ax) -> None:
-    """Clean horizontal material swatch legend under Panel A."""
+    """Clean horizontal material swatch legend across bottom of Figure 3."""
     fig.canvas.draw()
     items = [
-        ("swatch", SLATE_SURF, "IL-7R\u03b1 ectodomain"),
-        ("swatch", BIN_CART, "Lead C1"),
-        ("swatch", GLYCAN, "N-glycan"),
-        ("swatch", WINE, "Ile66"),
+        ("swatch", SLATE_SURF, "#475569", "IL-7R\u03b1"),
+        ("swatch", BIN_CART, "#0B3E73", "Lead C1"),
+        ("swatch", REC_PIN_COL, "#92400E", "IL-7R\u03b1 sidechains"),
+        ("swatch", BIN_PIN_COL, "#0B4F6C", "C1 sidechains"),
+        ("swatch", HOT_BG, HOT_EDGE, "Hotspot triad (*)"),
+        ("dash", DASH, DASH, "H-bond / salt bridge"),
+        ("swatch", GLYCAN, "#4C1D95", "N-glycan"),
     ]
-    x = 0.020
-    y = 0.015
-    for _kind, color, text in items:
-        fig.patches.append(
-            Rectangle(
-                (x, y), 0.017, 0.025,
-                transform=fig.transFigure,
-                facecolor=color, edgecolor="#333333", linewidth=0.75, zorder=5, clip_on=False,
+    x = 0.018
+    y = 0.014
+    for kind, color, edge_col, text in items:
+        if kind == "swatch":
+            fig.patches.append(
+                Rectangle(
+                    (x, y), 0.015, 0.024,
+                    transform=fig.transFigure,
+                    facecolor=color, edgecolor=edge_col, linewidth=1.0, zorder=5, clip_on=False,
+                )
             )
-        )
-        x += 0.022
-        txt = fig.text(x, y + 0.012, text, fontproperties=fp(17.2, bold=True), color=INK, ha="left", va="center", zorder=5)
+            x += 0.020
+        else:
+            fig.add_artist(
+                Line2D(
+                    [x, x + 0.022], [y + 0.012, y + 0.012],
+                    transform=fig.transFigure, color=color, linewidth=2.3,
+                    linestyle=(0, (2.6, 1.5)), solid_capstyle="butt", zorder=5,
+                )
+            )
+            x += 0.026
+        txt = fig.text(x, y + 0.012, text, fontproperties=fp(14.6, bold=True), color=INK, ha="left", va="center", zorder=5)
         fig.canvas.draw()
         ext = txt.get_window_extent(fig.canvas.get_renderer()).transformed(fig.transFigure.inverted())
-        x = float(ext.x1) + 0.028
+        x = float(ext.x1) + 0.020
 
 
 def compose_main(meta: dict, out_png: Path, out_pdf: Path, dpi: int) -> None:
@@ -1590,10 +1774,10 @@ def compose_main(meta: dict, out_png: Path, out_pdf: Path, dpi: int) -> None:
     fig = plt.figure(figsize=(FIG_W, FIG_H), dpi=dpi, facecolor="white")
     grid = fig.add_gridspec(
         2, 2,
-        width_ratios=[0.36, 0.64],
+        width_ratios=[0.35, 0.65],
         height_ratios=[1.0, 1.0],
         left=0.015, right=0.985, top=0.930, bottom=0.066,
-        wspace=0.025, hspace=0.14,
+        wspace=0.022, hspace=0.14,
     )
     ax_a = fig.add_subplot(grid[:, 0])
     ax_b = fig.add_subplot(grid[0, 1])
@@ -1603,8 +1787,8 @@ def compose_main(meta: dict, out_png: Path, out_pdf: Path, dpi: int) -> None:
         ax.set_facecolor("white")
 
     _heading(ax_a, "A", "Predicted C1\u2013IL-7R\u03b1 complex")
-    _heading(ax_b, "B", "1   Polar anchor")
-    _heading(ax_c, "C", "2   Hotspot core")
+    _heading(ax_b, "B", "1   Polar salt-bridge & H-bond clamp")
+    _heading(ax_c, "C", "2   Hydrophobic hotspot triad & H-bonds")
 
     hero = _open_image(meta["A"]["image"])
     gutter_a = show_molecule(ax_a, hero, pad_left=hero.shape[1] * 0.22, pad_right=hero.shape[1] * 0.20, band=92)
@@ -1615,14 +1799,12 @@ def compose_main(meta: dict, out_png: Path, out_pdf: Path, dpi: int) -> None:
 
     for ax, key in ((ax_b, "B"), (ax_c, "C")):
         image = _open_image(meta[key]["image"])
-        pad = image.shape[1] * 0.175
-        gutter = show_molecule(ax, image, pad_left=pad, pad_right=pad, band=92)
-        mask = content_mask(image)
-        draw_residue_labels(ax, meta[key]["residues"], mask, image.shape[1], image.shape[0], gutter, fontsize=18.5)
-        bonds_to_label = meta[key]["bonds"]
-        if key == "C":
-            bonds_to_label = [b for b in bonds_to_label if float(b["dist"]) <= 3.70]
-        draw_distance_labels(ax, bonds_to_label, image.shape[1], image.shape[0], image=image, fontsize=17.2)
+        pad = image.shape[1] * 0.062
+        show_molecule(ax, image, pad_left=pad, pad_right=pad, band=92)
+        draw_v2_pocket_annotations(
+            ax, key, meta[key]["residues"], meta[key]["bonds"],
+            res_fontsize=18.2, dist_fontsize=17.0,
+        )
         draw_scale_bar(ax, meta[key]["px_per_A"], image.shape[1], image.shape[0])
 
     legend_bar(fig, ax_a)
@@ -1658,44 +1840,45 @@ def supp_legend_bar(fig) -> None:
     """Bottom legend & clearly separated per-panel MD summary bar."""
     fig.canvas.draw()
     items = [
-        ("swatch", SLATE_SURF, "IL-7R\u03b1 ectodomain"),
-        ("swatch", BIN_CART, "Binder (C1 / C42)"),
-        ("swatch", SAND, "9XEA TM dimer"),
-        ("dash", SAND_DEEP, "Outer leaflet (z = 0)"),
+        ("swatch", SLATE_SURF, "#475569", "IL-7R\u03b1"),
+        ("swatch", BIN_CART, "#0B3E73", "C1 / C42"),
+        ("swatch", HOT_BG, HOT_EDGE, "Hotspot triad (*)"),
+        ("swatch", SAND, "#8C7355", "9XEA TM dimer"),
+        ("dash", SAND_DEEP, SAND_DEEP, "Outer leaflet"),
     ]
-    x = 0.020
+    x = 0.018
     y = 0.018
-    for kind, color, text in items:
+    for kind, color, edge_col, text in items:
         if kind == "swatch":
             fig.patches.append(
                 Rectangle(
-                    (x, y), 0.014, 0.023,
+                    (x, y), 0.013, 0.022,
                     transform=fig.transFigure,
-                    facecolor=color, edgecolor="#334155", linewidth=0.75, zorder=5, clip_on=False,
+                    facecolor=color, edgecolor=edge_col, linewidth=0.9, zorder=5, clip_on=False,
                 )
             )
-            x += 0.019
+            x += 0.017
         else:
             fig.add_artist(
                 Line2D(
-                    [x, x + 0.022], [y + 0.0115, y + 0.0115],
+                    [x, x + 0.020], [y + 0.011, y + 0.011],
                     transform=fig.transFigure, color=color, linewidth=2.0,
                     linestyle=(0, (2.8, 1.6)), solid_capstyle="butt", zorder=5,
                 )
             )
-            x += 0.027
-        txt = fig.text(x, y + 0.011, text, fontproperties=fp(12.8, bold=True), color=INK, ha="left", va="center", zorder=5)
+            x += 0.024
+        txt = fig.text(x, y + 0.011, text, fontproperties=fp(12.2, bold=True), color=INK, ha="left", va="center", zorder=5)
         fig.canvas.draw()
         ext = txt.get_window_extent(fig.canvas.get_renderer()).transformed(fig.transFigure.inverted())
-        x = float(ext.x1) + 0.016
+        x = float(ext.x1) + 0.014
 
     fig.add_artist(
-        Line2D([x - 0.005, x - 0.005], [y + 0.001, y + 0.022], transform=fig.transFigure, color="#CBD5E1", lw=1.3, zorder=5)
+        Line2D([x - 0.004, x - 0.004], [y + 0.001, y + 0.022], transform=fig.transFigure, color="#CBD5E1", lw=1.3, zorder=5)
     )
     fig.text(
-        x + 0.004, y + 0.011,
+        x + 0.005, y + 0.011,
         "A (C1): 90.9% MD contacts, \u0394ipTM 0.000  |  B (C42): 0.76 \u00c5 RMSD, 9.2 H-bonds, 3.9 salt bridges",
-        fontproperties=fp(11.2, bold=False), color=MUTED, ha="left", va="center", zorder=5,
+        fontproperties=fp(11.0, bold=False), color=MUTED, ha="left", va="center", zorder=5,
     )
 
 
@@ -1791,11 +1974,12 @@ def compose_supp(meta: dict, out_png: Path, out_pdf: Path, dpi: int) -> None:
     )
 
     pocket = _open_image(meta["C42"]["image"])
-    pad = pocket.shape[1] * 0.195
-    gutter = show_molecule(ax_b, pocket, pad_left=pad, pad_right=pad, band=24)
-    mask = content_mask(pocket)
-    draw_residue_labels(ax_b, meta["C42"]["residues"], mask, pocket.shape[1], pocket.shape[0], gutter, fontsize=16.5)
-    draw_distance_labels(ax_b, meta["C42"]["bonds"], pocket.shape[1], pocket.shape[0], image=pocket, fontsize=15.5)
+    pad = pocket.shape[1] * 0.115
+    show_molecule(ax_b, pocket, pad_left=pad, pad_right=pad, band=24)
+    draw_v2_pocket_annotations(
+        ax_b, "C42", meta["C42"]["residues"], meta["C42"]["bonds"],
+        res_fontsize=15.6, dist_fontsize=14.8,
+    )
 
     _draw_aligned_fig_scale_bar(fig, ax_a, px_a, mw, y_fig=0.095)
     _draw_aligned_fig_scale_bar(fig, ax_b, meta["C42"]["px_per_A"], pocket.shape[1], y_fig=0.095)
@@ -1957,6 +2141,13 @@ def main() -> None:
             },
         }
         meta_path.write_text(json.dumps(_jsonable(meta), indent=2), encoding="utf-8")
+
+    v2_coords_path = REND / "v2_assets/v2_pocket_coords.json"
+    if v2_coords_path.exists():
+        v2_meta = json.loads(v2_coords_path.read_text(encoding="utf-8"))
+        for k in ("B", "C", "C42"):
+            if k in v2_meta:
+                meta[k] = v2_meta[k]
 
     if args.preview:
         png = out_dir / "fig2_preview.png"

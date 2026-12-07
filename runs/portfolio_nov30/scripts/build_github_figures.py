@@ -24,6 +24,7 @@ os.environ["CUDA_VISIBLE_DEVICES"] = ""
 os.environ["JAX_PLATFORMS"] = "cpu"
 os.environ.setdefault("MPLBACKEND", "Agg")
 
+import matplotlib.patheffects as pe
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
@@ -31,9 +32,51 @@ import f4p_style
 from f4p_style import F4P
 from matplotlib.colors import LinearSegmentedColormap, Normalize
 from matplotlib.lines import Line2D
-from matplotlib.patches import Patch, Rectangle
+from matplotlib.patches import FancyBboxPatch, Patch, Rectangle
+from PIL import Image
 
 ROOT = Path("/root/autodl-tmp/changjiang")
+V2_ASSETS = ROOT / "runs" / "portfolio_nov30" / "pymol_renders" / "v2_assets"
+THUMBS_DIR = ROOT / "runs" / "portfolio_nov30" / "pymol_renders" / "thumbs"
+
+
+def _crop_rgb(path: Path, pad: int = 5) -> np.ndarray:
+    im = Image.open(path).convert("RGB")
+    arr = np.asarray(im)
+    if "thumbs" in str(path) and arr.shape[0] > 24 and arr.shape[1] > 24:
+        arr = arr[8:-8, 8:-8]
+    mask = np.any(arr < 248, axis=2)
+    if not mask.any():
+        return arr
+    ys, xs = np.where(mask)
+    y0, y1 = max(0, int(ys.min()) - pad), min(arr.shape[0], int(ys.max()) + pad + 1)
+    x0, x1 = max(0, int(xs.min()) - pad), min(arr.shape[1], int(xs.max()) + pad + 1)
+    return arr[y0:y1, x0:x1]
+
+
+def _add_3d_card(ax, path: Path, box_ax: tuple[float, float, float, float], label: str, edge_col: str, txt_col: str | None = None) -> None:
+    if not path.exists():
+        return
+    x0, y0, w, h = box_ax
+    card = FancyBboxPatch(
+        (x0, y0), w, h,
+        boxstyle="round,pad=0.005,rounding_size=0.020",
+        transform=ax.transAxes,
+        facecolor=(1.0, 1.0, 1.0, 0.94),
+        edgecolor=edge_col,
+        linewidth=1.0,
+        zorder=7,
+        clip_on=False,
+    )
+    ax.add_patch(card)
+    ins = ax.inset_axes([x0 + 0.010, y0 + 0.075, w - 0.020, h - 0.088], zorder=8)
+    ins.imshow(_crop_rgb(path, pad=4), interpolation="lanczos")
+    ins.axis("off")
+    ax.text(
+        x0 + 0.5 * w, y0 + 0.016, label,
+        transform=ax.transAxes, fontsize=8.0, fontweight="bold",
+        color=txt_col or edge_col, ha="center", va="bottom", zorder=9, clip_on=False,
+    )
 OUT = ROOT / "docs" / "figures"
 SUPP = OUT / "supplementary"
 GALLERY = ROOT / "docs" / "04_VISUALIZATION_GALLERY.md"
@@ -522,9 +565,10 @@ def fig1(funnel: pd.DataFrame, af2: pd.DataFrame) -> dict:
         ax.axvline(val, color="#64748B", lw=0.95, ls=dash, zorder=1)
         ax.axhline(val, color="#64748B", lw=0.95, ls=dash, zorder=1)
     ax.text(0.623, 0.7525, "0.75 gate", fontsize=8.8, color="#475569", ha="left", va="bottom", zorder=2)
-    ax.text(0.623, 0.8025, "0.80 tier", fontsize=8.8, color="#475569", ha="left", va="bottom", zorder=2)
+    ax.text(0.706, 0.8025, "0.80 tier", fontsize=8.8, color="#475569", ha="left", va="bottom", zorder=2)
     ax.text(0.75, 0.873, "0.75", fontsize=8.8, color="#475569", ha="center", va="top", zorder=2)
     ax.text(0.80, 0.873, "0.80", fontsize=8.8, color="#475569", ha="center", va="top", zorder=2)
+    _add_3d_card(ax, V2_ASSETS / "cpx_C1.png", (0.018, 0.565, 0.255, 0.410), "Lead C1 pose", "#0F4D92")
 
     offsets = {
         1: (-18, 10, "right", "bottom"),
@@ -601,6 +645,9 @@ def fig1(funnel: pd.DataFrame, af2: pd.DataFrame) -> dict:
     axb.set_xlim(0, 45)
     axb.set_ylim(len(ROUTE_ORDER) - 0.48, -0.52)
     panel_label(axb, "B", "Generative origin & chain length", x_let=-0.16, x_tit=-0.06, y=1.065)
+    _add_3d_card(axb, THUMBS_DIR / "C42.png", (0.405, 0.365, 0.185, 0.415), "PXDesign", "#009E73")
+    _add_3d_card(axb, THUMBS_DIR / "C1.png",  (0.602, 0.365, 0.185, 0.415), "Boltz-2",  "#0F4D92")
+    _add_3d_card(axb, THUMBS_DIR / "C26.png", (0.799, 0.365, 0.185, 0.415), "BindCraft", "#7E579A")
     axb.legend(
         loc="lower right",
         frameon=False,
@@ -1104,18 +1151,19 @@ def receptor_landscape() -> tuple[pd.DataFrame, dict[str, dict[int, float]]]:
 
 def fig3(landscape: pd.DataFrame, curves: dict[str, dict[int, float]]) -> dict:
     show = landscape[landscape["conformer"] != "3DI3_B_WT_I66"].reset_index(drop=True)
-    fig = plt.figure(figsize=(11.8, 5.1))
+    fig = plt.figure(figsize=(15.0, 5.2))
     gs = fig.add_gridspec(
-        1, 2,
-        width_ratios=[1.34, 1.0],
-        wspace=0.31,
-        left=0.062,
-        right=0.985,
+        1, 3,
+        width_ratios=[1.25, 0.94, 0.98],
+        wspace=0.27,
+        left=0.050,
+        right=0.986,
         bottom=0.145,
         top=0.845,
     )
     ax = fig.add_subplot(gs[0, 0])
-    axb = fig.add_subplot(gs[0, 1])
+    axm = fig.add_subplot(gs[0, 1])
+    axb = fig.add_subplot(gs[0, 2])
 
     # Panel A — Per-residue backbone Cα shift with sleek domain architecture track
     despine(ax, grid=True)
@@ -1220,7 +1268,47 @@ def fig3(landscape: pd.DataFrame, curves: dict[str, dict[int, float]]) -> dict:
     )
     panel_label(ax, "A", "Per-residue backbone Cα shift", x_let=-0.095, x_tit=-0.015, y=1.065)
 
-    # Panel B — Orthosteric epitope vs. global core RMSD
+    # Panel B — 3D superposition of D1–D2 hinge & Tyr139 loop swing
+    axm.set_xlim(0.0, 1.0)
+    axm.set_ylim(0.0, 1.0)
+    axm.axis("off")
+    card_m = FancyBboxPatch(
+        (0.01, 0.01), 0.98, 0.96,
+        boxstyle="round,pad=0.008,rounding_size=0.028",
+        facecolor="white", edgecolor="#E2E8F0", linewidth=0.95, zorder=1,
+    )
+    axm.add_patch(card_m)
+    if (V2_ASSETS / "s3_plasticity_zoom.png").exists():
+        ins_m = axm.inset_axes([0.03, 0.14, 0.94, 0.74], zorder=2)
+        ins_m.imshow(_crop_rgb(V2_ASSETS / "s3_plasticity_zoom.png", pad=6), interpolation="lanczos")
+        ins_m.axis("off")
+    fx_w = [pe.withStroke(linewidth=2.8, foreground="white")]
+    t_y139 = axm.text(0.36, 0.915, "Tyr139 (4.55 Å swing)", fontsize=8.8, fontweight="bold", color="#D95F02", ha="center", va="center", zorder=6)
+    t_y139.set_path_effects(fx_w)
+    axm.plot([0.42, 0.52], [0.89, 0.80], color="#D95F02", lw=1.2, zorder=5)
+    t_vl = axm.text(0.84, 0.925, "Val58 / Leu80", fontsize=8.6, fontweight="bold", color="#B64342", ha="center", va="center", zorder=6)
+    t_vl.set_path_effects(fx_w)
+    axm.plot([0.78, 0.72], [0.90, 0.83], color="#B64342", lw=1.1, zorder=5)
+    axm.text(0.18, 0.125, "D2 domain", fontsize=8.6, fontweight="bold", color="#92400E", ha="center", va="bottom", zorder=6)
+    axm.text(0.82, 0.125, "D1 domain", fontsize=8.6, fontweight="bold", color="#0F4D92", ha="center", va="bottom", zorder=6)
+    axm.legend(
+        handles=[
+            Patch(facecolor="#5B7088", edgecolor="none", label="3DI3 (IL-7)"),
+            Patch(facecolor="#D95F02", edgecolor="none", label="3UP1 B (apo)"),
+            Patch(facecolor="#0F4D92", edgecolor="none", label="7OPB A (binder)"),
+        ],
+        loc="lower center",
+        bbox_to_anchor=(0.50, 0.015),
+        ncol=3,
+        frameon=False,
+        fontsize=7.9,
+        handlelength=1.0,
+        handletextpad=0.35,
+        columnspacing=0.70,
+    )
+    panel_label(axm, "B", "3D Tyr139 loop swing", x_let=-0.06, x_tit=0.03, y=1.065)
+
+    # Panel C — Orthosteric epitope vs. global core RMSD
     despine(axb, grid=True)
     x_diag = np.linspace(0.24, 1.92, 50)
     axb.fill_between(x_diag, 0.06, x_diag, color="#F0F9FF", alpha=0.68, zorder=0)
@@ -1267,7 +1355,7 @@ def fig3(landscape: pd.DataFrame, curves: dict[str, dict[int, float]]) -> dict:
     axb.set_ylim(0.08, 1.84)
     axb.set_xlabel("Global D1–D2 core Cα RMSD (Å)")
     axb.set_ylabel("Orthosteric epitope Cα RMSD (Å)")
-    panel_label(axb, "B", "Epitope vs. global core rigidity", x_let=-0.125, x_tit=-0.025, y=1.065)
+    panel_label(axb, "C", "Epitope vs. global core rigidity", x_let=-0.125, x_tit=-0.025, y=1.065)
 
     assert_figure_clean(fig, "fig3")
     payload = {
@@ -1427,8 +1515,13 @@ def fig4(lit: pd.DataFrame, funnel: pd.DataFrame, cascade: dict) -> dict:
     ax.get_xticklabels()[-1].set_color("#0F4D92")
     ax.get_xticklabels()[-1].set_fontweight("bold")
     ax.set_ylabel("ESMFold2 interface score (ipSAE)")
-    ax.set_ylim(0.465, 0.965)
+    ax.set_yticks([0.5, 0.6, 0.7, 0.8, 0.9])
+    ax.set_ylim(0.465, 1.115)
     ax.set_xlim(-0.55, len(order) - 0.42)
+    _add_3d_card(ax, V2_ASSETS / "lit_alphaproteo.png", (0.015, 0.755, 0.185, 0.230), "AlphaProteo", "#475569")
+    _add_3d_card(ax, V2_ASSETS / "lit_cao2022.png",     (0.408, 0.755, 0.185, 0.230), "Cao 2022",    "#475569")
+    _add_3d_card(ax, V2_ASSETS / "lit_rfd.png",         (0.604, 0.755, 0.185, 0.230), "RFdiffusion", "#475569")
+    _add_3d_card(ax, THUMBS_DIR / "C1.png",             (0.800, 0.755, 0.185, 0.230), "Lead C1",     "#0F4D92")
     panel_label(ax, "A", "Unified ESMFold2 benchmark", x_let=-0.105, x_tit=-0.020, y=1.065)
 
     # Panel B — Candidate filtering progression
@@ -1461,6 +1554,9 @@ def fig4(lit: pd.DataFrame, funnel: pd.DataFrame, cascade: dict) -> dict:
     axb.set_xlabel("Candidate count")
     axb.set_xlim(0, 695)
     axb.set_ylim(-0.55, len(stages) - 0.45)
+    _add_3d_card(axb, V2_ASSETS / "cpx_C1.png",  (0.440, 0.035, 0.175, 0.425), "Lead C1", "#0F4D92")
+    _add_3d_card(axb, V2_ASSETS / "cpx_C42.png", (0.625, 0.035, 0.175, 0.425), "C42",     "#009E73")
+    _add_3d_card(axb, V2_ASSETS / "cpx_C2.png",  (0.810, 0.035, 0.175, 0.425), "C2",      "#D97706")
     panel_label(axb, "B", "Candidate filtering progression", x_let=-0.16, x_tit=-0.05, y=1.065)
 
     assert_figure_clean(fig, "fig4")

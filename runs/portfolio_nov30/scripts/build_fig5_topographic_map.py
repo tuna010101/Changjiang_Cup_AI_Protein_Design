@@ -30,6 +30,8 @@ import f4p_style
 from f4p_style import F4P
 from matplotlib.colors import LinearSegmentedColormap, Normalize
 from matplotlib.lines import Line2D
+from matplotlib.patches import FancyArrowPatch, FancyBboxPatch, Rectangle
+from PIL import Image
 from scipy.ndimage import binary_opening, label as cc_label
 from scipy.stats import binomtest
 
@@ -39,8 +41,11 @@ SUMMARY_CSV = (
     ROOT / "data/experimental/claude_il7ra/full_release/data/tables/design_summary.csv"
 )
 MANIFEST = ROOT / "runs/portfolio_nov30/manifest_51.tsv"
+FUNNEL_TSV = ROOT / "runs/portfolio_nov30/funnel_report.tsv"
 PROJ_TSV = ROOT / "runs/portfolio_nov30/peak_valley_v2/our51_peak_valley_projection.tsv"
 METRICS_JSON = ROOT / "runs/portfolio_nov30/peak_valley_v2/peak_valley_v2_metrics.json"
+V2_ASSETS = ROOT / "runs/portfolio_nov30/pymol_renders/v2_assets"
+THUMBS_DIR = ROOT / "runs/portfolio_nov30/pymol_renders/thumbs"
 OUT_PNG = ROOT / "docs/figures/main_fig3_peak_valley_map.png"
 OUT_PDF = ROOT / "docs/figures/main_fig3_peak_valley_map.pdf"
 
@@ -393,27 +398,119 @@ def build_surface(cons: pd.DataFrame) -> dict:
 def single_hue():
     return LinearSegmentedColormap.from_list(
         "binder_probability",
-        ["#F4F8FB", "#D5E4F0", "#A9C6DC", "#6E97B8"],
+        ["#F4F9FD", "#CCE3F6", "#7BB6DD", "#2B73B4", "#0E4680"],
         N=256,
     )
 
 
-def style_axes(ax) -> None:
+def _load_crop_rgb(path: Path, pad: int = 6) -> np.ndarray:
+    im = Image.open(path).convert("RGB")
+    arr = np.asarray(im)
+    if "thumbs" in str(path) and arr.shape[0] > 24 and arr.shape[1] > 24:
+        arr = arr[8:-8, 8:-8]
+    mask = np.any(arr < 248, axis=2)
+    if not mask.any():
+        return arr
+    ys, xs = np.where(mask)
+    y0, y1 = max(0, int(ys.min()) - pad), min(arr.shape[0], int(ys.max()) + pad + 1)
+    x0, x1 = max(0, int(xs.min()) - pad), min(arr.shape[1], int(xs.max()) + pad + 1)
+    return arr[y0:y1, x0:x1]
+
+
+def _embed_3d_card(
+    ax,
+    img_path: Path,
+    box_ax: tuple[float, float, float, float],
+    label: str,
+    edge_col: str,
+    txt_col: str,
+    target_data: tuple[float, float] | None = None,
+    rad: float = 0.14,
+) -> None:
+    if not img_path.exists():
+        return
+    x0, y0, w, h = box_ax
+    card = FancyBboxPatch(
+        (x0, y0), w, h,
+        boxstyle="round,pad=0.006,rounding_size=0.022",
+        transform=ax.transAxes,
+        facecolor=(1.0, 1.0, 1.0, 0.95),
+        edgecolor=edge_col,
+        linewidth=1.15,
+        zorder=8,
+        clip_on=False,
+    )
+    ax.add_patch(card)
+    ins = ax.inset_axes([x0 + 0.012, y0 + 0.068, w - 0.024, h - 0.080], zorder=9)
+    ins.imshow(_load_crop_rgb(img_path, pad=4), interpolation="lanczos")
+    ins.axis("off")
+    ax.text(
+        x0 + 0.5 * w, y0 + 0.018, label,
+        transform=ax.transAxes, fontsize=8.3, fontweight="bold",
+        color=txt_col, ha="center", va="bottom", zorder=10, clip_on=False,
+    )
+    if target_data is not None:
+        # Convert card center-bottom / center-right in axes coords to data coords
+        inv = ax.transData.inverted()
+        cx_ax = x0 + 0.5 * w
+        cy_ax = y0 + 0.5 * h
+        tx_ax, ty_ax = ax.transAxes.inverted().transform(ax.transData.transform(target_data))
+        dx_a, dy_a = tx_ax - cx_ax, ty_ax - cy_ax
+        if abs(dx_a) > abs(dy_a):
+            sx_ax = (x0 + w + 0.008) if dx_a > 0 else (x0 - 0.008)
+            sy_ax = cy_ax
+        else:
+            sx_ax = cx_ax
+            sy_ax = (y0 + h + 0.008) if dy_a > 0 else (y0 - 0.008)
+        start_d = inv.transform(ax.transAxes.transform((sx_ax, sy_ax)))
+        arr = FancyArrowPatch(
+            (float(start_d[0]), float(start_d[1])),
+            target_data,
+            connectionstyle=f"arc3,rad={rad}",
+            arrowstyle="-|>,head_length=0.28,head_width=0.16",
+            mutation_scale=9.5,
+            linewidth=1.15,
+            color=edge_col,
+            alpha=0.88,
+            shrinkA=1.0,
+            shrinkB=4.5,
+            zorder=7,
+        )
+        ax.add_patch(arr)
+
+
+def style_axes(ax, grid: bool = False) -> None:
     ax.spines["top"].set_visible(False)
     ax.spines["right"].set_visible(False)
     ax.spines["left"].set_color(F4P["ink"])
     ax.spines["bottom"].set_color(F4P["ink"])
     ax.spines["left"].set_linewidth(1.2)
     ax.spines["bottom"].set_linewidth(1.2)
-    ax.tick_params(length=3.5, width=1.05, pad=2.6, colors=F4P["ink"], labelsize=9.5)
-    ax.grid(False)
+    ax.tick_params(length=3.6, width=1.05, pad=2.8, colors=F4P["ink"], labelsize=9.6)
+    if grid:
+        ax.grid(True, color="#E2E8F0", alpha=0.60, linewidth=0.65, zorder=0)
+    else:
+        ax.grid(False)
     ax.set_axisbelow(True)
+
+
+def _panel_hdr(ax, letter: str, title: str, x_let: float = -0.135, x_tit: float = 0.0, y: float = 1.055) -> None:
+    ax.text(
+        x_let, y, letter,
+        transform=ax.transAxes, fontsize=16.5, fontweight="bold",
+        color=F4P["ink"], ha="left", va="baseline", clip_on=False, zorder=11,
+    )
+    ax.text(
+        x_tit, y, title,
+        transform=ax.transAxes, fontsize=12.4, fontweight="bold",
+        color=F4P["ink"], ha="left", va="baseline", clip_on=False, zorder=11,
+    )
 
 
 def cohort_rows(metrics: dict) -> list[dict]:
     spec = [
         ("All tested designs", "ensemble ipSAE", ("A", "claude90", "all", "mean10")),
-        ("Replicate-concordant set", "ensemble ipSAE", ("A", "claude90_vendor_consensus", "all", "mean10")),
+        ("Replicate-concordant", "ensemble ipSAE", ("A", "claude90_vendor_consensus", "all", "mean10")),
         ("PXDesign subset", "ensemble ipSAE", ("B", "claude90", "PXDesign", "mean10")),
         ("BoltzGen subset", "ensemble ipSAE", ("B", "claude90", "BoltzGen", "mean10")),
         ("External holdout set", "4-model floor", ("A", "blind42_strong_vs_none", "all", "min4")),
@@ -441,7 +538,15 @@ def cohort_rows(metrics: dict) -> list[dict]:
     return rows
 
 
-def draw(cons: pd.DataFrame, metrics: dict, surface: dict, threshold: dict):
+def draw(
+    cons: pd.DataFrame,
+    merged: pd.DataFrame,
+    ours: pd.DataFrame,
+    selected_ids: set[str],
+    metrics: dict,
+    surface: dict,
+    threshold: dict,
+):
     f4p_style.apply_f4p_style("compact")
     y = cons["y_cons"].to_numpy(dtype=int)
     mean10 = cons["mean10"].to_numpy(dtype=float)
@@ -474,242 +579,300 @@ def draw(cons: pd.DataFrame, metrics: dict, surface: dict, threshold: dict):
     norm = Normalize(vmin=vmin, vmax=vmax)
     cmap = single_hue()
 
-    fig = plt.figure(figsize=(7.60, 6.80))
+    fig = plt.figure(figsize=(12.4, 8.8), facecolor="white")
     grid = fig.add_gridspec(
-        2,
-        2,
-        width_ratios=[1.13, 1.07],
-        height_ratios=[1.26, 1.05],
-        left=0.092,
-        right=0.985,
-        top=0.872,
-        bottom=0.082,
-        wspace=0.28,
-        hspace=0.40,
+        2, 2,
+        width_ratios=[1.08, 1.02],
+        height_ratios=[1.06, 1.00],
+        left=0.068,
+        right=0.980,
+        top=0.912,
+        bottom=0.072,
+        wspace=0.25,
+        hspace=0.35,
     )
-    ax_a = fig.add_subplot(grid[:, 0])
-    right = grid[:, 1].subgridspec(2, 1, height_ratios=[1.20, 1.05], hspace=0.46)
-    ax_b = fig.add_subplot(right[0, 0])
-    bottom = right[1, 0].subgridspec(1, 2, width_ratios=[1.12, 1.08], wspace=0.04)
-    ax_lab = fig.add_subplot(bottom[0, 0])
-    ax_c = fig.add_subplot(bottom[0, 1], sharey=ax_lab)
+    ax_a = fig.add_subplot(grid[0, 0])
+    ax_b = fig.add_subplot(grid[0, 1])
+    ax_c = fig.add_subplot(grid[1, 0])
+    ax_d = fig.add_subplot(grid[1, 1])
 
+    # ------------------------------------------------------------------
+    # Panel A: Empirical 10-predictor consensus surface + 3D poses
+    # ------------------------------------------------------------------
+    ax_a.axvspan(surface["xmin"], cliff, color="#FFF1F2", alpha=0.52, zorder=0)
     present = [level for level in CONTOUR_LEVELS if finite.min() < level < finite.max()]
     ax_a.contourf(
-        surface["gx"],
-        surface["gy"],
-        z,
-        levels=np.linspace(vmin, vmax, 9),
-        cmap=cmap,
-        norm=norm,
-        alpha=0.92,
-        zorder=0,
-        antialiased=True,
+        surface["gx"], surface["gy"], z,
+        levels=np.linspace(vmin, vmax, 13),
+        cmap=cmap, norm=norm, alpha=0.94, zorder=1, antialiased=True,
     )
     if present:
         ax_a.contour(
-            surface["gx"],
-            surface["gy"],
-            z,
-            levels=present,
-            colors="#8AA4BA",
-            linewidths=0.55,
-            zorder=1,
+            surface["gx"], surface["gy"], z,
+            levels=present, colors="#5B84A8", linewidths=0.65, zorder=2,
         )
 
     diag_hi = min(surface["xmax"], surface["ymax"])
     diag_lo = max(surface["xmin"], surface["ymin"])
-    ax_a.plot([diag_lo, diag_hi], [diag_lo, diag_hi], color="#94A3B8", lw=0.95, zorder=2, solid_capstyle="butt")
-    ax_a.text(
-        0.435,
-        0.360,
-        "min = mean",
-        color="#475569",
-        fontsize=9.2,
-        fontweight="bold",
-        ha="left",
-        va="bottom",
-        zorder=3,
-    )
-    ax_a.axvline(cliff, color="#4D4D4D", lw=1.10, ls=(0, (3.0, 1.8)), zorder=3)
+    ax_a.plot([diag_lo, diag_hi], [diag_lo, diag_hi], color="#94A3B8", lw=1.0, ls=(0, (2.6, 1.8)), zorder=2)
+    ax_a.text(0.555, 0.515, "min = mean", color="#475569", fontsize=8.8, fontweight="bold", ha="left", va="top", zorder=3)
+    ax_a.axvline(cliff, color="#BE123C", lw=1.25, ls=(0, (3.2, 1.8)), zorder=3)
     q1_lbl = ax_a.text(
-        cliff - 0.012,
-        0.752,
-        "Bottom quintile (Q1)",
-        color="#334155",
-        fontsize=9.2,
-        fontweight="bold",
-        ha="right",
-        va="bottom",
-        zorder=6,
+        cliff - 0.010, surface["ymin"] + 0.022,
+        "Q1 valley (0/15)",
+        color="#9F1239", fontsize=9.2, fontweight="bold", ha="right", va="bottom", zorder=6,
     )
     q1_lbl.set_path_effects([pe.withStroke(linewidth=2.8, foreground="white")])
 
     pos = cons.loc[cons["consensus_pos"]]
     neg = cons.loc[cons["consensus_neg"]]
     ax_a.scatter(
-        neg["mean10"],
-        neg["min10"],
-        marker="x",
-        s=36,
-        c=F4P["ink"],
-        linewidths=1.25,
-        zorder=5,
+        neg["mean10"], neg["min10"],
+        marker="x", s=38, c="#334155", linewidths=1.30, zorder=5,
         label="Non-binder (n = 39)",
     )
     ax_a.scatter(
-        pos["mean10"],
-        pos["min10"],
-        s=30,
-        c=F4P["green_dark"],
-        edgecolors=F4P["ink"],
-        linewidths=0.55,
-        zorder=6,
+        pos["mean10"], pos["min10"],
+        s=42, c="#059669", edgecolors="white", linewidths=0.75, zorder=6,
         label="Binder (n = 35)",
     )
+    ax_a.scatter(
+        pos["mean10"], pos["min10"],
+        s=42, facecolors="none", edgecolors="#064E3B", linewidths=0.55, zorder=6,
+    )
+
     ax_a.set_xlim(surface["xmin"], surface["xmax"])
     ax_a.set_ylim(surface["ymin"], surface["ymax"])
-    ax_a.set_xlabel("Ensemble mean interface score (ipSAE)", fontsize=10.8)
-    ax_a.set_ylabel("Worst-case directional score (min ipSAE)", fontsize=10.8)
-    style_axes(ax_a)
-    f4p_style.add_panel_label(ax_a, "A", x=-0.175, y=1.095, fontsize=15.0)
+    ax_a.set_xlabel("10-predictor mean interface score (ipSAE)", fontsize=10.8)
+    ax_a.set_ylabel("Worst-predictor score (min ipSAE)", fontsize=10.8)
+    style_axes(ax_a, grid=False)
+    _panel_hdr(ax_a, "A", "Empirical consensus surface", x_let=-0.125, x_tit=0.0, y=1.060)
+
     ax_a.legend(
         loc="upper left",
-        bbox_to_anchor=(0.025, 0.985),
-        frameon=False,
-        borderaxespad=0.0,
-        handlelength=1.15,
-        labelspacing=0.30,
-        fontsize=9.2,
+        bbox_to_anchor=(0.015, 0.992),
+        frameon=True,
+        facecolor=(1.0, 1.0, 1.0, 0.90),
+        edgecolor="#E2E8F0",
+        borderpad=0.32,
+        handlelength=1.1,
+        labelspacing=0.25,
+        fontsize=8.9,
+    ).set_zorder(10)
+
+    # Pick representative Q1 valley non-binder & Q5 peak binder for 3D callouts
+    q1_sub = neg.loc[neg["mean10"] < cliff].sort_values("mean10")
+    val_row = q1_sub.iloc[min(3, len(q1_sub) - 1)]
+    pk_row = pos.sort_values("mean10", ascending=False).iloc[1]
+    _embed_3d_card(
+        ax_a, V2_ASSETS / "cpx_valley.png",
+        (0.022, 0.435, 0.245, 0.345),
+        "Valley pose (Q1)", "#E11D48", "#9F1239",
+        target_data=(float(val_row["mean10"]), float(val_row["min10"])),
+        rad=0.14,
     )
+    _embed_3d_card(
+        ax_a, V2_ASSETS / "cpx_peak.png",
+        (0.295, 0.635, 0.245, 0.345),
+        "Peak pose (Q5)", "#059669", "#065F46",
+        target_data=(float(pk_row["mean10"]), float(pk_row["min10"])),
+        rad=-0.16,
+    )
+
+    fig.canvas.draw()
     pos_a = ax_a.get_position()
-    cax = fig.add_axes([pos_a.x0 + 0.015, pos_a.y1 + 0.032, pos_a.width * 0.54, 0.017])
+    cax = fig.add_axes([pos_a.x0 + pos_a.width * 0.56, pos_a.y1 + 0.018, pos_a.width * 0.42, 0.014])
     sm = plt.cm.ScalarMappable(norm=norm, cmap=cmap)
     sm.set_array([])
     cbar = fig.colorbar(sm, cax=cax, orientation="horizontal")
     cbar.outline.set_linewidth(0.75)
-    cbar.outline.set_edgecolor(F4P["dark_gray"])
-    cbar.ax.tick_params(labelsize=8.8, length=2.4, width=0.75, pad=2.0, colors=F4P["ink"])
+    cbar.outline.set_edgecolor("#64748B")
+    cbar.ax.tick_params(labelsize=8.5, length=2.2, width=0.75, pad=1.8, colors=F4P["ink"])
     tick_candidates = [round(vmin, 2), round(0.5 * (vmin + vmax), 2), round(vmax, 2)]
     cbar.set_ticks(sorted(set(tick_candidates)))
-    cax.set_title("P(binder)", fontsize=9.4, fontweight="bold", color=F4P["ink"], pad=3.5, loc="left")
+    cax.text(-0.06, 0.5, "P(binder)", transform=cax.transAxes, fontsize=9.0, fontweight="bold", color=F4P["ink"], ha="right", va="center")
     cax.grid(False)
 
+    # ------------------------------------------------------------------
+    # Panel B: Experimental binding rate by ipSAE quintile
+    # ------------------------------------------------------------------
     xq = np.arange(len(qrows), dtype=float)
     rates = np.array([row["rate"] for row in qrows], dtype=float)
     lo = np.array([row["wilson_lo"] for row in qrows], dtype=float)
     hi = np.array([row["wilson_hi"] for row in qrows], dtype=float)
+    bar_cols = ["#FECDD3", "#BAE6FD", "#60A5FA", "#2563EB", "#0F4D92"]
+    bar_edges = ["#E11D48", "#0284C7", "#1D4ED8", "#1E40AF", "#0B2545"]
+    bar_heights = np.maximum(rates, 0.018)
+    for i in range(len(qrows)):
+        ax_b.bar(
+            xq[i], bar_heights[i], width=0.52,
+            color=bar_cols[i], edgecolor=bar_edges[i], linewidth=1.0, alpha=0.88, zorder=2,
+        )
     ax_b.errorbar(
-        xq,
-        rates,
+        xq, rates,
         yerr=np.vstack([rates - lo, hi - rates]),
-        fmt="o",
-        ms=7.0,
-        color=F4P["ink"],
-        ecolor=F4P["ink"],
-        elinewidth=1.2,
-        capsize=3.6,
-        capthick=1.1,
-        zorder=4,
+        fmt="o", ms=6.8, color=F4P["ink"], ecolor=F4P["ink"],
+        elinewidth=1.25, capsize=3.8, capthick=1.15, zorder=4,
     )
     base = 35.0 / 74.0
-    ax_b.axhline(base, color="#8A8A8A", lw=0.95, ls=(0, (3, 1.8)), zorder=1)
+    ax_b.axhline(base, color="#64748B", lw=1.05, ls=(0, (3.2, 1.8)), zorder=3)
     for i, row in enumerate(qrows):
         ax_b.text(
-            i,
-            hi[i] + 0.04,
+            i, hi[i] + 0.036,
             f"{row['hits']}/{row['n']}",
-            ha="center",
-            va="bottom",
-            fontsize=9.4,
-            fontweight="bold",
-            color=F4P["ink"],
-            zorder=5,
+            ha="center", va="bottom", fontsize=9.5, fontweight="bold",
+            color="#9F1239" if i == 0 else F4P["ink"], zorder=5,
         )
     base_label = ax_b.text(
-        4.15,
-        base + 0.026,
-        "35/74 (0.47)",
-        ha="left",
-        va="bottom",
-        fontsize=8.8,
-        fontweight="bold",
-        color="#334155",
-        clip_on=False,
-        zorder=6,
+        -0.50, base + 0.024, "Mean: 47%",
+        ha="left", va="bottom", fontsize=8.8, fontweight="bold", color="#334155", zorder=6,
     )
-    base_label.set_path_effects([pe.withStroke(linewidth=2.6, foreground="white")])
-    ax_b.set_xticks(xq)
-    ax_b.set_xticklabels(["Q1", "Q2", "Q3", "Q4", "Q5"])
-    ax_b.set_yticks([0.0, 0.25, 0.5, 0.75, 1.0])
-    ax_b.set_xlim(-0.55, 5.95)
-    ax_b.set_ylim(-0.06, 1.16)
-    ax_b.set_xlabel("Ensemble ipSAE quintile", fontsize=10.8)
-    ax_b.set_ylabel("Experimental binding rate", fontsize=10.8)
-    ax_b.set_title("Binding rate by score quintile", loc="left", pad=8, color=F4P["ink"], fontsize=11.8, fontweight="bold")
-    style_axes(ax_b)
-    f4p_style.add_panel_label(ax_b, "B", x=-0.22, y=1.08, fontsize=15.0)
+    base_label.set_path_effects([pe.withStroke(linewidth=2.8, foreground="white")])
 
+    # Miniature 3D scaffold highlight in open upper-left space above Q1
+    _embed_3d_card(
+        ax_b, THUMBS_DIR / "C42.png",
+        (0.025, 0.56, 0.23, 0.39),
+        "Q5 3-helix fold", "#0F4D92", "#0F4D92",
+        target_data=None,
+    )
+
+    ax_b.set_xticks(xq)
+    ax_b.set_xticklabels(["Q1\n(lowest)", "Q2", "Q3", "Q4", "Q5\n(highest)"])
+    ax_b.set_yticks([0.0, 0.25, 0.50, 0.75, 1.00])
+    ax_b.set_xlim(-0.58, 4.62)
+    ax_b.set_ylim(-0.04, 1.14)
+    ax_b.set_xlabel("10-predictor ensemble ipSAE quintile", fontsize=10.8)
+    ax_b.set_ylabel("Experimental binding rate", fontsize=10.8)
+    style_axes(ax_b, grid=True)
+    ax_b.xaxis.grid(False)
+    _panel_hdr(ax_b, "B", "Binding rate across score quintiles", x_let=-0.135, x_tit=0.0, y=1.060)
+
+    # ------------------------------------------------------------------
+    # Panel C: Multi-cohort discrimination forest plot
+    # ------------------------------------------------------------------
     rows = cohort_rows(metrics)
-    # Four IL-7Rα rows, then a gap, then the separate Blind-42 test.
-    ys = np.array([4.15, 3.15, 2.15, 1.15, -0.15])
-    ax_c.errorbar(
-        [row["auc"] for row in rows],
-        ys,
-        xerr=[
-            [row["auc"] - row["lo"] for row in rows],
-            [row["hi"] - row["auc"] for row in rows],
-        ],
-        fmt="o",
-        ms=6.4,
-        color=F4P["blue_dark"],
-        ecolor=F4P["ink"],
-        elinewidth=1.2,
-        capsize=3.2,
-        capthick=1.05,
-        zorder=3,
-    )
-    ax_c.plot([0.5, 0.5], [-0.85, 4.54], color="#94A3B8", lw=0.95, ls=(0, (2.6, 1.8)), zorder=1)
-    ax_c.set_xlim(0.22, 1.04)
-    ax_c.set_ylim(-0.85, 4.94)
-    ax_c.set_xticks([0.25, 0.50, 0.75, 1.00])
-    ax_c.set_xlabel("AUROC", fontsize=10.8)
-    style_axes(ax_c)
-    ax_c.set_yticks([])
-    ax_c.spines["left"].set_visible(False)
-    chance = ax_c.text(0.5, 4.60, "0.5", ha="center", va="bottom", fontsize=9.0, fontweight="bold", color="#475569", clip_on=False)
-    chance.set_path_effects([pe.withStroke(linewidth=2.4, foreground="white")])
-    for spine in ax_lab.spines.values():
-        spine.set_visible(False)
-    ax_lab.set_xticks([])
-    ax_lab.set_yticks([])
-    ax_lab.set_facecolor("none")
-    ax_lab.tick_params(left=False, labelleft=False)
-    for y_pos, row in zip(ys, rows):
-        ax_lab.text(
-            0.98,
-            y_pos,
-            f"{row['name']} (n = {row['n']})",
-            ha="right",
-            va="center",
-            fontsize=9.0,
-            color=F4P["ink"],
-            transform=ax_lab.get_yaxis_transform(),
-            clip_on=False,
+    ys = np.array([4.15, 3.15, 2.15, 1.15, -0.05])
+    ax_c.axvline(0.50, color="#94A3B8", lw=1.05, ls=(0, (2.8, 1.8)), zorder=1)
+    ax_c.axhline(0.55, color="#E2E8F0", lw=0.9, ls="-", zorder=1)
+
+    for idx_r, (y_pos, row) in enumerate(zip(ys, rows)):
+        is_ext = (idx_r == len(rows) - 1)
+        pill_col = "#FEF3C7" if is_ext else "#DBEAFE"
+        pt_col = "#D97706" if is_ext else "#0F4D92"
+        ax_c.add_patch(
+            Rectangle(
+                (row["lo"], y_pos - 0.19),
+                row["hi"] - row["lo"], 0.38,
+                facecolor=pill_col, edgecolor="none", alpha=0.82, zorder=2,
+            )
         )
-    f4p_style.add_panel_label(ax_lab, "C", x=-0.02, y=1.10, fontsize=15.0)
-    ax_lab.text(
-        0.0,
-        1.02,
-        "Cohort discrimination",
-        transform=ax_lab.transAxes,
-        ha="left",
-        va="bottom",
-        fontsize=11.8,
-        fontweight="bold",
-        color=F4P["ink"],
-        clip_on=False,
+        ax_c.errorbar(
+            [row["auc"]], [y_pos],
+            xerr=[[row["auc"] - row["lo"]], [row["hi"] - row["auc"]]],
+            fmt="D" if is_ext else "o",
+            ms=7.0, color=pt_col, ecolor=F4P["ink"],
+            elinewidth=1.3, capsize=3.5, capthick=1.1, zorder=4,
+        )
+        ax_c.text(
+            1.025, y_pos, f"{row['auc']:.2f}",
+            ha="left", va="center", fontsize=9.4, fontweight="bold",
+            color=pt_col, zorder=5, clip_on=False,
+        )
+
+    # Embed 3D benchmark binder icon in the empty upper-left-of-chance zone (0.20..0.44, rows 0..2)
+    _embed_3d_card(
+        ax_c, V2_ASSETS / "lit_alphaproteo.png",
+        (0.022, 0.505, 0.215, 0.445),
+        "Benchmark fold", "#64748B", "#475569",
+        target_data=None,
     )
+
+    ax_c.set_xlim(0.20, 1.11)
+    ax_c.set_ylim(-0.68, 4.75)
+    ax_c.set_xticks([0.25, 0.50, 0.75, 1.00])
+    ax_c.set_yticks(ys)
+    ax_c.set_yticklabels([f"{r['name']} (n = {r['n']})" for r in rows], fontsize=9.3, fontweight="bold")
+    ax_c.set_xlabel("Area under ROC curve (AUROC)", fontsize=10.8)
+    ax_c.text(1.025, 4.65, "AUROC", fontsize=8.8, fontweight="bold", color="#475569", ha="left", va="bottom")
+    ax_c.text(0.50, 4.65, "Chance", fontsize=8.6, fontweight="bold", color="#64748B", ha="center", va="bottom")
+    style_axes(ax_c, grid=True)
+    ax_c.yaxis.grid(False)
+    _panel_hdr(ax_c, "C", "Cohort discrimination (AUROC)", x_let=-0.28, x_tit=0.0, y=1.060)
+
+    # ------------------------------------------------------------------
+    # Panel D: De novo portfolio on 3-model consensus space + 4 3D complexes
+    # ------------------------------------------------------------------
+    ax_d.add_patch(Rectangle((0.75, 0.75), 0.19, 0.19, facecolor="#EFF6FF", edgecolor="none", zorder=0))
+    ax_d.add_patch(Rectangle((0.80, 0.80), 0.14, 0.14, facecolor="#DBEAFE", edgecolor="none", zorder=0))
+    ax_d.axvline(0.75, color="#64748B", lw=0.95, ls=(0, (3.0, 1.8)), zorder=1)
+    ax_d.axhline(0.75, color="#64748B", lw=0.95, ls=(0, (3.0, 1.8)), zorder=1)
+    ax_d.plot([0.30, 0.92], [0.30, 0.92], color="#CBD5E1", lw=0.95, ls=(0, (2.4, 1.8)), zorder=1)
+
+    exp_pos = merged.loc[merged["binder_final"].astype(bool)]
+    exp_neg = merged.loc[~merged["binder_final"].astype(bool)]
+    ax_d.scatter(
+        exp_neg["mean3"], exp_neg["min3"],
+        marker="x", s=24, c="#94A3B8", alpha=0.55, linewidths=0.95, zorder=2,
+        label="Tested non-binder",
+    )
+    ax_d.scatter(
+        exp_pos["mean3"], exp_pos["min3"],
+        s=24, c="#6EE7B7", edgecolors="#059669", alpha=0.55, linewidths=0.55, zorder=2,
+        label="Tested binder",
+    )
+
+    ours_sel = ours["design_id"].isin(selected_ids)
+    ax_d.scatter(
+        ours.loc[~ours_sel, "mean3"], ours.loc[~ours_sel, "min3"],
+        s=38, c="#60A5FA", edgecolors="white", linewidths=0.55, alpha=0.92, zorder=4,
+        label="Clean clusters (51)",
+    )
+    ax_d.scatter(
+        ours.loc[ours_sel, "mean3"], ours.loc[ours_sel, "min3"],
+        s=52, c="#0F4D92", edgecolors="white", linewidths=0.75, zorder=5,
+        label="Selected 20 panel",
+    )
+    c1_row = ours.loc[ours["cluster_id"].eq(1)].iloc[0]
+    ax_d.scatter(
+        [float(c1_row["mean3"])], [float(c1_row["min3"])],
+        s=220, marker="*", facecolors="#0F4D92", edgecolors="#E69F00", linewidths=1.5, zorder=6,
+    )
+
+    ax_d.set_xlim(0.30, 0.925)
+    ax_d.set_ylim(0.11, 0.925)
+    ax_d.set_xlabel("3-predictor mean ipSAE (ESM / Protenix / Boltz-2)", fontsize=10.6)
+    ax_d.set_ylabel("Worst-predictor score (min3 ipSAE)", fontsize=10.8)
+    style_axes(ax_d, grid=False)
+    _panel_hdr(ax_d, "D", "Portfolio peak & diverse 3D scaffolds", x_let=-0.135, x_tit=0.0, y=1.060)
+
+    # 4 diverse 3D bound complexes placed in mathematically empty bays
+    by_cid = {int(r["cluster_id"]): r for _, r in ours.iterrows()}
+    card_specs = [
+        (1,  "cpx_C1.png",  (0.020, 0.650, 0.225, 0.325), "Lead C1 (L96)", "#0F4D92", "#0F4D92", -0.14),
+        (26, "cpx_C26.png", (0.265, 0.665, 0.225, 0.310), "C26 (L75)",     "#7E579A", "#6B21A8", -0.14),
+        (42, "cpx_C42.png", (0.020, 0.295, 0.220, 0.320), "C42 (L92)",     "#009E73", "#065F46",  0.12),
+        (2,  "cpx_C2.png",  (0.745, 0.035, 0.230, 0.320), "C2 (L80)",      "#D97706", "#92400E",  0.15),
+    ]
+    for cid, fname, box_ax, lbl, ecol, tcol, rad in card_specs:
+        rw = by_cid[cid]
+        _embed_3d_card(
+            ax_d, V2_ASSETS / fname, box_ax, lbl, ecol, tcol,
+            target_data=(float(rw["mean3"]), float(rw["min3"])),
+            rad=rad,
+        )
+
+    ax_d.legend(
+        loc="lower left",
+        bbox_to_anchor=(0.255, 0.02),
+        frameon=True,
+        facecolor=(1.0, 1.0, 1.0, 0.90),
+        edgecolor="#E2E8F0",
+        borderpad=0.30,
+        handlelength=1.0,
+        labelspacing=0.22,
+        fontsize=8.2,
+    ).set_zorder(10)
 
     fig.canvas.draw()
     line_px = ax_a.transData.transform((cliff, float(pos["min10"].median())))[0]
@@ -826,12 +989,18 @@ def audit_outputs() -> None:
 def main() -> None:
     metrics = load_metrics()
     merged, ours, _full_drop, _cons_drop = load_frames(metrics)
+    funnel = pd.read_csv(FUNNEL_TSV, sep="\t")
+    selected_ids = set(
+        funnel.loc[funnel["decision"].astype(str).str.startswith("selected"), "design_id"].astype(str)
+    )
     cons = merged.loc[merged["consensus"]].reset_index(drop=True)
     if int(cons["consensus_pos"].sum()) != 35 or int(cons["consensus_neg"].sum()) != 39:
         raise SystemExit("consensus cohort is not 35 binders and 39 non-binders")
     threshold = mean10_threshold(cons["mean10"].to_numpy(dtype=float), np.arange(len(cons)))
     surface = build_surface(cons)
-    fig, qrows, rows, gap_px, present, vmin, vmax = draw(cons, metrics, surface, threshold)
+    fig, qrows, rows, gap_px, present, vmin, vmax = draw(
+        cons, merged, ours, selected_ids, metrics, surface, threshold
+    )
     OUT_PNG.parent.mkdir(parents=True, exist_ok=True)
     fig.savefig(OUT_PNG, dpi=300, bbox_inches="tight", pad_inches=0.04)
     fig.savefig(OUT_PDF, bbox_inches="tight", pad_inches=0.04)

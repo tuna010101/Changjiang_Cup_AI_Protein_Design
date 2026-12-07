@@ -1,14 +1,16 @@
 #!/usr/bin/env python3
 """Main Figure 1 (main_fig0_pipeline_architecture.{png,pdf}).
 
-Nature-style minimalist 3-panel architecture & validation figure:
-  - Panel A: 4-stage visual workflow using cohesive Studio-PyMOL glass renders
-             (slate receptor, navy/teal binders, gold hotspots/shell edits),
-             minimalist funnel arrows, zero colored header bars or text walls.
-  - Panel B: Clean white-canvas paired dumbbell plot across min(Protenix, Boltz-2)
-             ipSAE and Chai-1 ipTM before vs. after conservative surface redesign.
-  - Panel C: Clean white-canvas 10 ns explicit-solvent MD trajectories showing the
-             20-design portfolio interquartile band + median alongside Lead C1 & C42.
+Focused 3-stage receptor-centered visual workflow + orthogonal & MD validation:
+  - Panel A: 3 large, high-impact Studio-PyMOL stages on the unified IL-7Ra frame:
+      (1) 0-Cys de novo generation: 6 diverse binder topologies superimposed in
+          the glycan-flanked IL-7Ra D1-D2 cleft (3,513 candidates)
+      (2) Core-locked shell redesign: two-zone complex highlighting the frozen
+          < 8 A interface core (deep navy) vs. editable >= 8 A distal shell (gold spheres)
+      (3) Orthogonal & MD selection: 2x2 bound complex quartet (C1, C42, C2, C26)
+          representing the 20 low-homology leads (< 50% seq ID)
+  - Panel B: Paired before/after orthogonal confidence dumbbell plot
+  - Panel C: 10 ns explicit-solvent MD interquartile band (n = 20) + Lead C1 & C42
 """
 
 from __future__ import annotations
@@ -23,11 +25,12 @@ from pathlib import Path
 os.environ["CUDA_VISIBLE_DEVICES"] = ""
 os.environ.setdefault("MPLBACKEND", "Agg")
 
+import matplotlib.patheffects as pe
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 from matplotlib.lines import Line2D
-from matplotlib.patches import FancyArrowPatch, Patch
+from matplotlib.patches import FancyArrowPatch, Patch, FancyBboxPatch
 from PIL import Image
 
 SCRIPT_DIR = Path(__file__).resolve().parent
@@ -38,9 +41,7 @@ from f4p_style import F4P  # noqa: E402
 ROOT = Path("/root/autodl-tmp/changjiang")
 STAGE_ROOT = Path("/root/autodl-tmp/changjiang_github_stage")
 PORT = ROOT / "runs" / "portfolio_nov30"
-RENDERS_DIR = PORT / "pymol_renders"
-ICONS_DIR = RENDERS_DIR / "fig0_icons"
-FIG2_CACHE = PORT / "fig2_pymol_cache"
+V2_ASSETS = PORT / "pymol_renders" / "v2_assets"
 
 V4_CSV = ROOT / "runs" / "leaderboard_v4_readonly" / "master_joined_v4.csv"
 TRIAGE_TSV = PORT / "outsider_triage.tsv"
@@ -74,7 +75,7 @@ def despine_clean(ax) -> None:
     ax.set_axisbelow(True)
 
 
-def load_cropped_rgb(path: Path, pad: int = 12, thresh: int = 250) -> np.ndarray:
+def load_cropped_rgb(path: Path, pad: int = 8, thresh: int = 249) -> np.ndarray:
     with Image.open(path) as raw:
         rgb = np.asarray(raw.convert("RGB"))
     mask = np.any(rgb < thresh, axis=2)
@@ -88,7 +89,7 @@ def load_cropped_rgb(path: Path, pad: int = 12, thresh: int = 250) -> np.ndarray
     return rgb
 
 
-def fit_on_canvas(arr: np.ndarray, cw: int = 960, ch: int = 780, margin: int = 24) -> np.ndarray:
+def fit_on_canvas(arr: np.ndarray, cw: int = 1120, ch: int = 840, margin: int = 18) -> np.ndarray:
     im = Image.fromarray(arr)
     w, h = im.size
     scale = min((cw - 2 * margin) / max(w, 1), (ch - 2 * margin) / max(h, 1))
@@ -99,66 +100,56 @@ def fit_on_canvas(arr: np.ndarray, cw: int = 960, ch: int = 780, margin: int = 2
     return np.asarray(canvas)
 
 
-def build_stage2_trio() -> np.ndarray:
-    """Three diverse 0-Cys scaffolds arranged cleanly side by side in unified navy/steel/teal."""
-    paths = [ICONS_DIR / f"stage2_s{i}.png" for i in (1, 2, 3)]
-    imgs = [load_cropped_rgb(p, pad=6) for p in paths]
-    cw, ch = 960, 780
-    slot_w = 296
-    gap = 20
+def build_stage3_quartet() -> np.ndarray:
+    """2x2 bound complex gallery of 4 distinct selected topologies (C1, C42, C2, C26)."""
+    names = ["cpx_C1.png", "cpx_C42.png", "cpx_C2.png", "cpx_C26.png"]
+    cw, ch = 1120, 840
+    cell_w, cell_h = 530, 404
+    gap_x, gap_y = 24, 16
     canvas = Image.new("RGB", (cw, ch), (255, 255, 255))
-    x_start = (cw - (3 * slot_w + 2 * gap)) // 2
-    for idx, arr in enumerate(imgs):
+    x0_base = (cw - (2 * cell_w + gap_x)) // 2
+    y0_base = (ch - (2 * cell_h + gap_y)) // 2
+    for idx, fn in enumerate(names):
+        r, c = divmod(idx, 2)
+        arr = load_cropped_rgb(V2_ASSETS / fn, pad=4)
         im = Image.fromarray(arr)
         w, h = im.size
-        sc = min((slot_w - 8) / max(w, 1), (ch - 64) / max(h, 1))
+        sc = min((cell_w - 20) / max(w, 1), (cell_h - 46) / max(h, 1))
         nw, nh = int(round(w * sc)), int(round(h * sc))
         res = im.resize((nw, nh), Image.Resampling.LANCZOS)
-        x0 = x_start + idx * (slot_w + gap) + (slot_w - nw) // 2
-        y0 = (ch - nh) // 2
-        canvas.paste(res, (x0, y0))
+        cx = x0_base + c * (cell_w + gap_x) + (cell_w - nw) // 2
+        cy = y0_base + r * (cell_h + gap_y) + 6 + (cell_h - 44 - nh) // 2
+        canvas.paste(res, (cx, cy))
     return np.asarray(canvas)
 
 
 def plot_panel_a(fig, slot) -> None:
-    """Minimalist 4-stage visual workflow: unified dark ink headers + cohesive Studio-PyMOL icons."""
+    """3-stage receptor-centered visual workflow with rich Studio-PyMOL scenes."""
     sub = slot.subgridspec(
-        1, 7,
-        width_ratios=[1.05, 0.22, 1.08, 0.22, 1.08, 0.22, 0.96],
+        1, 5,
+        width_ratios=[1.12, 0.21, 1.14, 0.21, 1.14],
         wspace=0.01,
     )
 
     stages = [
         (
             0,
-            "1  Target epitope",
-            "IL-7Rα (3DI3) · N-glycan clear",
-            fit_on_canvas(load_cropped_rgb(ICONS_DIR / "stage1_target.png", pad=4), margin=6),
+            "1  0-Cys de novo generation",
+            "D1–D2 cleft · ≥ 8 Å glycan-clear",
+            fit_on_canvas(load_cropped_rgb(V2_ASSETS / "fig1_stage1_ensemble.png", pad=6), margin=8),
         ),
         (
             2,
-            "2  De novo generation",
-            "Multi-backbone · 0-Cys simplex",
-            build_stage2_trio(),
+            "2  Core-locked shell redesign",
+            "Freeze < 8 Å core · Scrub surface",
+            fit_on_canvas(load_cropped_rgb(V2_ASSETS / "fig1_stage2_shell.png", pad=6), margin=12),
         ),
         (
             4,
-            "3  Outer-shell redesign",
-            "Core locked (< 8 Å) · Distal edits",
-            fit_on_canvas(load_cropped_rgb(FIG2_CACHE / "c1_v10lock_1280.png", pad=8), margin=66),
+            "3  5-predictor & MD selection",
+            "MILP diversity · < 50% seq ID",
+            build_stage3_quartet(),
         ),
-        (
-            6,
-            "4  Consensus & MD",
-            "5 predictors · 9XEA & OpenMM",
-            fit_on_canvas(load_cropped_rgb(RENDERS_DIR / "panel_membrane.png", pad=4), margin=4),
-        ),
-    ]
-
-    transitions = [
-        (1, "3,513"),
-        (3, "84"),
-        (5, "20"),
     ]
 
     first_ax = None
@@ -170,30 +161,63 @@ def plot_panel_a(fig, slot) -> None:
         ax.set_ylim(0.0, 1.0)
         ax.axis("off")
 
-        ax.text(0.03, 0.93, title, fontsize=11.8, fontweight="bold", color=F4P["ink"], ha="left", va="center")
-        ax.text(0.03, 0.835, subtitle, fontsize=9.4, color="#475569", ha="left", va="center")
+        # Subtle soft card frame behind each stage's 3D showcase
+        card = FancyBboxPatch(
+            (0.015, 0.02), 0.97, 0.78,
+            boxstyle="round,pad=0.012,rounding_size=0.03",
+            facecolor="white", edgecolor="#E2E8F0", linewidth=0.95, zorder=1,
+        )
+        ax.add_patch(card)
 
-        img_ax = ax.inset_axes([0.0, 0.02, 1.0, 0.77])
+        ax.text(0.02, 0.935, title, fontsize=12.0, fontweight="bold", color=F4P["ink"], ha="left", va="center")
+        ax.text(0.02, 0.848, subtitle, fontsize=9.5, color="#475569", ha="left", va="center")
+
+        if col in (0, 2):
+            img_ax = ax.inset_axes([0.04, 0.115, 0.92, 0.675], zorder=2)
+        else:
+            img_ax = ax.inset_axes([0.025, 0.03, 0.95, 0.76], zorder=2)
         img_ax.imshow(img, interpolation="lanczos")
         img_ax.axis("off")
 
-    for col_idx, count_str in transitions:
+        fx = [pe.withStroke(linewidth=2.8, foreground="white")]
+        if col == 0:
+            ax.text(0.055, 0.048, "N-glycans", fontsize=8.9, fontweight="bold", color="#7E579A", ha="left", va="bottom", zorder=4)
+            ax.text(0.945, 0.048, "Diverse 0-Cys folds", fontsize=8.9, fontweight="bold", color="#0F4D92", ha="right", va="bottom", zorder=4)
+        elif col == 2:
+            ax.text(0.055, 0.048, "Core frozen (< 8 Å)", fontsize=8.9, fontweight="bold", color="#0F4D92", ha="left", va="bottom", zorder=4)
+            ax.text(0.945, 0.048, "Edited shell (gold)", fontsize=8.9, fontweight="bold", color="#B45309", ha="right", va="bottom", zorder=4)
+        elif col == 4:
+            for (lx, ly, lab, col_l) in (
+                (0.25, 0.515, "Lead C1", "#0F4D92"),
+                (0.75, 0.515, "C42", "#009E73"),
+                (0.25, 0.015, "C2", "#B45309"),
+                (0.75, 0.015, "C26", "#7E579A"),
+            ):
+                tl = img_ax.text(lx, ly, lab, transform=img_ax.transAxes, fontsize=8.9, fontweight="bold", color=col_l, ha="center", va="bottom")
+                tl.set_path_effects(fx)
+
+    transitions = [
+        (1, "3,513 → 84", "consensus"),
+        (3, "84 → 20", "panel"),
+    ]
+    for col_idx, top_txt, bot_txt in transitions:
         ax_t = fig.add_subplot(sub[0, col_idx])
         ax_t.set_xlim(0.0, 1.0)
         ax_t.set_ylim(0.0, 1.0)
         ax_t.axis("off")
         arr = FancyArrowPatch(
-            (0.08, 0.42),
-            (0.92, 0.42),
-            arrowstyle="-|>,head_length=0.36,head_width=0.20",
-            mutation_scale=11.5,
-            lw=1.5,
-            color="#64748B",
+            (0.06, 0.42),
+            (0.94, 0.42),
+            arrowstyle="-|>,head_length=0.38,head_width=0.22",
+            mutation_scale=12.0,
+            lw=1.7,
+            color="#475569",
         )
         ax_t.add_patch(arr)
-        ax_t.text(0.50, 0.49, count_str, fontsize=10.2, fontweight="bold", color=F4P["ink"], ha="center", va="bottom")
+        ax_t.text(0.50, 0.49, top_txt, fontsize=9.8, fontweight="bold", color=F4P["ink"], ha="center", va="bottom")
+        ax_t.text(0.50, 0.35, bot_txt, fontsize=8.8, color="#64748B", ha="center", va="top")
 
-    f4p_style.add_panel_label(first_ax, "A", x=0.01, y=1.01, fontsize=16.0)
+    f4p_style.add_panel_label(first_ax, "A", x=0.005, y=1.015, fontsize=16.5)
 
 
 def load_refinement_pairs() -> list[dict]:
@@ -290,7 +314,7 @@ def plot_panel_b(fig, slot) -> None:
     ax_orth.set_ylim(-0.55, n - 0.30)
     ax_orth.set_xticks([0.70, 0.75, 0.80, 0.85])
     ax_orth.set_xlabel("min(Protenix, Boltz-2) ipSAE", fontsize=10.8)
-    ax_orth.set_title("Surface redesign", loc="left", pad=12, fontsize=12.0, fontweight="bold", color=F4P["ink"])
+    ax_orth.set_title("Surface redesign", loc="left", pad=12, fontsize=12.2, fontweight="bold", color=F4P["ink"])
     despine_clean(ax_orth)
 
     ax_chai.set_xlim(0.53, 0.86)
@@ -314,7 +338,7 @@ def plot_panel_b(fig, slot) -> None:
         handletextpad=0.28,
         columnspacing=0.65,
     )
-    f4p_style.add_panel_label(ax_orth, "B", x=-0.34, y=1.08, fontsize=16.0)
+    f4p_style.add_panel_label(ax_orth, "B", x=-0.34, y=1.08, fontsize=16.5)
 
 
 def read_dcd_xyz(path: Path) -> np.ndarray:
@@ -431,22 +455,22 @@ def plot_panel_c(fig, slot) -> None:
     ax.legend(
         handles=handles,
         loc="upper left",
-        bbox_to_anchor=(0.01, 0.98),
+        bbox_to_anchor=(0.01, 0.99),
         frameon=False,
         fontsize=9.3,
         handlelength=1.4,
-        labelspacing=0.28,
+        labelspacing=0.26,
         borderaxespad=0.0,
     )
 
     ax.set_xlim(0.0, 10.0)
-    ax.set_ylim(0.40, 2.72)
+    ax.set_ylim(0.40, 2.75)
     ax.set_yticks([0.5, 1.0, 1.5, 2.0, 2.5])
     ax.set_xlabel("Simulation time (ns)", fontsize=10.8)
     ax.set_ylabel("Binder fold Cα RMSD (Å)", fontsize=10.8)
-    ax.set_title("10 ns explicit-solvent MD (n = 20)", loc="left", pad=12, fontsize=12.0, fontweight="bold", color=F4P["ink"])
+    ax.set_title("10 ns explicit-solvent MD (n = 20)", loc="left", pad=12, fontsize=12.2, fontweight="bold", color=F4P["ink"])
     despine_clean(ax)
-    f4p_style.add_panel_label(ax, "C", x=-0.14, y=1.08, fontsize=16.0)
+    f4p_style.add_panel_label(ax, "C", x=-0.14, y=1.08, fontsize=16.5)
 
 
 def assert_clean(fig) -> None:
@@ -468,9 +492,9 @@ def assert_clean(fig) -> None:
 
 def build() -> None:
     f4p_style.apply_f4p_style("compact")
-    fig = plt.figure(figsize=(9.6, 6.1), dpi=300, facecolor="white")
-    gs_top = fig.add_gridspec(1, 1, left=0.015, right=0.985, top=0.945, bottom=0.525)
-    gs_bot = fig.add_gridspec(1, 2, width_ratios=[1.06, 1.00], left=0.095, right=0.982, top=0.415, bottom=0.095, wspace=0.26)
+    fig = plt.figure(figsize=(10.2, 6.55), dpi=300, facecolor="white")
+    gs_top = fig.add_gridspec(1, 1, left=0.015, right=0.985, top=0.945, bottom=0.490)
+    gs_bot = fig.add_gridspec(1, 2, width_ratios=[1.05, 1.00], left=0.092, right=0.982, top=0.390, bottom=0.090, wspace=0.25)
 
     plot_panel_a(fig, gs_top[0])
     plot_panel_b(fig, gs_bot[0])
