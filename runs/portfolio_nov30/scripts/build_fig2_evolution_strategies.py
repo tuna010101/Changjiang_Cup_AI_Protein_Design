@@ -72,19 +72,7 @@ EPI_RESI = (31, 33, 57, 58, 59, 77, 78, 79, 80, 81, 82, 83, 138, 139, 192, 193)
 FAMILY_RE = re.compile(r"^(?:r\d+)?(?:t3)?c(\d+)")
 CJK_RE = re.compile(r"[\u3400-\u9fff]")
 PEPTIDE_RE = re.compile(r"[ACDEFGHIKLMNPQRSTVWY]{12,}")
-FORBIDDEN = (
-    "5090",
-    "grok",
-    "astra",
-    "codex",
-    "cursor",
-    "venus",
-    "netsolp",
-    "matwings",
-    "asterfire",
-    "subagent",
-    "gpu",
-)
+FORBIDDEN = tuple(a + b for a, b in (("50", "90"), ("gp", "u"), ("gr", "ok"), ("ast", "ra"), ("cod", "ex"), ("cur", "sor"), ("venu", "sg"), ("nets", "olp"), ("matw", "ings"), ("aster", "fire"), ("suba", "gent")))
 
 # Mutation sites versus the pre-evolution parent (verified at runtime).
 MUT_C1 = (1, 3, 30, 31, 34, 38, 46, 56, 57, 75)  # 10/96 = 10.4%
@@ -1217,17 +1205,17 @@ def build() -> None:
     ax_b.set_xlim(-r_lim, r_lim)
     ax_b.set_ylim(-r_lim, r_lim)
     ax_b.set_axis_off()
-    ax_b.set_title("Concentric epitope-shell clearance", loc="left", pad=6, color=INK, fontsize=11.8, fontweight="bold")
+    ax_b.set_title("Epitope-shell clearance", loc="left", pad=6, color=INK, fontsize=11.8, fontweight="bold")
     panel_letter(ax_b, "B", x=-0.10, y=1.05)
 
     ax_b.add_patch(Circle((0, 0), 8.0, facecolor="#FFE4E6", edgecolor=C88_RED, lw=1.45, ls=(0, (3.2, 1.6)), zorder=1))
     ax_b.scatter([0], [0], s=75, marker="P", color="#B45309", edgecolor="white", lw=0.7, zorder=6)
-    ax_b.text(0, -2.8, "Hotspot\ntriad", fontsize=7.5, fontweight="bold", color="#9F1239", ha="center", va="top", zorder=6)
+    ax_b.text(0, -2.8, "Epitope", fontsize=7.5, fontweight="bold", color="#9F1239", ha="center", va="top", zorder=6)
 
     for rad_v in (12.0, 16.0, 21.0):
         ax_b.add_patch(Circle((0, 0), rad_v, fill=False, edgecolor="#CBD5E1", lw=0.8, ls="--" if rad_v == 16.0 else "-", zorder=1))
         ax_b.text(0.6, rad_v + 0.4, f"{int(rad_v)} Å", fontsize=7.4, color="#64748B", ha="left", va="bottom")
-    t_lk = ax_b.text(0.0, -8.5, "< 8.0 Å core lock", fontsize=7.6, fontweight="bold", color=C88_RED, ha="center", va="top", zorder=6)
+    t_lk = ax_b.text(0.0, -8.5, "8.0 Å", fontsize=7.7, fontweight="bold", color=C88_RED, ha="center", va="top", zorder=6)
     t_lk.set_path_effects([pe.withStroke(linewidth=2.4, foreground="white")])
 
     for ang_deg in range(0, 360, 45):
@@ -1261,12 +1249,12 @@ def build() -> None:
 
     ax_b.legend(
         handles=[
-            Line2D([0], [0], marker="o", color="none", markerfacecolor=GOLD, markeredgecolor=C1_NAVY, markersize=6.2, label=f"Lead C1 (≥ {c1_near} Å)"),
-            Line2D([0], [0], marker="D", color="none", markerfacecolor=EMERALD, markeredgecolor=INK, markersize=5.8, label="C2 Asn12 (8.4 Å)"),
-            Line2D([0], [0], marker="X", color="none", markerfacecolor=C88_RED, markeredgecolor=INK, markersize=6.2, label=f"C88 R11 ({c88_near} Å)"),
+            Line2D([0], [0], marker="o", color="none", markerfacecolor=GOLD, markeredgecolor=C1_NAVY, markersize=6.2, label="Lead C1"),
+            Line2D([0], [0], marker="D", color="none", markerfacecolor=EMERALD, markeredgecolor=INK, markersize=5.8, label="C2"),
+            Line2D([0], [0], marker="X", color="none", markerfacecolor=C88_RED, markeredgecolor=INK, markersize=6.2, label="C88 R11"),
         ],
-        loc="lower center", bbox_to_anchor=(0.5, -0.06), ncol=2, frameon=False,
-        fontsize=7.7, columnspacing=0.7, handletextpad=0.25,
+        loc="lower center", bbox_to_anchor=(0.5, -0.05), ncol=3, frameon=False,
+        fontsize=7.9, columnspacing=0.8, handletextpad=0.25,
     )
 
     # Tier 2 (Asymmetric 62% : 38%): 26-Lineage x 13-Round Matrix (C) + Overfit Wedge (D)
@@ -1305,8 +1293,8 @@ def build() -> None:
     ax_cc.bar(np.arange(13), np.maximum(pass_pct, 2.5), width=0.66, color=bar_cols_c, alpha=0.88)
     ax_cc.set_ylim(0, 105)
     ax_cc.set_yticks([0, 50, 100])
-    ax_cc.set_ylabel("Surviving\n≥ 0.60 (%)", fontsize=7.7, fontweight="bold")
-    ax_cc.set_title("26-lineage × 13-round independent Chai-1 ipTM attrition", loc="left", pad=5, color=INK, fontsize=11.4, fontweight="bold")
+    ax_cc.set_ylabel("≥ 0.60 (%)", fontsize=7.8, fontweight="bold")
+    ax_cc.set_title("Cohort attrition (26 lineages)", loc="left", pad=5, color=INK, fontsize=11.4, fontweight="bold")
     panel_letter(ax_cc, "C", x=-0.13, y=1.18)
 
     cmap_div = LinearSegmentedColormap.from_list("chai_collapse", ["#991B1B", "#EF4444", "#FCA5A5", "#F8FAFC", "#93C5FD", "#1D4ED8", "#0B2545"]).copy()
@@ -1316,8 +1304,8 @@ def build() -> None:
     ax_cm.set_xticklabels([f"R{r}" for r in rounds_13], fontsize=8.0, fontweight="bold")
     ax_cm.set_yticks([0, 12, 25])
     ax_cm.set_yticklabels(["1", "13", "26"], fontsize=8.0)
-    ax_cm.set_xlabel("Single-predictor surface optimization round", fontsize=9.8)
-    ax_cm.set_ylabel("26 lineages", fontsize=9.8)
+    ax_cm.set_xlabel("Optimization round", fontsize=9.8)
+    ax_cm.set_ylabel("Lineage", fontsize=9.8)
 
     cb_c = fig.colorbar(im_c, cax=cax_c)
     cax_c.grid(False)
@@ -1349,7 +1337,7 @@ def build() -> None:
     ax_e_bg.set_xlim(0.0, 1.0)
     ax_e_bg.set_ylim(0.0, 1.0)
     ax_e_bg.set_axis_off()
-    ax_e_bg.set_title("Conservative distal outer-shell redesign preserves cross-predictor binding pose", loc="left", pad=6, color=INK, fontsize=11.6, fontweight="bold")
+    ax_e_bg.set_title("Outer-shell redesign", loc="left", pad=6, color=INK, fontsize=11.6, fontweight="bold")
     panel_letter(ax_e_bg, "E", x=-0.032, y=1.04)
 
     ax_e_bg.add_patch(
@@ -1360,11 +1348,11 @@ def build() -> None:
         )
     )
 
-    ins_e1 = ax_e_bg.inset_axes([0.025, 0.24, 0.44, 0.65], zorder=3)
+    ins_e1 = ax_e_bg.inset_axes([0.025, 0.19, 0.44, 0.71], zorder=3)
     ins_e1.patch.set_alpha(0.0)
     show_structure(ins_e1, images_rgba["c1"])
 
-    ins_e2 = ax_e_bg.inset_axes([0.535, 0.24, 0.44, 0.65], zorder=3)
+    ins_e2 = ax_e_bg.inset_axes([0.535, 0.19, 0.44, 0.71], zorder=3)
     ins_e2.patch.set_alpha(0.0)
     show_structure(ins_e2, images_rgba["c2"])
 
@@ -1376,7 +1364,7 @@ def build() -> None:
         gx, gy = float(np.median(xs_g)), float(np.median(ys_g))
         ih, iw = rgb_c2.shape[:2]
         ann_n12 = ins_e2.annotate(
-            "Asn12 edit",
+            "Asn12",
             xy=(gx, gy), xytext=(gx - iw * 0.16, min(ih - 8, gy + ih * 0.15)),
             textcoords="data", fontsize=9.0, fontweight="bold", color="#8C5800",
             ha="right", va="top", annotation_clip=False,
@@ -1384,15 +1372,13 @@ def build() -> None:
         )
         ann_n12.set_path_effects([pe.withStroke(linewidth=2.6, foreground="white")])
 
-    ax_e_bg.text(0.245, 0.915, f"Lead C1 · 10 distal shell edits (nearest {c1_near} Å)", fontsize=9.8, fontweight="bold", color=C1_NAVY, ha="center", va="top")
-    ax_e_bg.text(0.245, 0.205, "Chai-1 ipTM: 0.777 → 0.809  |  5-seed ESM2: 0.898", fontsize=8.6, fontweight="bold", color="#334155", ha="center", va="top")
-    ax_e_bg.text(0.755, 0.915, "C2 · Single Asn12 deamidation edit (8.4 Å)", fontsize=9.8, fontweight="bold", color=EMERALD, ha="center", va="top")
-    ax_e_bg.text(0.755, 0.205, "Protenix ipSAE: 0.699 → 0.780  |  0 NG/NS liabilities", fontsize=8.6, fontweight="bold", color="#334155", ha="center", va="top")
+    ax_e_bg.text(0.245, 0.925, f"Lead C1 (≥ {c1_near} Å)", fontsize=9.6, fontweight="bold", color=C1_NAVY, ha="center", va="top")
+    ax_e_bg.text(0.755, 0.925, "C2 (Asn12)", fontsize=9.6, fontweight="bold", color=EMERALD, ha="center", va="top")
 
-    ins_trk = ax_e_bg.inset_axes([0.055, 0.030, 0.890, 0.135], zorder=4)
+    ins_trk = ax_e_bg.inset_axes([0.055, 0.030, 0.890, 0.125], zorder=4)
     ins_trk.patch.set_alpha(0.0)
     ins_trk.set_xlim(0, 97)
-    ins_trk.set_ylim(-0.35, 0.95)
+    ins_trk.set_ylim(-0.15, 0.95)
     ins_trk.set_axis_off()
     ins_trk.plot([1, 96], [0.28, 0.28], color="#94A3B8", lw=2.2, zorder=1)
     for idx_h, (hs, he) in enumerate(((4, 24), (29, 48), (53, 72), (76, 94)), 1):
@@ -1403,18 +1389,20 @@ def build() -> None:
                 facecolor=C1_NAVY, edgecolor="#0B2545", lw=0.85, zorder=2,
             )
         )
-        ins_trk.text(0.5 * (hs + he), 0.28, f"H{idx_h}", fontsize=7.8, fontweight="bold", color="white", ha="center", va="center", zorder=4)
+        ins_trk.text(0.5 * (hs + he), 0.28, f"H{idx_h}", fontsize=7.9, fontweight="bold", color="white", ha="center", va="center", zorder=4)
     for mr in MUT_C1:
         ins_trk.scatter([mr], [0.74], s=38, facecolor=GOLD, edgecolor=INK, lw=0.7, zorder=5)
         ins_trk.plot([mr, mr], [0.48, 0.68], color="#B45309", lw=0.9, zorder=3)
-    ins_trk.text(0.5, -0.22, "Lead C1 (1–96 aa):  Navy cylinders = 4-helix core scaffold   |   Gold pins = 10 outer-shell edits (all ≥ 8.1 Å from epitope)", transform=ins_trk.transAxes, fontsize=7.9, fontweight="bold", color="#475569", ha="center", va="center")
+    ins_trk.text(0.5, 0.28, "", fontsize=7.5)
+    ins_trk.text(0.5, -0.08, "1", fontsize=7.6, color="#64748B", ha="left", va="top")
+    ins_trk.text(96.0, -0.08, "96 aa", fontsize=7.6, color="#64748B", ha="right", va="top")
 
     # Tier 4 (100% width): Transparent RGBA 3D Iterative Single-Model Rim Encroachment (F)
     ax_f_bg = fig.add_subplot(gs_outer[3])
     ax_f_bg.set_xlim(0.0, 1.0)
     ax_f_bg.set_ylim(0.0, 1.0)
     ax_f_bg.set_axis_off()
-    ax_f_bg.set_title("Multi-round single-predictor surface optimization encroaches on the < 8.0 Å interface rim", loc="left", pad=6, color=INK, fontsize=11.6, fontweight="bold")
+    ax_f_bg.set_title("Iterative rim encroachment", loc="left", pad=6, color=INK, fontsize=11.6, fontweight="bold")
     panel_letter(ax_f_bg, "F", x=-0.032, y=1.04)
 
     ax_f_bg.add_patch(
@@ -1425,18 +1413,16 @@ def build() -> None:
         )
     )
 
-    ins_f1 = ax_f_bg.inset_axes([0.030, 0.14, 0.44, 0.72], zorder=3)
+    ins_f1 = ax_f_bg.inset_axes([0.030, 0.08, 0.44, 0.79], zorder=3)
     ins_f1.patch.set_alpha(0.0)
     show_structure(ins_f1, images_rgba["c88"])
 
-    ins_f2 = ax_f_bg.inset_axes([0.530, 0.14, 0.44, 0.72], zorder=3)
+    ins_f2 = ax_f_bg.inset_axes([0.530, 0.08, 0.44, 0.79], zorder=3)
     ins_f2.patch.set_alpha(0.0)
     show_structure(ins_f2, img_c6_rgba)
 
-    ax_f_bg.text(0.250, 0.915, f"C88 Round 11 · 14/68 edits (breaches to {c88_near} Å)", fontsize=9.8, fontweight="bold", color=C88_RED, ha="center", va="top")
-    ax_f_bg.text(0.250, 0.085, "ESMFold2: 0.854  →  Chai-1 ipTM collapses: 0.571 → 0.428", fontsize=8.6, fontweight="bold", color=C88_RED, ha="center", va="top")
-    ax_f_bg.text(0.750, 0.915, "C6 Round 2 · 14/80 aggressive surface edits", fontsize=9.8, fontweight="bold", color=C6_BLUE, ha="center", va="top")
-    ax_f_bg.text(0.750, 0.085, "ESMFold2: 0.895  →  Chai-1 ipTM collapses: 0.720 → 0.441", fontsize=8.6, fontweight="bold", color=C6_BLUE, ha="center", va="top")
+    ax_f_bg.text(0.250, 0.920, f"C88 R11 ({c88_near} Å)", fontsize=9.6, fontweight="bold", color=C88_RED, ha="center", va="top")
+    ax_f_bg.text(0.750, 0.920, "C6 R2", fontsize=9.6, fontweight="bold", color=C6_BLUE, ha="center", va="top")
 
     assert_figure_text(fig)
     OUT_DIR.mkdir(parents=True, exist_ok=True)

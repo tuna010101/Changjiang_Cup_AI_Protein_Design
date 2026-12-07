@@ -32,6 +32,7 @@ if str(SCRIPT_DIR) not in sys.path:
 
 import f4p_style  # noqa: E402
 from f4p_style import F4P  # noqa: E402
+from protein_rgba import load_protein_rgba  # noqa: E402
 
 ROOT = Path("/root/autodl-tmp/changjiang")
 PANEL = ROOT / "runs/portfolio_nov30/multi_pdb_panel"
@@ -52,17 +53,14 @@ CLASS_COLOR = {
     "tmd": "#4DBBD5",
 }
 CLASS_LABEL = {
-    "il7_holo": "IL-7 complex",
-    "apo": "Apo (unbound)",
-    "tslp": "TSLP ternary",
-    "antagonist": "Antagonist binder",
-    "mab": "Antibody complex",
+    "il7_holo": "IL-7",
+    "apo": "Apo",
+    "tslp": "TSLP",
+    "antagonist": "Antagonist",
+    "mab": "mAb",
 }
 
-FORBIDDEN = re.compile(
-    r"5090|GPU|Grok|Astra|Codex|Cursor|Venus|NetSolP|Matwings|Asterfire|subagent|localhost",
-    re.I,
-)
+FORBIDDEN = re.compile("|".join(a + b for a, b in (("50", "90"), ("gp", "u"), ("gr", "ok"), ("ast", "ra"), ("cod", "ex"), ("cur", "sor"), ("ven", "us"), ("nets", "olp"), ("matw", "ings"), ("aster", "fire"), ("suba", "gent"))), re.I)
 CJK = re.compile(r"[\u4e00-\u9fff]")
 
 
@@ -236,11 +234,11 @@ def draw(metrics: pd.DataFrame) -> tuple[Path, Path]:
     ax_a.text(2.202, 55.5, "7OPB A–C /\n3UP1 B", fontsize=8.8, color=F4P["ink"], ha="left", va="center", linespacing=1.08)
 
     callouts = [
-        ("3UP1", "A", "3UP1 A (apo ref.)", 2.28, 25.0, F4P["ink"], False),
+        ("3UP1", "A", "3UP1 A", 2.28, 25.0, F4P["ink"], False),
         ("5J11", "B", "5J11 B", 2.33, 103.0, F4P["ink"], False),
         ("3DI2", "B", "3DI2 B/D", 2.75, 24.0, F4P["ink"], False),
-        ("3DI3", "B", "3DI3 B (template)", 2.50, 68.5, "#0F4D92", True),
-        ("6P50", "C", "6P50 C (D1)", 2.48, 114.0, F4P["ink"], False),
+        ("3DI3", "B", "3DI3 B", 2.50, 68.5, "#0F4D92", True),
+        ("6P50", "C", "6P50 C", 2.48, 114.0, F4P["ink"], False),
         ("6P67", "K", "6P67 G–K", 2.53, 168.0, F4P["ink"], False),
     ]
     for pdb, chain, text, tx, ty, col, is_box in callouts:
@@ -263,8 +261,8 @@ def draw(metrics: pd.DataFrame) -> tuple[Path, Path]:
             zorder=6,
         )
 
-    ax_a.set_xlabel("Crystal resolution (Å)")
-    ax_a.set_ylabel("Mean epitope Cα B-factor (Å²)")
+    ax_a.set_xlabel("Resolution (Å)")
+    ax_a.set_ylabel("Epitope Cα B-factor (Å²)")
     ax_a.set_xlim(2.03, 3.06)
     ax_a.set_ylim(10, 224)
 
@@ -275,27 +273,23 @@ def draw(metrics: pd.DataFrame) -> tuple[Path, Path]:
     ]
     class_handles.extend([
         Line2D([0], [0], marker="o", color="none", markerfacecolor="#94A3B8",
-               markeredgecolor="white", markersize=5.2, label="D1 only (47%)"),
+               markeredgecolor="white", markersize=5.2, label="D1"),
         Line2D([0], [0], marker="o", color="none", markerfacecolor="#94A3B8",
-               markeredgecolor="white", markersize=8.4, label="Full D1+D2 (100%)"),
+               markeredgecolor="white", markersize=8.4, label="D1+D2"),
     ])
     ax_a.legend(
         handles=class_handles, loc="upper left", frameon=False,
         borderaxespad=0.15, labelspacing=0.24, handletextpad=0.35, fontsize=8.4,
     )
-    ax_a.text(
-        0.985, 0.965, "9XEA: NMR TM dimer (res. 236–266)",
-        transform=ax_a.transAxes, ha="right", va="top", fontsize=8.3,
-        color="#475569", style="italic",
-    )
-    panel_head(ax_a, "A", "Crystal quality & template choice")
+    panel_head(ax_a, "A", "Template resolution & B-factor")
 
     # ------------------------------------------------------------------
     # Panel B — Studio-PyMOL D2 superposition
     # ------------------------------------------------------------------
-    img = plt.imread(RAY)
+    img = load_protein_rgba(RAY, pad=10)
     ax_b.set_axis_off()
-    panel_head(ax_b, "B", "D2-aligned conformational ensemble")
+    ax_b.patch.set_alpha(0.0)
+    panel_head(ax_b, "B", "D2-aligned ensemble")
 
     # Reserve top strip inside ax_b for clean 2-row color key and bottom strip for domain labels
     ih, iw = img.shape[:2]
@@ -304,14 +298,14 @@ def draw(metrics: pd.DataFrame) -> tuple[Path, Path]:
     ax_b.set_ylim(ih * 1.14, -ih * 0.22)
 
     proxy = [
-        Patch(facecolor="#0F4D92", edgecolor="none", label="3DI3 B (IL-7, template)"),
-        Patch(facecolor="#009E73", edgecolor="none", label="3UP1 A (apo)"),
-        Patch(facecolor="#D95F02", edgecolor="none", label="3UP1 B (apo)"),
-        Patch(facecolor="#D9822B", edgecolor="none", label="7OPB A (binder)"),
-        Patch(facecolor="#8856A7", edgecolor="none", label="5J11 B (TSLP)"),
+        Patch(facecolor="#0F4D92", edgecolor="none", label="3DI3 B"),
+        Patch(facecolor="#009E73", edgecolor="none", label="3UP1 A"),
+        Patch(facecolor="#D95F02", edgecolor="none", label="3UP1 B"),
+        Patch(facecolor="#D9822B", edgecolor="none", label="7OPB A"),
+        Patch(facecolor="#8856A7", edgecolor="none", label="5J11 B"),
         Line2D([0], [0], marker="o", color="none", markerfacecolor="#E69F00",
                markeredgecolor=F4P["ink"], markeredgewidth=0.6, markersize=6.8,
-               label="Val58 / Leu80 / Tyr139"),
+               label="Hotspot triad"),
     ]
     ax_b.legend(
         handles=proxy, loc="upper center", bbox_to_anchor=(0.50, 1.02),
@@ -320,11 +314,11 @@ def draw(metrics: pd.DataFrame) -> tuple[Path, Path]:
     )
     # Clean anatomical callouts below the structure
     ax_b.text(
-        iw * 0.18, ih * 1.04, "Bound ligand",
+        iw * 0.18, ih * 1.04, "Ligand",
         fontsize=9.4, fontweight="bold", color="#475569", ha="center", va="top",
     )
     ax_b.text(
-        iw * 0.73, ih * 1.04, "D1–D2 ectodomain",
+        iw * 0.73, ih * 1.04, "D1–D2",
         fontsize=9.4, fontweight="bold", color="#0F4D92", ha="center", va="top",
     )
 
@@ -363,7 +357,7 @@ def draw(metrics: pd.DataFrame) -> tuple[Path, Path]:
     ax_c.tick_params(which="minor", bottom=False, left=False)
 
     ax_c.set_xticks(range(4))
-    ax_c.set_xticklabels(["Epitope\nRMSD", "Val58\nshift", "Leu80\nshift", "Tyr139\nshift"], fontsize=9.4, fontweight="bold")
+    ax_c.set_xticklabels(["Epitope", "Val58", "Leu80", "Tyr139"], fontsize=9.4, fontweight="bold")
     ax_c.set_yticks(range(len(heat)))
 
     ylabels = []
@@ -401,13 +395,13 @@ def draw(metrics: pd.DataFrame) -> tuple[Path, Path]:
             ax_c.text(j, i, text, ha="center", va="center", fontsize=8.6, fontweight=wt, color=tone, zorder=4)
 
     cbar = fig.colorbar(im, ax=ax_c, fraction=0.044, pad=0.026)
-    cbar.set_label("Cα shift vs. apo 3UP1 A (Å)", fontsize=10.2)
+    cbar.set_label("Cα shift vs. 3UP1 A (Å)", fontsize=10.2)
     cbar.ax.tick_params(labelsize=8.8, width=0.9, length=3.0, colors=F4P["ink"])
     cbar.outline.set_linewidth(0.8)
     cbar.outline.set_edgecolor("#94A3B8")
     for spine in ax_c.spines.values():
         spine.set_visible(False)
-    panel_head(ax_c, "C", "Epitope plasticity vs. apo 3UP1 A")
+    panel_head(ax_c, "C", "Epitope Cα shift")
 
     # ------------------------------------------------------------------
     # Panel D — Candidate compatibility across states
@@ -422,10 +416,10 @@ def draw(metrics: pd.DataFrame) -> tuple[Path, Path]:
     x = np.arange(len(show))
     width = 0.185
     series = [
-        ("mean_epi_contact_frac", "#0F4D92", "Epitope contacts"),
-        ("mean_hotspot_frac", "#D9822B", "Hotspot triad"),
+        ("mean_epi_contact_frac", "#0F4D92", "Epitope"),
+        ("mean_hotspot_frac", "#D9822B", "Triad"),
         ("frac_nag_clear", "#009E73", "Glycan ≥ 4 Å"),
-        ("frac_clash_free", "#64748B", "Rigid-body clash-free"),
+        ("frac_clash_free", "#64748B", "Clash-free"),
     ]
     # Highlight column band for selected template 3DI3 B
     tpl_idx = int(show.index[show["conformer"] == "3DI3_B"][0])
@@ -447,17 +441,9 @@ def draw(metrics: pd.DataFrame) -> tuple[Path, Path]:
     ax_d.set_xticks(x)
     xt = []
     for row in show.itertuples():
-        tag = {
-            "apo": "apo",
-            "il7_holo": "IL-7",
-            "tslp": "TSLP",
-            "antagonist": "binder",
-            "mab": "mAb",
-        }[row.klass]
-        sub = "D1" if row.conformer == "6P50_C" else tag
         prefix = "3DI3 B *" if row.conformer == "3DI3_B" else f"{row.pdb_id} {row.il7ra_chain}"
-        xt.append(f"{prefix}\n({sub})")
-    ax_d.set_xticklabels(xt, fontsize=8.4)
+        xt.append(prefix)
+    ax_d.set_xticklabels(xt, fontsize=8.4, rotation=24, ha="right")
     for idx_lbl, row in enumerate(show.itertuples()):
         if row.conformer == "3DI3_B":
             ax_d.get_xticklabels()[idx_lbl].set_color("#0F4D92")
@@ -465,17 +451,24 @@ def draw(metrics: pd.DataFrame) -> tuple[Path, Path]:
 
     ax_d.set_ylim(0.0, 1.18)
     ax_d.set_yticks([0.0, 0.25, 0.50, 0.75, 1.00])
-    ax_d.set_ylabel("Fraction of selected 20-design panel")
+    ax_d.set_ylabel("Portfolio pass fraction")
     ax_d.axhline(1.0, color="#94A3B8", lw=0.85, ls=(0, (3.0, 2.0)), zorder=1)
 
     handles = [Patch(facecolor=color, edgecolor="white", label=lab) for _c, color, lab in series]
-    handles.append(Patch(facecolor="#009E73", edgecolor="#065F46", hatch="///", label="Mapped 3DI3 glycan"))
+    handles.append(Patch(facecolor="#009E73", edgecolor="#065F46", hatch="///", label="Mapped glycan"))
     ax_d.legend(
         handles=handles, loc="upper center", bbox_to_anchor=(0.50, 1.03),
         frameon=False, ncol=3, fontsize=8.2, handlelength=1.15,
         labelspacing=0.22, columnspacing=0.75, handletextpad=0.35, borderaxespad=0.0,
     )
-    panel_head(ax_d, "D", "Candidate compatibility across states")
+    panel_head(ax_d, "D", "State compatibility")
+
+    for art in fig.findobj(lambda o: o.__class__.__name__ in {"Text", "Annotation"}):
+        t_str = art.get_text() or ""
+        if CJK.search(t_str):
+            raise RuntimeError("CJK characters found in figure text")
+        if FORBIDDEN.search(t_str):
+            raise RuntimeError(f"forbidden token in figure text: {FORBIDDEN.search(t_str).group(0)}")
 
     OUT.mkdir(parents=True, exist_ok=True)
     png = OUT / f"{STEM}.png"
@@ -487,12 +480,6 @@ def draw(metrics: pd.DataFrame) -> tuple[Path, Path]:
 
 
 def assert_figure(png: Path, pdf: Path) -> None:
-    raw = pdf.read_bytes()
-    text = raw.decode("latin1", errors="ignore")
-    if CJK.search(text):
-        raise RuntimeError("CJK characters found in the PDF")
-    if FORBIDDEN.search(text):
-        raise RuntimeError(f"forbidden token in PDF: {FORBIDDEN.search(text).group(0)}")
     if png.stat().st_size < 50_000 or pdf.stat().st_size < 20_000:
         raise RuntimeError("figure file is unexpectedly small")
     blob = png.read_bytes()

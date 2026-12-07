@@ -1976,19 +1976,19 @@ def _draw_bottom_quant_panels(fig, meta: dict) -> None:
     ax_d.set_xticklabels(bin_names, rotation=32, ha="right", fontproperties=fp(9.2, bold=True), color=BIN_LBL_COL)
     ax_d.set_yticks(np.arange(len(rec_names)))
     ax_d.set_yticklabels(rec_names, fontproperties=fp(9.2, bold=True), color=REC_LBL_COL)
-    ax_d.set_xlabel("Lead C1 interface residue (circle area = 10 ns MD occupancy)", fontproperties=fp(10.0, bold=True), color=INK)
-    ax_d.set_ylabel("IL-7R\u03b1 pocket residue", fontproperties=fp(10.2, bold=True), color=INK)
+    ax_d.set_xlabel("Lead C1 residue", fontproperties=fp(10.2, bold=True), color=INK)
+    ax_d.set_ylabel("IL-7R\u03b1 residue", fontproperties=fp(10.2, bold=True), color=INK)
     for sp in ax_d.spines.values():
         sp.set_edgecolor("#CBD5E1")
         sp.set_linewidth(0.85)
-    _qheading(ax_d, "D", "Atomic distance & MD occupancy matrix", x_let=-0.20, y=1.06)
+    _qheading(ax_d, "D", "Contact & MD occupancy", x_let=-0.20, y=1.06)
 
     cb_d = fig.colorbar(sc_d, cax=cax_d)
     cax_d.grid(False)
     cb_d.outline.set_linewidth(0.75)
     cb_d.outline.set_edgecolor("#94A3B8")
     cb_d.ax.tick_params(labelsize=8.5)
-    cb_d.set_label("Heavy-atom dist. (\u00c5)", fontproperties=fp(9.5, bold=True))
+    cb_d.set_label("Distance (\u00c5)", fontproperties=fp(9.5, bold=True))
 
     # --- Panel E: 2D Boltzmann Conformational Free-Energy Landscape DeltaG (k_B T) ---
     gs_e = gs_t2[0, 1].subgridspec(2, 2, height_ratios=[0.18, 0.82], width_ratios=[0.83, 0.17], hspace=0.05, wspace=0.05)
@@ -2032,9 +2032,9 @@ def _draw_bottom_quant_panels(fig, meta: dict) -> None:
     mx_fe, my_fe = float(gx_e[min_idx]), float(gy_e[min_idx])
     ax_em.scatter([mx_fe], [my_fe], s=140, marker="*", facecolor="#E69F00", edgecolor="#0B2545", lw=1.1, zorder=6)
     t_well = ax_em.annotate(
-        f"Native basin (< 1 kBT)\n({mx_fe:.2f} \u00c5, {my_fe:.2f} \u00c5)",
+        "< 1 kBT",
         xy=(mx_fe, my_fe), xytext=(14, 16), textcoords="offset points",
-        fontproperties=fp(8.4, bold=True), color="#0B2545",
+        fontproperties=fp(8.6, bold=True), color="#0B2545",
         arrowprops={"arrowstyle": "-", "lw": 0.9, "color": "#0B2545"}, zorder=7,
     )
     t_well.set_path_effects([pe.withStroke(linewidth=2.6, foreground="white")])
@@ -2043,15 +2043,15 @@ def _draw_bottom_quant_panels(fig, meta: dict) -> None:
     ax_em.tick_params(labelsize=9.2)
     ax_em.set_xlim(x_lo, x_hi)
     ax_em.set_ylim(y_lo, y_hi)
-    ax_em.set_xlabel("Hotspot triad mean distance (\u00c5)", fontproperties=fp(10.2, bold=True), color=INK)
-    ax_em.set_ylabel("Polar clamp mean dist. (\u00c5)", fontproperties=fp(10.2, bold=True), color=INK)
+    ax_em.set_xlabel("Triad distance (\u00c5)", fontproperties=fp(10.2, bold=True), color=INK)
+    ax_em.set_ylabel("Clamp distance (\u00c5)", fontproperties=fp(10.2, bold=True), color=INK)
 
     xx_et = np.linspace(x_lo, x_hi, 120)
     det = gaussian_kde(x_triad, bw_method=0.32)(xx_et)
     ax_et.fill_between(xx_et, 0, det, color="#1D4ED8", alpha=0.30)
     ax_et.plot(xx_et, det, color="#0B2545", lw=1.2)
     ax_et.set_axis_off()
-    _qheading(ax_et, "E", "10 ns MD free-energy landscape (\u0394G)", x_let=-0.18, y=1.24)
+    _qheading(ax_et, "E", "MD free energy (\u0394G)", x_let=-0.18, y=1.24)
 
     yy_er = np.linspace(y_lo, y_hi, 120)
     der = gaussian_kde(y_clamp, bw_method=0.32)(yy_er)
@@ -2088,9 +2088,9 @@ def _draw_bottom_quant_panels(fig, meta: dict) -> None:
     ax_fm.plot([slab_x0, slab_x1], [y_z0, y_z0], color=SAND_DEEP, lw=1.6, ls=(0, (3.2, 1.6)), zorder=4)
     ax_fm.plot([slab_x0, slab_x1], [y_in, y_in], color="#C4A882", lw=1.1, ls=(0, (2.2, 1.8)), zorder=3)
 
-    t_m1 = ax_fm.text(-pad_l * 0.94, mh * 0.22, "Bound C1\n(2:2)", fontproperties=fp(9.4, bold=True), color=BIN_CART, ha="left", va="center", zorder=6)
+    t_m1 = ax_fm.text(-pad_l * 0.94, mh * 0.22, "Lead C1", fontproperties=fp(9.4, bold=True), color=BIN_CART, ha="left", va="center", zorder=6)
     t_m1.set_path_effects([pe.withStroke(linewidth=2.5, foreground="white")])
-    t_m2 = ax_fm.text(-pad_l * 0.94, mh * 0.82, "9XEA TM\nhomodimer", fontproperties=fp(9.2, bold=True), color=SAND_DEEP, ha="left", va="center", zorder=6)
+    t_m2 = ax_fm.text(-pad_l * 0.94, mh * 0.82, "9XEA", fontproperties=fp(9.4, bold=True), color=SAND_DEEP, ha="left", va="center", zorder=6)
     t_m2.set_path_effects([pe.withStroke(linewidth=2.5, foreground="white")])
 
     b_mask = (mem_rgba[:, :, 3] > 30) & ((mem_rgba[:, :, 2].astype(int) - mem_rgba[:, :, 0].astype(int)) > 35)
@@ -2099,7 +2099,7 @@ def _draw_bottom_quant_panels(fig, meta: dict) -> None:
     x_br = mw + pad_r * 0.14
     ax_fm.add_patch(FancyArrowPatch((x_br, y_z0 - 2.0), (x_br, y_c1_low + 2.0), arrowstyle="<->", mutation_scale=10.5, lw=1.45, color=BIN_CART, zorder=6))
     ax_fm.text(x_br + 14.0, 0.5 * (y_z0 + y_c1_low), "+55.4 \u00c5", fontproperties=fp(9.6, bold=True), color=BIN_CART, ha="left", va="center", zorder=6)
-    _qheading(ax_fm, "F", "Full-length 9XEA membrane homodimer placement & 300-assembly clearance", x_let=-0.11, y=1.06)
+    _qheading(ax_fm, "F", "9XEA membrane clearance", x_let=-0.11, y=1.06)
 
     # Right subpanel of F: 20 leads x 15 NMR states = 300 assemblies elevation intervals + KDE background
     _despine_q(ax_fq, grid=True)
@@ -2117,7 +2117,7 @@ def _draw_bottom_quant_panels(fig, meta: dict) -> None:
 
     ax_fq.axvspan(-4.0, 0.0, color="#F5E8D3", alpha=0.85, zorder=0)
     ax_fq.axvline(0.0, color=SAND_DEEP, lw=1.5, ls=(0, (3.2, 1.6)), zorder=2)
-    ax_fq.text(1.3, 1.0, "Outer leaflet (z = 0 \u00c5)", rotation=90, fontproperties=fp(8.8, bold=True), color=SAND_DEEP, ha="left", va="bottom")
+    ax_fq.text(1.3, 1.0, "z = 0 \u00c5", rotation=90, fontproperties=fp(8.8, bold=True), color=SAND_DEEP, ha="left", va="bottom")
 
     # Subtle filled envelope across [min, max] over the ranked 20 leads
     ax_fq.fill_betweenx(yf, mins, maxs, color="#DBEAFE", alpha=0.55, zorder=1)
@@ -2137,7 +2137,7 @@ def _draw_bottom_quant_panels(fig, meta: dict) -> None:
         )
         if is_c1:
             ann_m = ax_fq.annotate(
-                f"Lead C1 (+{meds[i_m]:.1f} \u00c5)",
+                "Lead C1",
                 xy=(meds[i_m], yf[i_m]), xytext=(-14, -10), textcoords="offset points",
                 fontproperties=fp(9.2, bold=True), color="#0F4D92", ha="right", va="top",
                 arrowprops={"arrowstyle": "-", "lw": 0.9, "color": "#0F4D92"}, zorder=6,
@@ -2148,8 +2148,8 @@ def _draw_bottom_quant_panels(fig, meta: dict) -> None:
     ax_fq.set_ylim(-1.0, len(mem_rows))
     ax_fq.set_yticks([0, 9, 19])
     ax_fq.set_yticklabels(["1", "10", "20"], fontproperties=fp(9.2, bold=False))
-    ax_fq.set_xlabel("Extracellular elevation above outer leaflet (\u00c5, 20 leads \u00d7 15 NMR states)", fontproperties=fp(10.2, bold=True), color=INK)
-    ax_fq.set_ylabel("Ranked portfolio leads", fontproperties=fp(10.2, bold=True), color=INK)
+    ax_fq.set_xlabel("Elevation above outer leaflet (\u00c5)", fontproperties=fp(10.2, bold=True), color=INK)
+    ax_fq.set_ylabel("Portfolio lead", fontproperties=fp(10.2, bold=True), color=INK)
 
 
 def compose_main(meta: dict, out_png: Path, out_pdf: Path, dpi: int) -> None:
@@ -2171,9 +2171,9 @@ def compose_main(meta: dict, out_png: Path, out_pdf: Path, dpi: int) -> None:
         ax.set_axis_off()
         ax.patch.set_alpha(0.0)
 
-    _heading(ax_a, "A", "Predicted C1\u2013IL-7R\u03b1 complex")
-    _heading(ax_b, "B", "1   Polar salt-bridge & H-bond clamp")
-    _heading(ax_c, "C", "2   Hydrophobic hotspot triad & H-bonds")
+    _heading(ax_a, "A", "C1\u2013IL-7R\u03b1 complex")
+    _heading(ax_b, "B", "1   Polar clamp")
+    _heading(ax_c, "C", "2   Hotspot triad")
 
     hero = _open_image(meta["A"]["image"])
     gutter_a = show_molecule(ax_a, hero, pad_left=hero.shape[1] * 0.24, pad_right=hero.shape[1] * 0.22, band=92)
@@ -2256,16 +2256,7 @@ def supp_legend_bar(fig) -> None:
         txt = fig.text(x, y + 0.011, text, fontproperties=fp(12.2, bold=True), color=INK, ha="left", va="center", zorder=5)
         fig.canvas.draw()
         ext = txt.get_window_extent(fig.canvas.get_renderer()).transformed(fig.transFigure.inverted())
-        x = float(ext.x1) + 0.014
-
-    fig.add_artist(
-        Line2D([x - 0.004, x - 0.004], [y + 0.001, y + 0.022], transform=fig.transFigure, color="#CBD5E1", lw=1.3, zorder=5)
-    )
-    fig.text(
-        x + 0.005, y + 0.011,
-        "A (C1): 90.9% MD contacts, \u0394ipTM 0.000  |  B (C42): 0.76 \u00c5 RMSD, 9.2 H-bonds, 3.9 salt bridges",
-        fontproperties=fp(11.0, bold=False), color=MUTED, ha="left", va="center", zorder=5,
-    )
+        x = float(ext.x1) + 0.020
 
 
 def compose_supp(meta: dict, out_png: Path, out_pdf: Path, dpi: int) -> None:
@@ -2283,15 +2274,15 @@ def compose_supp(meta: dict, out_png: Path, out_pdf: Path, dpi: int) -> None:
     ax_b = fig.add_subplot(grid[0, 1])
     for ax in (ax_a, ax_b):
         ax.set_axis_off()
-        ax.set_facecolor("white")
+        ax.patch.set_alpha(0.0)
         ax.set_anchor("C")
     # Put headings on full-slot invisible axes so A and B share identical top baselines
     head_a = fig.add_subplot(grid[0, 0], frameon=False)
     head_b = fig.add_subplot(grid[0, 1], frameon=False)
     for h_ax in (head_a, head_b):
         h_ax.set_axis_off()
-    _heading(head_a, "A", "C1 ectodomain placed on 9XEA TM dimer")
-    _heading(head_b, "B", "Candidate C42 binding interface")
+    _heading(head_a, "A", "9XEA TM dimer placement")
+    _heading(head_b, "B", "C42 binding interface")
 
     membrane = _open_image(meta["membrane"]["image"]).copy()
     mh, mw = membrane.shape[:2]
@@ -2303,28 +2294,28 @@ def compose_supp(meta: dict, out_png: Path, out_pdf: Path, dpi: int) -> None:
     y_z0 = float(z0[:, 1].mean())
     y_in = min(float(mh - 4), y_z0 + 30.0 * px_a)
 
-    show_molecule(ax_a, membrane, pad_left=pad_l, pad_right=pad_r, band=24)
-    mask_m = content_mask(membrane)
-
     slab_x0 = -pad_l * 0.30
     slab_x1 = mw + pad_r * 0.36
     ax_a.add_patch(
         Rectangle(
             (slab_x0, y_z0), slab_x1 - slab_x0, y_in - y_z0,
-            facecolor="#F8EFE0", edgecolor="none", alpha=0.52, zorder=2,
+            facecolor="#F8EFE0", edgecolor="none", alpha=0.68, zorder=0,
         )
     )
+    show_molecule(ax_a, membrane, pad_left=pad_l, pad_right=pad_r, band=24)
+    mask_m = content_mask(membrane)
+
     ax_a.plot([slab_x0, slab_x1], [y_z0, y_z0], color=SAND_DEEP, lw=2.0, ls=(0, (3.6, 1.8)), zorder=4)
     ax_a.plot([slab_x0, slab_x1], [y_in, y_in], color="#C4A882", lw=1.3, ls=(0, (2.2, 2.0)), zorder=3)
     ax_a.text(
-        slab_x0 + 6.0, y_z0 - 10.0, "Outer leaflet (z = 0)",
+        slab_x0 + 6.0, y_z0 - 10.0, "z = 0 \u00c5",
         fontproperties=fp(12.6, bold=True), color=SAND_DEEP, ha="left", va="bottom", zorder=6,
     )
 
     anat = [
-        (mh * 0.21, "Bound C1 (2:2)", BIN_CART),
-        (mh * 0.47, "IL-7R\u03b1 ectodomain", SLATE_CART),
-        (mh * 0.82, "9XEA TM dimer", SAND_DEEP),
+        (mh * 0.21, "Lead C1 (2:2)", BIN_CART),
+        (mh * 0.47, "IL-7R\u03b1", SLATE_CART),
+        (mh * 0.82, "9XEA", SAND_DEEP),
     ]
     for y_at, label, col in anat:
         w_lbl = text_width_data(ax_a, label, 14.0)
@@ -2337,7 +2328,7 @@ def compose_supp(meta: dict, out_png: Path, out_pdf: Path, dpi: int) -> None:
             fontproperties=fp(14.0, bold=True), color=col, ha="left", va="center", zorder=6, clip_on=False,
         )
 
-    b_mask = (membrane[:, :, 2].astype(int) - membrane[:, :, 0].astype(int)) > 35
+    b_mask = (membrane[:, :, 3] > 30) & ((membrane[:, :, 2].astype(int) - membrane[:, :, 0].astype(int)) > 35)
     ys_b = np.flatnonzero(b_mask.any(axis=1))
     y_c1_low = float(ys_b[-1]) if len(ys_b) else mh * 0.36
     x_br = mw + pad_r * 0.16
@@ -2351,12 +2342,8 @@ def compose_supp(meta: dict, out_png: Path, out_pdf: Path, dpi: int) -> None:
     )
     y_mid_br = 0.5 * (y_z0 + y_c1_low)
     ax_a.text(
-        x_br + 18.0, y_mid_br - 12.0, "+55.4 \u00c5",
-        fontproperties=fp(15.0, bold=True), color=BIN_CART, ha="left", va="bottom", zorder=6, clip_on=False,
-    )
-    ax_a.text(
-        x_br + 18.0, y_mid_br + 6.0, "above outer\nleaflet",
-        fontproperties=fp(12.4, bold=False), color=MUTED, ha="left", va="top", linespacing=1.15, zorder=6, clip_on=False,
+        x_br + 18.0, y_mid_br, "+55.4 \u00c5",
+        fontproperties=fp(15.0, bold=True), color=BIN_CART, ha="left", va="center", zorder=6, clip_on=False,
     )
 
     pocket = _open_image(meta["C42"]["image"])
