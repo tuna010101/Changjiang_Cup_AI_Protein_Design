@@ -404,17 +404,8 @@ def single_hue():
 
 
 def _load_crop_rgb(path: Path, pad: int = 6) -> np.ndarray:
-    im = Image.open(path).convert("RGB")
-    arr = np.asarray(im)
-    if "thumbs" in str(path) and arr.shape[0] > 32 and arr.shape[1] > 32:
-        arr = arr[14:-14, 14:-14]
-    mask = np.any(arr < 248, axis=2)
-    if not mask.any():
-        return arr
-    ys, xs = np.where(mask)
-    y0, y1 = max(0, int(ys.min()) - pad), min(arr.shape[0], int(ys.max()) + pad + 1)
-    x0, x1 = max(0, int(xs.min()) - pad), min(arr.shape[1], int(xs.max()) + pad + 1)
-    return arr[y0:y1, x0:x1]
+    from protein_rgba import load_protein_rgba
+    return load_protein_rgba(path, pad=pad)
 
 
 def _embed_3d_card(
@@ -570,26 +561,28 @@ def draw(
     norm = Normalize(vmin=vmin, vmax=vmax)
     cmap = single_hue()
 
-    fig = plt.figure(figsize=(16.5, 9.8), facecolor="white")
-    grid = fig.add_gridspec(
-        2, 3,
-        width_ratios=[1.06, 0.96, 1.08],
-        height_ratios=[1.04, 1.00],
-        left=0.052,
-        right=0.980,
-        top=0.916,
-        bottom=0.070,
-        wspace=0.34,
-        hspace=0.35,
+    fig = plt.figure(figsize=(11.6, 17.6), facecolor="white")
+    gs_outer = fig.add_gridspec(
+        3, 1,
+        height_ratios=[1.15, 0.98, 1.14],
+        left=0.072,
+        right=0.975,
+        top=0.955,
+        bottom=0.042,
+        hspace=0.27,
     )
-    ax_a = fig.add_subplot(grid[0, 0])
-    ax_b = fig.add_subplot(grid[0, 1])
-    ax_c = fig.add_subplot(grid[0, 2])
-    ax_lit = fig.add_subplot(grid[1, 0])
-    gs_e = grid[1, 1].subgridspec(1, 2, width_ratios=[1.0, 0.045], wspace=0.06)
+    gs_t1 = gs_outer[0].subgridspec(1, 2, width_ratios=[1.38, 1.00], wspace=0.25)
+    gs_t2 = gs_outer[1].subgridspec(1, 2, width_ratios=[0.88, 1.08], wspace=0.26)
+    gs_t3 = gs_outer[2].subgridspec(1, 2, width_ratios=[0.82, 1.18], wspace=0.25)
+
+    ax_a = fig.add_subplot(gs_t1[0, 0])
+    ax_b = fig.add_subplot(gs_t1[0, 1])
+    ax_c = fig.add_subplot(gs_t2[0, 0])
+    ax_lit = fig.add_subplot(gs_t2[0, 1])
+    gs_e = gs_t3[0, 0].subgridspec(1, 2, width_ratios=[1.0, 0.048], wspace=0.06)
     ax_af2 = fig.add_subplot(gs_e[0, 0])
     cax_af2 = fig.add_subplot(gs_e[0, 1])
-    ax_d = fig.add_subplot(grid[1, 2])
+    ax_d = fig.add_subplot(gs_t3[0, 1])
 
     # ------------------------------------------------------------------
     # Panel A: Empirical 10-predictor consensus surface + 3D poses
@@ -676,7 +669,7 @@ def draw(
 
     fig.canvas.draw()
     pos_a = ax_a.get_position()
-    cax = fig.add_axes([pos_a.x0 + pos_a.width * 0.62, pos_a.y1 + 0.018, pos_a.width * 0.36, 0.014])
+    cax = fig.add_axes([pos_a.x0 + pos_a.width * 0.58, pos_a.y1 + 0.011, pos_a.width * 0.40, 0.009])
     sm = plt.cm.ScalarMappable(norm=norm, cmap=cmap)
     sm.set_array([])
     cbar = fig.colorbar(sm, cax=cax, orientation="horizontal")

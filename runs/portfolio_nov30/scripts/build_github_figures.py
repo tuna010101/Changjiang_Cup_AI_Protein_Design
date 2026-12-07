@@ -41,17 +41,12 @@ THUMBS_DIR = ROOT / "runs" / "portfolio_nov30" / "pymol_renders" / "thumbs"
 
 
 def _crop_rgb(path: Path, pad: int = 5) -> np.ndarray:
-    im = Image.open(path).convert("RGB")
-    arr = np.asarray(im)
-    if "thumbs" in str(path) and arr.shape[0] > 32 and arr.shape[1] > 32:
-        arr = arr[14:-14, 14:-14]
-    mask = np.any(arr < 248, axis=2)
-    if not mask.any():
-        return arr
-    ys, xs = np.where(mask)
-    y0, y1 = max(0, int(ys.min()) - pad), min(arr.shape[0], int(ys.max()) + pad + 1)
-    x0, x1 = max(0, int(xs.min()) - pad), min(arr.shape[1], int(xs.max()) + pad + 1)
-    return arr[y0:y1, x0:x1]
+    import sys as _sys
+    _sc = str(Path(__file__).resolve().parent)
+    if _sc not in _sys.path:
+        _sys.path.insert(0, _sc)
+    from protein_rgba import load_protein_rgba
+    return load_protein_rgba(path, pad=pad)
 
 
 def _add_3d_card(ax, path: Path, box_ax: tuple[float, float, float, float], label: str, edge_col: str, txt_col: str | None = None) -> None:
