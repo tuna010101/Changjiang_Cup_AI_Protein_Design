@@ -218,12 +218,12 @@ def plot_panel_a(fig, slot) -> None:
         ax.axis("off")
 
         # Crisp top accent rule + unified dark ink title with step badge
-        ax.plot([0.01, 0.99], [0.968, 0.968], color=st["color"], lw=2.8, solid_capstyle="butt", clip_on=False)
+        ax.plot([0.01, 0.99], [0.972, 0.972], color=st["color"], lw=2.8, solid_capstyle="butt", clip_on=False)
         ax.text(
             0.01,
             0.896,
             f"{st['step']}  {st['title']}",
-            fontsize=11.8,
+            fontsize=12.4,
             fontweight="bold",
             color=st["color"],
             ha="left",
@@ -231,28 +231,29 @@ def plot_panel_a(fig, slot) -> None:
         )
         ax.text(
             0.01,
-            0.812,
+            0.808,
             st["sub_top"],
-            fontsize=9.3,
-            color=F4P["dark_gray"],
+            fontsize=9.8,
+            color="#334155",
             ha="left",
             va="center",
         )
 
-        # Inset axes for crisp 3D molecular render
-        img_ax = ax.inset_axes([0.01, 0.215, 0.98, 0.56])
+        # Inset axes for crisp 3D molecular render (extra headroom for Stage 3 labels)
+        img_box = [0.01, 0.215, 0.98, 0.51] if st["step"] == "3" else [0.01, 0.215, 0.98, 0.55]
+        img_ax = ax.inset_axes(img_box)
         img_ax.imshow(st["img"], interpolation="lanczos")
         img_ax.axis("off")
 
         if st["step"] == "3":
-            img_ax.text(0.16, 0.99, "1-site", transform=img_ax.transAxes, fontsize=8.8, color=F4P["green_dark"], ha="center", va="bottom", fontweight="bold")
-            img_ax.text(0.53, 0.99, "Outer shell", transform=img_ax.transAxes, fontsize=8.8, color=F4P["blue_dark"], ha="center", va="bottom", fontweight="bold")
-            img_ax.text(0.87, 0.94, "Iterative", transform=img_ax.transAxes, fontsize=8.8, color=F4P["red_dark"], ha="center", va="bottom", fontweight="bold")
+            img_ax.text(0.15, 1.03, "1-site", transform=img_ax.transAxes, fontsize=9.4, color=F4P["green_dark"], ha="center", va="bottom", fontweight="bold", clip_on=False)
+            img_ax.text(0.52, 1.03, "Shell", transform=img_ax.transAxes, fontsize=9.4, color=F4P["blue_dark"], ha="center", va="bottom", fontweight="bold", clip_on=False)
+            img_ax.text(0.87, 0.98, "Iterative", transform=img_ax.transAxes, fontsize=9.4, color=F4P["red_dark"], ha="center", va="bottom", fontweight="bold", clip_on=False)
 
         # Concise two-line typographic callout at bottom
-        ax.plot([0.01, 0.99], [0.182, 0.182], color="#DCE1E7", lw=0.95)
-        ax.text(0.01, 0.118, st["lines"][0], fontsize=9.1, color=F4P["ink"], ha="left", va="center")
-        ax.text(0.01, 0.038, st["lines"][1], fontsize=9.0, color=F4P["dark_gray"], ha="left", va="center")
+        ax.plot([0.01, 0.99], [0.184, 0.184], color="#CBD5E1", lw=0.95)
+        ax.text(0.01, 0.118, st["lines"][0], fontsize=9.6, fontweight="bold", color=F4P["ink"], ha="left", va="center")
+        ax.text(0.01, 0.036, st["lines"][1], fontsize=9.4, color="#334155", ha="left", va="center")
 
     for col_idx, top_num, bot_lbl in transitions:
         ax_t = fig.add_subplot(sub[0, col_idx])
@@ -260,18 +261,18 @@ def plot_panel_a(fig, slot) -> None:
         ax_t.set_ylim(0.0, 1.0)
         ax_t.axis("off")
         arr = FancyArrowPatch(
-            (0.08, 0.50),
-            (0.92, 0.50),
+            (0.06, 0.50),
+            (0.94, 0.50),
             arrowstyle="-|>,head_length=0.38,head_width=0.22",
             mutation_scale=12.0,
-            lw=1.7,
-            color=F4P["dark_gray"],
+            lw=1.75,
+            color="#334155",
         )
         ax_t.add_patch(arr)
-        ax_t.text(0.50, 0.565, top_num, fontsize=9.8, fontweight="bold", color=F4P["ink"], ha="center", va="bottom")
-        ax_t.text(0.50, 0.435, bot_lbl, fontsize=8.8, color=F4P["dark_gray"], ha="center", va="top")
+        ax_t.text(0.50, 0.575, top_num, fontsize=10.4, fontweight="bold", color=F4P["ink"], ha="center", va="bottom")
+        ax_t.text(0.50, 0.425, bot_lbl, fontsize=9.4, color="#334155", ha="center", va="top")
 
-    f4p_style.add_panel_label(first_ax, "A", x=0.005, y=1.015, fontsize=16.5)
+    f4p_style.add_panel_label(first_ax, "A", x=0.005, y=1.018, fontsize=17.0)
 
 
 def load_refinement_pairs() -> list[dict]:
@@ -330,11 +331,11 @@ def plot_panel_b(fig, slot) -> None:
     # Threshold shading and vertical reference lines
     ax_orth.axvspan(0.67, 0.75, color="#F6CFCB", alpha=0.22, zorder=0, lw=0)
     ax_orth.axvline(0.75, color=F4P["mid_gray"], lw=1.15, ls=(0, (3.2, 1.8)), zorder=1)
-    ax_orth.text(0.745, 0.03, "0.75", transform=ax_orth.get_xaxis_transform(), fontsize=8.8, fontweight="bold", color=F4P["dark_gray"], ha="right", va="bottom")
+    ax_orth.text(0.743, 0.03, "0.75", transform=ax_orth.get_xaxis_transform(), fontsize=9.5, fontweight="bold", color="#334155", ha="right", va="bottom")
 
     ax_chai.axvspan(0.52, 0.60, color="#F6CFCB", alpha=0.22, zorder=0, lw=0)
     ax_chai.axvline(0.60, color=F4P["red_dark"], lw=1.15, ls=(0, (3.2, 1.8)), zorder=1)
-    ax_chai.text(0.594, 0.03, "0.60", transform=ax_chai.get_xaxis_transform(), fontsize=8.8, fontweight="bold", color=F4P["red_dark"], ha="right", va="bottom")
+    ax_chai.text(0.592, 0.03, "0.60", transform=ax_chai.get_xaxis_transform(), fontsize=9.5, fontweight="bold", color=F4P["red_dark"], ha="right", va="bottom")
 
     for y, r in zip(y_pos, rows):
         col_o = F4P["blue_dark"] if r["cluster"] == "C1" else F4P["green_dark"]
@@ -367,17 +368,17 @@ def plot_panel_b(fig, slot) -> None:
         d_orth = r["c_orth"] - r["p_orth"]
         if d_orth >= 0.04:
             txt = ax_orth.text(
-                r["c_orth"] + 0.011,
+                r["c_orth"] + 0.013,
                 y,
                 f"+{d_orth:.2f}",
-                fontsize=9.0,
+                fontsize=9.6,
                 fontweight="bold",
                 color=F4P["green_dark"],
                 ha="left",
                 va="center",
                 zorder=6,
             )
-            txt.set_path_effects([pe.withStroke(linewidth=2.4, foreground="white")])
+            txt.set_path_effects([pe.withStroke(linewidth=2.6, foreground="white")])
 
         # Right panel: Chai-1 ipTM
         ax_chai.plot([r["p_chai"], r["c_chai"]], [y, y], color=col_o, lw=1.8, alpha=0.85, zorder=2)
@@ -407,39 +408,39 @@ def plot_panel_b(fig, slot) -> None:
         )
         d_chai = r["c_chai"] - r["p_chai"]
         if d_chai >= 0.03:
-            dx_c = 0.023 if r["cluster"] == "C1" else 0.016
+            dx_c = 0.026 if r["cluster"] == "C1" else 0.018
             txt2 = ax_chai.text(
                 r["c_chai"] + dx_c,
                 y,
                 f"+{d_chai:.2f}",
-                fontsize=9.0,
+                fontsize=9.6,
                 fontweight="bold",
                 color=col_o,
                 ha="left",
                 va="center",
                 zorder=6,
             )
-            txt2.set_path_effects([pe.withStroke(linewidth=2.4, foreground="white")])
+            txt2.set_path_effects([pe.withStroke(linewidth=2.6, foreground="white")])
 
     ax_orth.set_yticks(y_pos)
-    ax_orth.set_yticklabels([r["label"] for r in rows], fontsize=9.8, fontweight="bold", color=F4P["ink"])
-    ax_orth.tick_params(axis="x", labelsize=9.2)
-    ax_orth.set_xlim(0.67, 0.905)
-    ax_orth.set_ylim(-0.58, n - 0.18)
-    ax_orth.set_xlabel("min(Protenix, Boltz-2) ipSAE", fontsize=10.6)
-    ax_orth.set_title("Redesign gain", loc="left", pad=12, fontsize=12.2, fontweight="bold")
+    ax_orth.set_yticklabels([r["label"] for r in rows], fontsize=10.2, fontweight="bold", color=F4P["ink"])
+    ax_orth.tick_params(axis="x", labelsize=9.6)
+    ax_orth.set_xlim(0.67, 0.915)
+    ax_orth.set_ylim(-0.62, n - 0.18)
+    ax_orth.set_xlabel("min(Protenix, Boltz-2) ipSAE", fontsize=11.0)
+    ax_orth.set_title("Score gain", loc="left", pad=12, fontsize=12.6, fontweight="bold")
     despine(ax_orth)
 
-    ax_chai.set_xlim(0.52, 0.915)
-    ax_chai.tick_params(axis="x", labelsize=9.2)
-    ax_chai.set_xlabel("Chai-1 ipTM", fontsize=10.6)
+    ax_chai.set_xlim(0.52, 0.925)
+    ax_chai.tick_params(axis="x", labelsize=9.6)
+    ax_chai.set_xlabel("Chai-1 ipTM", fontsize=11.0)
     ax_chai.tick_params(labelleft=False)
     despine(ax_chai)
 
     handles = [
-        Line2D([0], [0], marker="o", color="none", markerfacecolor="white", markeredgecolor=F4P["green_dark"], markeredgewidth=1.3, markersize=6.4, label="Unrefined"),
-        Line2D([0], [0], marker="o", color="none", markerfacecolor=F4P["green_dark"], markeredgecolor=F4P["ink"], markeredgewidth=0.6, markersize=6.6, label="Redesigned"),
-        Line2D([0], [0], marker="*", color="none", markerfacecolor=F4P["blue_dark"], markeredgecolor=F4P["ink"], markeredgewidth=0.6, markersize=9.4, label="Lead C1"),
+        Line2D([0], [0], marker="o", color="none", markerfacecolor="white", markeredgecolor=F4P["green_dark"], markeredgewidth=1.3, markersize=6.6, label="Unrefined"),
+        Line2D([0], [0], marker="o", color="none", markerfacecolor=F4P["green_dark"], markeredgecolor=F4P["ink"], markeredgewidth=0.6, markersize=6.8, label="Redesigned"),
+        Line2D([0], [0], marker="*", color="none", markerfacecolor=F4P["blue_dark"], markeredgecolor=F4P["ink"], markeredgewidth=0.6, markersize=9.6, label="Lead C1"),
     ]
     ax_chai.legend(
         handles=handles,
@@ -447,11 +448,11 @@ def plot_panel_b(fig, slot) -> None:
         bbox_to_anchor=(1.02, 1.02),
         ncol=3,
         frameon=False,
-        fontsize=9.0,
+        fontsize=9.5,
         handletextpad=0.28,
         columnspacing=0.65,
     )
-    f4p_style.add_panel_label(ax_orth, "B", x=-0.47, y=1.08, fontsize=16.5)
+    f4p_style.add_panel_label(ax_orth, "B", x=-0.52, y=1.08, fontsize=17.0)
 
 
 def read_dcd_xyz(path: Path) -> np.ndarray:
@@ -522,7 +523,7 @@ def rolling_mean(vals: np.ndarray, window: int = 11) -> np.ndarray:
 
 def plot_panel_c(fig, slot) -> None:
     """Authentic 10 ns explicit-solvent OpenMM binder fold Cα RMSD + aligned table & Lead C1 render."""
-    sub = slot.subgridspec(1, 2, width_ratios=[1.36, 0.66], wspace=0.03)
+    sub = slot.subgridspec(1, 2, width_ratios=[1.26, 0.74], wspace=0.04)
     ax = fig.add_subplot(sub[0, 0])
     side = fig.add_subplot(sub[0, 1])
 
@@ -538,7 +539,7 @@ def plot_panel_c(fig, slot) -> None:
 
     ax.axhspan(0.0, 2.0, color="#F0FDF4", alpha=0.75, zorder=0, lw=0)
     ax.axhline(2.0, color=F4P["green_dark"], lw=1.05, ls=(0, (3.2, 1.6)), zorder=1)
-    ax.text(0.25, 2.06, "≤ 2.0 Å fold retention", fontsize=9.0, fontweight="bold", color=F4P["green_dark"], ha="left", va="bottom")
+    ax.text(0.25, 2.06, "≤ 2.0 Å fold retention", fontsize=9.6, fontweight="bold", color=F4P["green_dark"], ha="left", va="bottom")
 
     traces = []
     for did, clus, tag, color in trace_specs:
@@ -567,52 +568,46 @@ def plot_panel_c(fig, slot) -> None:
     # Enlarged, crisp Lead C1 3D callout in open upper-right space above the 2.0 A line
     c1_thumb = load_clean_rgba_on_white(THUMBS_DIR / "C1.png", square=True, pad=4)
     ab_c1 = AnnotationBbox(
-        OffsetImage(c1_thumb, zoom=0.072),
-        (8.55, 2.38),
+        OffsetImage(c1_thumb, zoom=0.068),
+        (8.60, 2.39),
         frameon=False,
         box_alignment=(0.5, 0.5),
         pad=0.0,
         zorder=5,
     )
     ax.add_artist(ab_c1)
-    ax.text(7.38, 2.38, "Lead C1\n3D fold", fontsize=8.8, fontweight="bold", color=F4P["blue_dark"], ha="right", va="center", linespacing=1.12)
+    ax.text(7.42, 2.39, "Lead C1\n3D fold", fontsize=9.4, fontweight="bold", color=F4P["blue_dark"], ha="right", va="center", linespacing=1.12)
 
     ax.set_xlim(0.0, 10.0)
-    ax.set_ylim(0.0, 2.75)
-    ax.tick_params(axis="both", labelsize=9.2)
-    ax.set_xlabel("Simulation time (ns)", fontsize=10.6)
-    ax.set_ylabel("Binder fold Cα RMSD (Å)", fontsize=10.6)
-    ax.set_title("10 ns explicit-solvent MD (5 of 20 shown)", loc="left", pad=12, fontsize=12.2, fontweight="bold")
+    ax.set_ylim(0.0, 2.78)
+    ax.tick_params(axis="both", labelsize=9.6)
+    ax.set_xlabel("Simulation time (ns)", fontsize=11.0)
+    ax.set_ylabel("Binder fold Cα RMSD (Å)", fontsize=11.0)
+    ax.set_title("10 ns explicit-solvent MD (5 of 20)", loc="left", pad=12, fontsize=12.6, fontweight="bold")
     despine(ax)
-    f4p_style.add_panel_label(ax, "C", x=-0.18, y=1.08, fontsize=16.5)
+    f4p_style.add_panel_label(ax, "C", x=-0.19, y=1.08, fontsize=17.0)
 
-    # Clean aligned tabular right-margin callouts (no tiny overlapping thumbnails)
+    # Strict 3-column aligned tabular right-margin callouts
     ends = sorted(traces, key=lambda t: t["final"])
     side.set_xlim(0.0, 1.0)
     side.set_ylim(ax.get_ylim())
     side.axis("off")
-    side.text(0.10, 2.42, "Design   RMSD  Contacts", fontsize=8.5, fontweight="bold", color=F4P["dark_gray"], ha="left", va="center")
+    side.text(0.08, 2.46, "ID", fontsize=9.2, fontweight="bold", color="#334155", ha="left", va="center")
+    side.text(0.50, 2.46, "RMSD", fontsize=9.2, fontweight="bold", color="#334155", ha="center", va="center")
+    side.text(0.98, 2.46, "Epitope", fontsize=9.2, fontweight="bold", color="#334155", ha="right", va="center")
     y_rows = np.linspace(0.32, 2.08, len(ends))
     for item, yr in zip(ends, y_rows):
-        side.text(
-            0.10,
-            yr,
-            f"{item['cluster']:<4s}  {item['mean']:.2f} Å   {item['epi_pct']:.0f}%",
-            fontsize=9.2,
-            fontweight="bold",
-            color=item["color"],
-            ha="left",
-            va="center",
-            zorder=6,
-        )
+        side.text(0.08, yr, item["cluster"], fontsize=9.8, fontweight="bold", color=item["color"], ha="left", va="center", zorder=6)
+        side.text(0.50, yr, f"{item['mean']:.2f} Å", fontsize=9.8, fontweight="bold", color=item["color"], ha="center", va="center", zorder=6)
+        side.text(0.98, yr, f"{item['epi_pct']:.0f}%", fontsize=9.8, fontweight="bold", color=item["color"], ha="right", va="center", zorder=6)
         link = ConnectionPatch(
             xyA=(float(item["time"][-1]), item["final"]),
             coordsA=ax.transData,
-            xyB=(0.06, yr),
+            xyB=(0.04, yr),
             coordsB=side.transData,
             color=item["color"],
             alpha=0.55,
-            lw=0.95,
+            lw=1.0,
             zorder=1,
         )
         link.set_clip_on(False)
@@ -638,9 +633,9 @@ def assert_clean(fig) -> None:
 
 def build() -> None:
     f4p_style.apply_f4p_style("compact")
-    fig = plt.figure(figsize=(11.4, 7.2), dpi=300)
+    fig = plt.figure(figsize=(10.3, 6.8), dpi=300)
     gs_top = fig.add_gridspec(1, 1, left=0.018, right=0.985, top=0.945, bottom=0.505)
-    gs_bot = fig.add_gridspec(1, 2, width_ratios=[1.05, 1.08], left=0.118, right=0.985, top=0.415, bottom=0.082, wspace=0.23)
+    gs_bot = fig.add_gridspec(1, 2, width_ratios=[1.04, 1.08], left=0.132, right=0.985, top=0.410, bottom=0.085, wspace=0.23)
 
     plot_panel_a(fig, gs_top[0])
     plot_panel_b(fig, gs_bot[0])

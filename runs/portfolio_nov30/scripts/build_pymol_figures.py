@@ -1190,18 +1190,18 @@ def text_width_data(ax, text: str, fontsize: float) -> float:
 
 def _heading(ax, letter: str, title: str) -> None:
     ax.text(
-        0.0, 1.016, letter,
+        0.0, 1.018, letter,
         transform=ax.transAxes,
-        fontproperties=fp(25.0, bold=True),
+        fontproperties=fp(27.5, bold=True),
         color=INK, ha="left", va="bottom", clip_on=False,
     )
     ax.annotate(
         title,
-        xy=(0.0, 1.016),
+        xy=(0.0, 1.018),
         xycoords=ax.transAxes,
-        xytext=(34, 1.5),
+        xytext=(38, 1.5),
         textcoords="offset points",
-        fontproperties=fp(19.0, bold=True),
+        fontproperties=fp(21.0, bold=True),
         color=INK, ha="left", va="bottom", annotation_clip=False,
     )
 
@@ -1228,11 +1228,10 @@ def _spread_ys(ys: list[float], gap: float, y0: float, y1: float) -> list[float]
     return out
 
 
-def draw_residue_labels(ax, labels: list[dict], mask: np.ndarray, img_w: int, img_h: int, gutter: dict) -> None:
+def draw_residue_labels(ax, labels: list[dict], mask: np.ndarray, img_w: int, img_h: int, gutter: dict, fontsize: float = 18.5) -> None:
     """Receptor names in the left margin, binder names in the right margin."""
-    fontsize = 15.5
-    gap = 108.0
-    y0, y1 = 48.0, float(img_h) - 48.0
+    gap = 122.0
+    y0, y1 = 52.0, float(img_h) - 52.0
     for side, group in (
         ("rec", sorted([row for row in labels if row["side"] == "rec"], key=lambda r: float(r["y"]))),
         ("bin", sorted([row for row in labels if row["side"] == "bin"], key=lambda r: float(r["y"]))),
@@ -1291,14 +1290,14 @@ def _seg_hits_rect(p1, p2, rect) -> bool:
     return False
 
 
-def draw_distance_labels(ax, bonds: list[dict], img_w: int = 2400, img_h: int = 1090) -> None:
-    """Place frameless white-halo distance callouts outside the atom cluster with zero overlap."""
+def draw_distance_labels(ax, bonds: list[dict], img_w: int = 2400, img_h: int = 1090, image: np.ndarray | None = None, fontsize: float = 17.2) -> None:
+    """Place large frameless white-halo distance callouts in clean open bays outside the stick cluster."""
     if not bonds:
         return
-    stroke_fx = [pe.withStroke(linewidth=3.8, foreground="white")]
+    stroke_fx = [pe.withStroke(linewidth=4.2, foreground="white")]
     probe = ax.text(
         0.0, 0.0, "3.9 \u00c5",
-        fontproperties=fp(13.8, bold=True),
+        fontproperties=fp(fontsize, bold=True),
         ha="center", va="center",
     )
     probe.set_path_effects(stroke_fx)
@@ -1309,9 +1308,14 @@ def draw_distance_labels(ax, bonds: list[dict], img_w: int = 2400, img_h: int = 
     inv = ax.transData.inverted()
     d0 = inv.transform((patch_ext.x0, patch_ext.y0))
     d1 = inv.transform((patch_ext.x1, patch_ext.y1))
-    pill_w = abs(float(d1[0] - d0[0])) + 8.0
-    pill_h = abs(float(d1[1] - d0[1])) + 6.0
-    pad_x, pad_y = 14.0, 11.0
+    pill_w = abs(float(d1[0] - d0[0])) + 10.0
+    pill_h = abs(float(d1[1] - d0[1])) + 8.0
+    pad_x, pad_y = 18.0, 14.0
+
+    dark_mask = None
+    if image is not None:
+        # Sticks, spheres, dark cartoon ribbons, and dashes have min RGB channel < 175
+        dark_mask = np.min(image[:, :, :3], axis=2) < 175
 
     atom_pts = []
     mid_pts = []
@@ -1334,8 +1338,8 @@ def draw_distance_labels(ax, bonds: list[dict], img_w: int = 2400, img_h: int = 
     placed_leaders: list[tuple[tuple[float, float], tuple[float, float]]] = []
     placements: dict[int, tuple[float, float]] = {}
 
-    angles = np.linspace(0.0, 2.0 * np.pi, 48, endpoint=False)
-    radii = (42.0, 62.0, 84.0, 108.0, 136.0, 168.0, 204.0, 244.0, 286.0, 326.0)
+    angles = np.linspace(0.0, 2.0 * np.pi, 60, endpoint=False)
+    radii = (118.0, 148.0, 180.0, 214.0, 250.0, 288.0, 328.0, 370.0, 415.0)
 
     for _neg_crowd, idx in crowd:
         bond = bonds[idx]
@@ -1356,44 +1360,49 @@ def draw_distance_labels(ax, bonds: list[dict], img_w: int = 2400, img_h: int = 
                 ry0 = ty - 0.5 * pill_h - pad_y
                 rx1 = tx + 0.5 * pill_w + pad_x
                 ry1 = ty + 0.5 * pill_h + pad_y
-                if rx0 < 18.0 or rx1 > float(img_w) - 18.0 or ry0 < 18.0 or ry1 > float(img_h) - 18.0:
+                if rx0 < 20.0 or rx1 > float(img_w) - 20.0 or ry0 < 24.0 or ry1 > float(img_h) - 24.0:
                     continue
                 if any(not (rx1 < ox0 or rx0 > ox1 or ry1 < oy0 or ry0 > oy1) for ox0, oy0, ox1, oy1 in placed_rects):
                     continue
 
                 vx, vy = (tx - mx) / r, (ty - my) / r
                 along_cos = abs(vx * ux + vy * uy)
-                cost = r * 0.85 + along_cos * 28.0
+                cost = r * 0.65 + along_cos * 24.0
+
+                if dark_mask is not None:
+                    ix0 = max(0, int(round(tx - 0.5 * pill_w - 6.0)))
+                    ix1 = min(int(img_w), int(round(tx + 0.5 * pill_w + 6.0)))
+                    iy0 = max(0, int(round(ty - 0.5 * pill_h - 6.0)))
+                    iy1 = min(int(img_h), int(round(ty + 0.5 * pill_h + 6.0)))
+                    if ix1 > ix0 and iy1 > iy0:
+                        dark_frac = float(dark_mask[iy0:iy1, ix0:ix1].mean())
+                        cost += 5400.0 * dark_frac
 
                 for ax_p, ay_p in atom_pts:
-                    if (tx - 0.5 * pill_w - 22.0) <= ax_p <= (tx + 0.5 * pill_w + 22.0) and (ty - 0.5 * pill_h - 20.0) <= ay_p <= (ty + 0.5 * pill_h + 20.0):
-                        cost += 1400.0
+                    if (tx - 0.5 * pill_w - 34.0) <= ax_p <= (tx + 0.5 * pill_w + 34.0) and (ty - 0.5 * pill_h - 30.0) <= ay_p <= (ty + 0.5 * pill_h + 30.0):
+                        cost += 2200.0
                 for j, (omx, omy) in enumerate(mid_pts):
-                    if j != idx and (tx - 0.5 * pill_w - 18.0) <= omx <= (tx + 0.5 * pill_w + 18.0) and (ty - 0.5 * pill_h - 18.0) <= omy <= (ty + 0.5 * pill_h + 18.0):
-                        cost += 1100.0
+                    if j != idx and (tx - 0.5 * pill_w - 28.0) <= omx <= (tx + 0.5 * pill_w + 28.0) and (ty - 0.5 * pill_h - 28.0) <= omy <= (ty + 0.5 * pill_h + 28.0):
+                        cost += 1600.0
                 for j, (bp1, bp2) in enumerate(bond_segs):
-                    if j != idx and _seg_hits_rect(bp1, bp2, (tx - 0.5 * pill_w - 6.0, ty - 0.5 * pill_h - 6.0, tx + 0.5 * pill_w + 6.0, ty + 0.5 * pill_h + 6.0)):
-                        cost += 650.0
-                if r > 50.0:
-                    for rect in placed_rects:
-                        if _seg_hits_rect((mx, my), (tx, ty), rect):
-                            cost += 900.0
-                    for lp1, lp2 in placed_leaders:
-                        if _segments_cross((mx, my), (tx, ty), lp1, lp2):
-                            cost += 750.0
+                    if _seg_hits_rect(bp1, bp2, (tx - 0.5 * pill_w - 8.0, ty - 0.5 * pill_h - 8.0, tx + 0.5 * pill_w + 8.0, ty + 0.5 * pill_h + 8.0)):
+                        cost += 950.0
+                for rect in placed_rects:
+                    if _seg_hits_rect((mx, my), (tx, ty), rect):
+                        cost += 1400.0
+                for lp1, lp2 in placed_leaders:
+                    if _segments_cross((mx, my), (tx, ty), lp1, lp2):
+                        cost += 1200.0
 
                 if cost < best_cost:
                     best_cost = cost
                     best_xy = (tx, ty, rx0, ry0, rx1, ry1)
-            if best_xy is not None and best_cost < r * 0.85 + 32.0:
-                break
 
         if best_xy is None:
             raise RuntimeError(f"Could not place non-overlapping distance label for {bond['name']}")
         tx, ty, rx0, ry0, rx1, ry1 = best_xy
         placed_rects.append((rx0, ry0, rx1, ry1))
-        if float(np.hypot(tx - mx, ty - my)) > 50.0:
-            placed_leaders.append(((mx, my), (tx, ty)))
+        placed_leaders.append(((mx, my), (tx, ty)))
         placements[idx] = (tx, ty)
 
     artists = []
@@ -1401,18 +1410,18 @@ def draw_distance_labels(ax, bonds: list[dict], img_w: int = 2400, img_h: int = 
         tx, ty = placements[idx]
         mx, my = mid_pts[idx]
         dist_r = float(np.hypot(tx - mx, ty - my))
-        if dist_r > 50.0:
+        if dist_r > 42.0:
             ux_l = (tx - mx) / dist_r
             uy_l = (ty - my) / dist_r
-            stop_r = max(12.0, dist_r - 0.42 * pill_w)
+            stop_r = max(14.0, dist_r - 0.46 * pill_w)
             ax.plot(
                 [mx, mx + ux_l * stop_r], [my, my + uy_l * stop_r],
-                color=DASH, lw=1.10, alpha=0.72, solid_capstyle="round", zorder=6,
+                color=DASH, lw=1.35, alpha=0.82, solid_capstyle="round", zorder=6,
             )
-            ax.scatter([mx], [my], s=12, color=DASH, zorder=6)
+            ax.scatter([mx], [my], s=16, color=DASH, zorder=6)
         art = ax.text(
             tx, ty, bond["label"],
-            fontproperties=fp(13.8, bold=True),
+            fontproperties=fp(fontsize, bold=True),
             color=DASH, ha="center", va="center", zorder=8, clip_on=False,
         )
         art.set_path_effects(stroke_fx)
@@ -1432,10 +1441,10 @@ def draw_scale_bar(ax, px_per_A: float, img_w: int, img_h: int) -> None:
     bar = 10.0 * float(px_per_A)
     y_line = float(img_h) + 22.0
     x0 = (float(img_w) - bar) / 2.0
-    ax.plot([x0, x0 + bar], [y_line, y_line], color=INK, lw=2.3, solid_capstyle="butt", zorder=6)
+    ax.plot([x0, x0 + bar], [y_line, y_line], color=INK, lw=2.5, solid_capstyle="butt", zorder=6)
     ax.text(
-        x0 + bar / 2.0, y_line + 10.0, "10 \u00c5",
-        fontproperties=fp(14.5, bold=True), color=INK, ha="center", va="top", zorder=6, clip_on=False,
+        x0 + bar / 2.0, y_line + 12.0, "10 \u00c5",
+        fontproperties=fp(17.5, bold=True), color=INK, ha="center", va="top", zorder=6, clip_on=False,
     )
 
 
@@ -1454,23 +1463,35 @@ def draw_zoom_boxes(ax, boxes: list[dict], img_w: int, img_h: int) -> None:
     prepared = []
     for box in boxes:
         pts = np.asarray(box["points"], dtype=float)
+        if box["num"] == "1" and len(pts) >= 4:
+            # Anchor Box 1 on the primary Asp102/Thr104--Lys93 lower polar clamp so it does not span across Box 2
+            med_y = float(np.median(pts[:, 1]))
+            lower_pts = pts[pts[:, 1] >= med_y - 18.0]
+            if len(lower_pts) >= 2:
+                pts = lower_pts
         pad = 28.0
         x0, y0 = pts.min(axis=0) - pad
         x1, y1 = pts.max(axis=0) + pad
-        if x1 - x0 < 56:
+        if x1 - x0 < 72:
             mid = 0.5 * (x0 + x1)
-            x0, x1 = mid - 28.0, mid + 28.0
-        if y1 - y0 < 56:
+            x0, x1 = mid - 36.0, mid + 36.0
+        if y1 - y0 < 72:
             mid = 0.5 * (y0 + y1)
-            y0, y1 = mid - 28.0, mid + 28.0
+            y0, y1 = mid - 36.0, mid + 36.0
         x0 = float(np.clip(x0, 4, img_w - 44))
-        x1 = float(np.clip(x1, x0 + 36, img_w - 4))
+        x1 = float(np.clip(x1, x0 + 44, img_w - 4))
         y0 = float(np.clip(y0, 4, img_h - 44))
-        y1 = float(np.clip(y1, y0 + 36, img_h - 4))
+        y1 = float(np.clip(y1, y0 + 44, img_h - 4))
         prepared.append({**box, "x0": x0, "y0": y0, "x1": x1, "y1": y1})
 
-    # Place badges on opposite non-overlapping outer corners (2 at top-left, 1 at bottom-left)
-    prepared_sorted = sorted(prepared, key=lambda b: float(b["y0"]))
+    prepared_sorted = sorted(prepared, key=lambda b: 0.5 * (float(b["y0"]) + float(b["y1"])))
+    if len(prepared_sorted) >= 2:
+        top_b, bot_b = prepared_sorted[0], prepared_sorted[1]
+        if top_b["y1"] > bot_b["y0"] - 18.0:
+            sep = 0.5 * (top_b["y1"] + bot_b["y0"])
+            top_b["y1"] = sep - 9.0
+            bot_b["y0"] = sep + 9.0
+
     for rank, box in enumerate(prepared_sorted):
         ax.add_patch(
             Rectangle(
@@ -1480,39 +1501,37 @@ def draw_zoom_boxes(ax, boxes: list[dict], img_w: int, img_h: int) -> None:
                 fill=False,
                 linestyle=(0, (3.2, 2.2)),
                 edgecolor=BOX_EDGE,
-                linewidth=1.8,
+                linewidth=1.9,
                 zorder=5,
             )
         )
-        if rank == 0:
-            bx, by = box["x0"] - 32.0, box["y0"] + 6.0
-        else:
-            bx, by = box["x0"] - 32.0, box["y1"] - 6.0
+        cy = 0.5 * (box["y0"] + box["y1"])
+        bx, by = box["x0"] - 36.0, cy
         badge = Circle(
             (bx, by),
-            30.0,
+            34.0,
             facecolor="white",
             edgecolor=BOX_EDGE,
-            linewidth=1.7,
+            linewidth=1.8,
             zorder=9,
         )
         ax.add_patch(badge)
         ax.text(
             bx, by, box["num"],
-            fontproperties=fp(13.2, bold=True),
+            fontproperties=fp(16.2, bold=True),
             color=INK, ha="center", va="center", zorder=10,
         )
 
 
 def draw_margin_marks(ax, marks: list[dict], mask: np.ndarray, img_w: int, img_h: int, gutter: dict) -> None:
-    fontsize = 15.5
+    fontsize = 18.5
     left = [row for row in marks if row["x"] <= img_w * 0.5]
     right = [row for row in marks if row["x"] > img_w * 0.5]
     if not left or not right:
         pool = sorted(marks, key=lambda row: row["y"])
         left, right = pool[::2], pool[1::2]
     for side, group in (("left", left), ("right", right)):
-        ys = _spread_ys([float(row["y"]) for row in group], 48.0, 24.0, float(img_h) - 24.0)
+        ys = _spread_ys([float(row["y"]) for row in group], 56.0, 28.0, float(img_h) - 28.0)
         for row, y in zip(group, ys):
             width = text_width_data(ax, row["text"], fontsize)
             atom_y = float(row["y"])
@@ -1520,17 +1539,17 @@ def draw_margin_marks(ax, marks: list[dict], mask: np.ndarray, img_w: int, img_h
                 text_x = -float(gutter["left"]) + 8.0 + width
                 ha = "right"
                 edge = content_edge(mask, atom_y, "left")
-                x_text_edge = text_x + 8.0
+                x_text_edge = text_x + 10.0
                 x_mol = edge - 5.0
             else:
                 text_x = float(img_w) + float(gutter["right"]) - 8.0 - width
                 ha = "left"
                 edge = content_edge(mask, atom_y, "right")
-                x_text_edge = text_x - 8.0
+                x_text_edge = text_x - 10.0
                 x_mol = edge + 5.0
-            ax.plot([x_text_edge, x_mol], [atom_y, atom_y], color=HAIR, lw=1.45, solid_capstyle="butt", zorder=5)
+            ax.plot([x_text_edge, x_mol], [atom_y, atom_y], color=HAIR, lw=1.5, solid_capstyle="butt", zorder=5)
             if abs(y - atom_y) > 2.0:
-                ax.plot([x_text_edge, x_text_edge], [y, atom_y], color=HAIR, lw=1.45, solid_capstyle="butt", zorder=5)
+                ax.plot([x_text_edge, x_text_edge], [y, atom_y], color=HAIR, lw=1.5, solid_capstyle="butt", zorder=5)
             ax.text(
                 text_x, y, row["text"],
                 fontproperties=fp(fontsize, bold=True),
@@ -1548,20 +1567,20 @@ def legend_bar(fig, ax) -> None:
         ("swatch", WINE, "Ile66"),
     ]
     x = 0.020
-    y = 0.016
+    y = 0.015
     for _kind, color, text in items:
         fig.patches.append(
             Rectangle(
-                (x, y), 0.015, 0.022,
+                (x, y), 0.017, 0.025,
                 transform=fig.transFigure,
-                facecolor=color, edgecolor="#333333", linewidth=0.7, zorder=5, clip_on=False,
+                facecolor=color, edgecolor="#333333", linewidth=0.75, zorder=5, clip_on=False,
             )
         )
-        x += 0.020
-        txt = fig.text(x, y + 0.010, text, fontproperties=fp(14.5, bold=True), color=INK, ha="left", va="center", zorder=5)
+        x += 0.022
+        txt = fig.text(x, y + 0.012, text, fontproperties=fp(17.2, bold=True), color=INK, ha="left", va="center", zorder=5)
         fig.canvas.draw()
         ext = txt.get_window_extent(fig.canvas.get_renderer()).transformed(fig.transFigure.inverted())
-        x = float(ext.x1) + 0.024
+        x = float(ext.x1) + 0.028
 
 
 def compose_main(meta: dict, out_png: Path, out_pdf: Path, dpi: int) -> None:
@@ -1573,8 +1592,8 @@ def compose_main(meta: dict, out_png: Path, out_pdf: Path, dpi: int) -> None:
         2, 2,
         width_ratios=[0.36, 0.64],
         height_ratios=[1.0, 1.0],
-        left=0.015, right=0.985, top=0.935, bottom=0.062,
-        wspace=0.025, hspace=0.13,
+        left=0.015, right=0.985, top=0.930, bottom=0.066,
+        wspace=0.025, hspace=0.14,
     )
     ax_a = fig.add_subplot(grid[:, 0])
     ax_b = fig.add_subplot(grid[0, 1])
@@ -1588,7 +1607,7 @@ def compose_main(meta: dict, out_png: Path, out_pdf: Path, dpi: int) -> None:
     _heading(ax_c, "C", "2   Hotspot core")
 
     hero = _open_image(meta["A"]["image"])
-    gutter_a = show_molecule(ax_a, hero, pad_left=hero.shape[1] * 0.18, pad_right=hero.shape[1] * 0.15, band=84)
+    gutter_a = show_molecule(ax_a, hero, pad_left=hero.shape[1] * 0.22, pad_right=hero.shape[1] * 0.20, band=92)
     mask_a = content_mask(hero)
     draw_zoom_boxes(ax_a, meta["A"]["boxes"], hero.shape[1], hero.shape[0])
     draw_margin_marks(ax_a, meta["A"]["marks"], mask_a, hero.shape[1], hero.shape[0], gutter_a)
@@ -1596,16 +1615,14 @@ def compose_main(meta: dict, out_png: Path, out_pdf: Path, dpi: int) -> None:
 
     for ax, key in ((ax_b, "B"), (ax_c, "C")):
         image = _open_image(meta[key]["image"])
-        pad = image.shape[1] * 0.145
-        gutter = show_molecule(ax, image, pad_left=pad, pad_right=pad, band=84)
+        pad = image.shape[1] * 0.175
+        gutter = show_molecule(ax, image, pad_left=pad, pad_right=pad, band=92)
         mask = content_mask(image)
-        draw_residue_labels(ax, meta[key]["residues"], mask, image.shape[1], image.shape[0], gutter)
+        draw_residue_labels(ax, meta[key]["residues"], mask, image.shape[1], image.shape[0], gutter, fontsize=18.5)
         bonds_to_label = meta[key]["bonds"]
         if key == "C":
-            # Keep the 5 primary contacts (2 H-bonds + 3 canonical hotspot shortest contacts),
-            # omitting duplicate secondary Tyr139 >3.8 A packing numbers to prevent center clutter.
             bonds_to_label = [b for b in bonds_to_label if float(b["dist"]) <= 3.70]
-        draw_distance_labels(ax, bonds_to_label, image.shape[1], image.shape[0])
+        draw_distance_labels(ax, bonds_to_label, image.shape[1], image.shape[0], image=image, fontsize=17.2)
         draw_scale_bar(ax, meta[key]["px_per_A"], image.shape[1], image.shape[0])
 
     legend_bar(fig, ax_a)
@@ -1774,11 +1791,11 @@ def compose_supp(meta: dict, out_png: Path, out_pdf: Path, dpi: int) -> None:
     )
 
     pocket = _open_image(meta["C42"]["image"])
-    pad = pocket.shape[1] * 0.175
+    pad = pocket.shape[1] * 0.195
     gutter = show_molecule(ax_b, pocket, pad_left=pad, pad_right=pad, band=24)
     mask = content_mask(pocket)
-    draw_residue_labels(ax_b, meta["C42"]["residues"], mask, pocket.shape[1], pocket.shape[0], gutter)
-    draw_distance_labels(ax_b, meta["C42"]["bonds"], pocket.shape[1], pocket.shape[0])
+    draw_residue_labels(ax_b, meta["C42"]["residues"], mask, pocket.shape[1], pocket.shape[0], gutter, fontsize=16.5)
+    draw_distance_labels(ax_b, meta["C42"]["bonds"], pocket.shape[1], pocket.shape[0], image=pocket, fontsize=15.5)
 
     _draw_aligned_fig_scale_bar(fig, ax_a, px_a, mw, y_fig=0.095)
     _draw_aligned_fig_scale_bar(fig, ax_b, meta["C42"]["px_per_A"], pocket.shape[1], y_fig=0.095)
