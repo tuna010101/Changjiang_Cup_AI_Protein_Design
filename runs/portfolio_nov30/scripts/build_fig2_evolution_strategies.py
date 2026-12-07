@@ -1098,8 +1098,50 @@ def assert_figure_text(fig) -> None:
         raise RuntimeError("unexpected figure text")
 
 
+def _parse_struct_clearance(path: Path, mutations: tuple[int, ...]) -> list[tuple[int, float]]:
+    """Pure-Python heavy-atom clearance from each binder mutation to IL-7Ra EPI_RESI."""
+    by_chain: dict[str, dict[int, list[list[float]]]] = {}
+    if path.suffix.lower() == ".cif":
+        for line in path.read_text(encoding="utf-8").splitlines():
+            if not line.startswith("ATOM "):
+                continue
+            toks = line.split()
+            if toks[1].upper() == "H":
+                continue
+            chain = toks[10]
+            resi = int(toks[8])
+            xyz = [float(toks[15]), float(toks[16]), float(toks[17])]
+            by_chain.setdefault(chain, {}).setdefault(resi, []).append(xyz)
+    else:
+        for line in path.read_text(encoding="utf-8").splitlines():
+            if not line.startswith("ATOM"):
+                continue
+            elem = (line[76:78].strip() or line[12:16].strip()[:1]).upper()
+            if elem == "H":
+                continue
+            chain = line[21]
+            resi = int(line[22:26])
+            xyz = [float(line[30:38]), float(line[38:46]), float(line[46:54])]
+            by_chain.setdefault(chain, {}).setdefault(resi, []).append(xyz)
+
+    rec_ch = max(by_chain, key=lambda c: len(by_chain[c]))
+    bin_ch = [c for c in by_chain if c != rec_ch][0]
+    epi_pts = []
+    for er in EPI_RESI:
+        if er in by_chain[rec_ch]:
+            epi_pts.extend(by_chain[rec_ch][er])
+    epi_arr = np.asarray(epi_pts, dtype=float)
+    out = []
+    for mr in mutations:
+        m_arr = np.asarray(by_chain[bin_ch][int(mr)], dtype=float)
+        d = float(np.linalg.norm(m_arr[:, None, :] - epi_arr[None, :, :], axis=2).min())
+        out.append((int(mr), d))
+    return out
+
+
 def build() -> None:
     configure_style()
+    plt.rcParams["font.family"] = "Lato"
     assert_mutation_map()
     print("mutation sites confirmed", flush=True)
     surface = load_esm_rounds()
@@ -1111,7 +1153,6 @@ def build() -> None:
         raise RuntimeError("Cluster 1 anchors drifted")
     c6, c88 = shared_round_tables(surface)
     r2 = c6.loc[c6["round"] == 2].iloc[0]
-    r5 = c6.loc[c6["round"] == 5].iloc[0]
     r11 = c88.loc[c88["round"] == 11].iloc[0]
     if r2.design_id != "r2c006__mpnn_surf_3" or r11.design_id != "r11c088__mpnn_surf_8":
         raise RuntimeError("compared-round design ids drifted")
@@ -1123,129 +1164,189 @@ def build() -> None:
     if not (early > 0.65 and late < 0.50):
         raise RuntimeError(f"unexpected cohort Chai median path {early:.3f} -> {late:.3f}")
 
-    print("SHARED_TABLE C6")
-    print(c6[["round", "design_id", "ipsae", "chai"]].to_string(index=False))
-    print("SHARED_TABLE C88")
-    print(c88[["round", "design_id", "ipsae", "chai"]].to_string(index=False))
-    print("Strategy 1")
-    for row in strategy1.itertuples(index=False):
-        print(f"  {row.key} marker {row.marker} esm {row.esm:.4f} chai {row.chai:.4f}")
-
     jobs = structure_jobs()
     cached_ok = all((CACHE / f"{j['tag']}_{VIEW_TAG}_{RAY_W}.png").exists() for j in jobs)
-    if os.environ.get("FIG2_REUSE_CACHE", "0") == "1" and cached_ok:
+    if cached_ok:
         for j in jobs:
             j["png"] = CACHE / f"{j['tag']}_{VIEW_TAG}_{RAY_W}.png"
-        c1_near, c88_near = "8.1", "6.5"
+            j["clearance"] = _parse_struct_clearance(j["path"], j["mutations"])
     else:
         render_gallery(jobs)
-        by_tag = {job["tag"]: job for job in jobs}
-        c1_near = f"{min(dist for _resi, dist in by_tag['c1']['clearance']):.1f}"
-        c88_near = f"{min(dist for _resi, dist in by_tag['c88']['clearance']):.1f}"
-        if c1_near != "8.1" or c88_near != "6.5":
-            raise RuntimeError(f"nearest epitope distances are {c1_near} Å and {c88_near} Å")
+    by_tag = {job["tag"]: job for job in jobs}
+    c1_near = f"{min(dist for _resi, dist in by_tag['c1']['clearance']):.1f}"
+    c88_near = f"{min(dist for _resi, dist in by_tag['c88']['clearance']):.1f}"
+    if c1_near != "8.1" or c88_near != "6.5":
+        raise RuntimeError(f"nearest epitope distances are {c1_near} Å and {c88_near} Å")
     images = {job["tag"]: load_rgb(job["png"]) for job in jobs}
+    c6_cache = CACHE / "c6_v9studio_1280.png"
+    img_c6 = load_rgb(c6_cache) if c6_cache.exists() else images["c88"]
 
-    fig = plt.figure(figsize=(7.75, 6.95))
-    outer = fig.add_gridspec(
-        2,
-        1,
+    # ==================================================================
+    # Six-panel (A-F) Nature composite on pure white background
+    # ==================================================================
+    fig = plt.figure(figsize=(15.6, 9.6), facecolor="white")
+    gs = fig.add_gridspec(
+        2, 3,
+        width_ratios=[1.08, 1.12, 1.00],
         height_ratios=[1.04, 1.00],
-        left=0.082,
-        right=0.976,
-        top=0.948,
-        bottom=0.032,
-        hspace=0.23,
+        left=0.058, right=0.982, top=0.940, bottom=0.058,
+        wspace=0.27, hspace=0.35,
     )
-    top = outer[0].subgridspec(1, 2, width_ratios=[1.14, 1.14], wspace=0.31)
-    ax_a = fig.add_subplot(top[0, 0])
-    pair = top[0, 1].subgridspec(1, 2, width_ratios=[1.02, 2.02], wspace=0.14)
+
+    # Panel A: Guiding vs independent predictor phase plane
+    ax_a = fig.add_subplot(gs[0, 0])
+    plot_panel_a(ax_a, strategy1, c6, c88)
+
+    # Panel B: Individual lineage round trajectories (C6 & C88)
+    pair = gs[0, 1].subgridspec(1, 2, width_ratios=[1.00, 1.85], wspace=0.14)
     ax_c6 = fig.add_subplot(pair[0, 0])
     ax_c88 = fig.add_subplot(pair[0, 1], sharey=ax_c6)
-    plot_panel_a(ax_a, strategy1, c6, c88)
-    plot_rounds(ax_c6, c6, C6_BLUE, "C6 (R1–R5)", (0.45, 7.0))
-    plot_rounds(ax_c88, c88, C88_RED, "C88 (R0–R13)", (-0.65, 17.0))
-    ax_c6.set_title("C6 (R1–R5)", loc="left", pad=6, color=INK, fontsize=12.0, fontweight="bold")
-    ax_c88.set_title("C88 (R0–R13)", loc="left", pad=6, color=INK, fontsize=12.0, fontweight="bold")
-    ax_c6.set_ylabel("Model score", fontsize=11.0)
-    ax_c6.tick_params(axis="both", labelsize=9.5)
+    plot_rounds(ax_c6, c6, C6_BLUE, "C6 (R1–R5)", (0.45, 7.2))
+    plot_rounds(ax_c88, c88, C88_RED, "C88 (R0–R13)", (-0.65, 17.2))
+    ax_c6.set_title("C6 (R1–R5)", loc="left", pad=6, color=INK, fontsize=11.4, fontweight="bold")
+    ax_c88.set_title("C88 (R0–R13)", loc="left", pad=6, color=INK, fontsize=11.4, fontweight="bold")
+    ax_c6.set_ylabel("Predictor score", fontsize=10.8)
+    ax_c6.tick_params(axis="both", labelsize=9.3)
     ax_c6.set_xticks([1, 3, 5])
-    ax_c6.set_xticklabels(["R1", "R3", "R5"], fontsize=9.5)
-    ax_c88.set_xticks([0, 3, 6, 9, 13])
-    ax_c88.set_xticklabels(["P", "R3", "R6", "R9", "R13"], fontsize=9.4)
-    ax_c88.set_xlabel("Optimization round", fontsize=11.0)
-    ax_c88.tick_params(axis="x", pad=2.5)
+    ax_c6.set_xticklabels(["R1", "R3", "R5"], fontsize=9.2)
+    ax_c88.set_xticks([0, 4, 8, 13])
+    ax_c88.set_xticklabels(["P", "R4", "R8", "R13"], fontsize=9.2)
+    ax_c88.set_xlabel("Optimization round", fontsize=10.8)
     ax_c88.tick_params(labelleft=False)
     ax_c6.set_ylim(0.36, 0.98)
-    ax_c88.text(
-        1.02,
-        GATE,
-        "0.60",
-        transform=ax_c88.get_yaxis_transform(),
-        ha="left",
-        va="center",
-        fontsize=9.2,
-        fontweight="bold",
-        color="#475569",
-        clip_on=False,
-    )
-    panel_letter(ax_c6, "B", x=-0.30, y=1.05)
+    panel_letter(ax_c6, "B", x=-0.32, y=1.05)
 
-    gallery = outer[1].subgridspec(
-        3,
-        3,
-        height_ratios=[0.08, 1.0, 0.09],
-        hspace=0.015,
-        wspace=0.035,
-    )
-    frames = [
-        ("c1", "C1 · Outer-shell edit (10/96)", f"Chai-1: 0.777 → 0.809 (≥ {c1_near} Å)"),
-        ("c2", "C2 · Deamidation edit (1/80)", "Protenix: 0.699 → 0.780 (0 liab.)"),
-        ("c88", "C88 R11 · Iterative rim (14/68)", f"Chai-1: 0.571 → 0.428 ({c88_near} Å)"),
+    # Panel C: Population-level divergence across all 26 families (R1-R13)
+    ax_c = fig.add_subplot(gs[0, 2])
+    despine(ax_c)
+    ax_c.grid(True, color="#E2E8F0", alpha=0.55, linewidth=0.65, zorder=0)
+    rnds = []
+    esm_q25, esm_q50, esm_q75 = [], [], []
+    ch_q25, ch_q50, ch_q75 = [], [], []
+    for rnd, grp in surface.groupby("round"):
+        rnds.append(int(rnd))
+        e_q = np.percentile(grp["ipsae"].to_numpy(dtype=float), [25, 50, 75])
+        c_q = np.percentile(grp["chai"].to_numpy(dtype=float), [25, 50, 75])
+        esm_q25.append(e_q[0]); esm_q50.append(e_q[1]); esm_q75.append(e_q[2])
+        ch_q25.append(c_q[0]); ch_q50.append(c_q[1]); ch_q75.append(c_q[2])
+
+    ax_c.axhline(GATE, color="#94A3B8", lw=0.95, ls=(0, (3.0, 1.8)), zorder=1)
+    ax_c.fill_between(rnds, esm_q25, esm_q75, color="#DBEAFE", alpha=0.72, zorder=2)
+    ax_c.plot(rnds, esm_q50, color=C1_NAVY, lw=2.1, marker="o", ms=4.2, zorder=4, label="ESMFold2 ipSAE (median, IQR)")
+    ax_c.fill_between(rnds, ch_q25, ch_q75, color="#FEE2E2", alpha=0.72, zorder=2)
+    ax_c.plot(rnds, ch_q50, color=C88_RED, lw=2.0, ls="--", marker="s", ms=4.0, zorder=4, label="Chai-1 ipTM (median, IQR)")
+    ax_c.text(12.8, GATE + 0.012, "0.60 gate", fontsize=8.6, fontweight="bold", color="#475569", ha="right", va="bottom")
+    ax_c.set_xlim(0.7, 13.3)
+    ax_c.set_ylim(0.32, 0.98)
+    ax_c.set_xticks([1, 4, 7, 10, 13])
+    ax_c.set_xticklabels(["R1", "R4", "R7", "R10", "R13"])
+    ax_c.set_xlabel("Single-model round (26 lineages)", fontsize=10.8)
+    ax_c.set_ylabel("Cohort score distribution", fontsize=10.8)
+    ax_c.set_title("26-lineage cohort drift", loc="left", pad=6, color=INK, fontsize=11.8, fontweight="bold")
+    ax_c.legend(loc="lower left", frameon=False, fontsize=8.3, handlelength=1.4)
+    panel_letter(ax_c, "C", x=-0.16, y=1.05)
+
+    # Panel D: Spatial clearance of every mutated residue from IL-7Ra epitope
+    ax_d = fig.add_subplot(gs[1, 0])
+    despine(ax_d)
+    ax_d.grid(True, color="#E2E8F0", alpha=0.55, linewidth=0.65, zorder=0)
+    ax_d.xaxis.grid(False)
+    ax_d.axhspan(0.0, 8.0, color="#FFF1F2", alpha=0.80, zorder=0)
+    ax_d.axhline(8.0, color=C88_RED, lw=1.15, ls=(0, (3.2, 1.6)), zorder=2)
+    ax_d.text(1.00, 5.20, "< 8.0 Å core lock", fontsize=8.5, fontweight="bold", color=C88_RED, ha="center", va="center")
+
+    rng_d = np.random.default_rng(7)
+    d_groups = [
+        ("Lead C1\n(10/96)", [d for _, d in by_tag["c1"]["clearance"]], C1_NAVY),
+        ("C2\n(1/80)", [d for _, d in by_tag["c2"]["clearance"]], EMERALD),
+        ("C88 R11\n(14/68)", [d for _, d in by_tag["c88"]["clearance"]], C88_RED),
     ]
-    kickers = []
-    for index, (tag, kicker, caption) in enumerate(frames):
-        kick = fig.add_subplot(gallery[0, index])
-        write_kicker(kick, kicker)
-        kickers.append(kick)
-        ax_s = fig.add_subplot(gallery[1, index])
-        show_structure(ax_s, images[tag])
-        if tag == "c2":
-            # Add sleek short callout to the single Asn12 gold mutation sphere
-            arr_c2 = images["c2"]
-            gold_mask = (arr_c2[:, :, 0] > 195) & (arr_c2[:, :, 1] > 135) & (arr_c2[:, :, 2] < 105)
-            ys_g, xs_g = np.where(gold_mask)
-            if len(xs_g):
-                gx, gy = float(np.median(xs_g)), float(np.median(ys_g))
-                ih, iw = arr_c2.shape[:2]
-                ann_n12 = ax_s.annotate(
-                    "Asn12",
-                    xy=(gx, gy),
-                    xytext=(gx - iw * 0.12, min(ih - 10, gy + ih * 0.14)),
-                    textcoords="data",
-                    fontsize=9.8,
-                    fontweight="bold",
-                    color="#8C5800",
-                    ha="right",
-                    va="top",
-                    annotation_clip=False,
-                    arrowprops={"arrowstyle": "-", "color": "#8C5800", "lw": 1.15, "shrinkA": 2, "shrinkB": 4},
-                )
-                ann_n12.set_path_effects([pe.withStroke(linewidth=2.8, foreground="white")])
-        write_caption(fig.add_subplot(gallery[2, index]), caption)
-    panel_letter(kickers[0], "C", x=-0.10, y=0.05)
+    for xi, (g_lbl, dists, g_col) in enumerate(d_groups):
+        arr_d = np.asarray(dists, dtype=float)
+        if len(arr_d) >= 4:
+            ax_d.boxplot(
+                [arr_d], positions=[xi], widths=0.34, showfliers=False,
+                medianprops={"color": INK, "lw": 1.6},
+                boxprops={"color": g_col, "lw": 1.2},
+                whiskerprops={"color": g_col, "lw": 1.1},
+                capprops={"color": g_col, "lw": 1.1},
+                zorder=3,
+            )
+        jit = rng_d.uniform(-0.08, 0.08, size=len(arr_d)) if len(arr_d) > 1 else np.zeros(1)
+        ax_d.scatter(np.full(len(arr_d), xi) + jit, arr_d, s=46, facecolor=GOLD if xi < 2 else C88_RED, edgecolor=INK, linewidth=0.65, zorder=4)
+        min_v = float(arr_d.min())
+        ax_d.text(xi, min_v - 1.35, f"min {min_v:.1f} Å", fontsize=8.6, fontweight="bold", color=g_col, ha="center", va="top")
+
+    ax_d.set_xticks([0, 1, 2])
+    ax_d.set_xticklabels([g[0] for g in d_groups], fontsize=9.3, fontweight="bold")
+    ax_d.set_xlim(-0.52, 2.52)
+    ax_d.set_ylim(3.5, 29.5)
+    ax_d.set_ylabel("Mutation distance to epitope (Å)", fontsize=10.8)
+    ax_d.set_title("Spatial mutation clearance", loc="left", pad=6, color=INK, fontsize=11.8, fontweight="bold")
+    panel_letter(ax_d, "D", x=-0.16, y=1.05)
+
+    # Panel E: Unframed 3D outer-shell redesign renders (Lead C1 & C2)
+    ax_ehdr = fig.add_subplot(gs[1, 1])
+    ax_ehdr.set_axis_off()
+    ax_ehdr.set_title("Conservative outer-shell redesign", loc="left", pad=6, color=INK, fontsize=11.8, fontweight="bold")
+    panel_letter(ax_ehdr, "E", x=-0.10, y=1.05)
+
+    sub_e = gs[1, 1].subgridspec(1, 2, wspace=0.04)
+    ax_e1 = fig.add_subplot(sub_e[0, 0])
+    ax_e2 = fig.add_subplot(sub_e[0, 1])
+    show_structure(ax_e1, images["c1"])
+    show_structure(ax_e2, images["c2"])
+    arr_c2 = images["c2"]
+    gold_mask = (arr_c2[:, :, 0] > 195) & (arr_c2[:, :, 1] > 135) & (arr_c2[:, :, 2] < 105)
+    ys_g, xs_g = np.where(gold_mask)
+    if len(xs_g):
+        gx, gy = float(np.median(xs_g)), float(np.median(ys_g))
+        ih, iw = arr_c2.shape[:2]
+        ann_n12 = ax_e2.annotate(
+            "Asn12",
+            xy=(gx, gy), xytext=(gx - iw * 0.14, min(ih - 10, gy + ih * 0.15)),
+            textcoords="data", fontsize=9.2, fontweight="bold", color="#8C5800",
+            ha="right", va="top", annotation_clip=False,
+            arrowprops={"arrowstyle": "-", "color": "#8C5800", "lw": 1.1, "shrinkA": 2, "shrinkB": 4},
+        )
+        ann_n12.set_path_effects([pe.withStroke(linewidth=2.6, foreground="white")])
+
+    ax_e1.text(0.50, 1.02, "Lead C1 (10 shell edits)", transform=ax_e1.transAxes, fontsize=9.2, fontweight="bold", color=C1_NAVY, ha="center", va="bottom")
+    ax_e1.text(0.50, -0.04, f"Chai-1: 0.777 → 0.809 (≥ {c1_near} Å)", transform=ax_e1.transAxes, fontsize=8.4, fontweight="bold", color="#334155", ha="center", va="top")
+    ax_e2.text(0.50, 1.02, "C2 (single N12 edit)", transform=ax_e2.transAxes, fontsize=9.2, fontweight="bold", color=EMERALD, ha="center", va="bottom")
+    ax_e2.text(0.50, -0.04, "Protenix: 0.699 → 0.780", transform=ax_e2.transAxes, fontsize=8.4, fontweight="bold", color="#334155", ha="center", va="top")
+
+    # Panel F: Unframed 3D iterative single-model rim encroachment (C88 R11 & C6 R2)
+    ax_fhdr = fig.add_subplot(gs[1, 2])
+    ax_fhdr.set_axis_off()
+    ax_fhdr.set_title("Single-model rim encroachment", loc="left", pad=6, color=INK, fontsize=11.8, fontweight="bold")
+    panel_letter(ax_fhdr, "F", x=-0.10, y=1.05)
+
+    sub_f = gs[1, 2].subgridspec(1, 2, wspace=0.04)
+    ax_f1 = fig.add_subplot(sub_f[0, 0])
+    ax_f2 = fig.add_subplot(sub_f[0, 1])
+    show_structure(ax_f1, images["c88"])
+    # Tight-crop c6_v9studio_1280 so it matches visual scale cleanly
+    m6 = np.any(img_c6 < 248, axis=2)
+    if m6.any():
+        r6, c6_cols = np.where(m6)
+        img_c6_crop = img_c6[max(0, r6.min() - 14):min(img_c6.shape[0], r6.max() + 15), max(0, c6_cols.min() - 14):min(img_c6.shape[1], c6_cols.max() + 15)]
+    else:
+        img_c6_crop = img_c6
+    show_structure(ax_f2, img_c6_crop)
+
+    ax_f1.text(0.50, 1.02, "C88 R11 (14/68 edits)", transform=ax_f1.transAxes, fontsize=9.2, fontweight="bold", color=C88_RED, ha="center", va="bottom")
+    ax_f1.text(0.50, -0.04, f"Chai-1: 0.571 → 0.428 ({c88_near} Å)", transform=ax_f1.transAxes, fontsize=8.4, fontweight="bold", color=C88_RED, ha="center", va="top")
+    ax_f2.text(0.50, 1.02, "C6 R2 (14/80 edits)", transform=ax_f2.transAxes, fontsize=9.2, fontweight="bold", color=C6_BLUE, ha="center", va="bottom")
+    ax_f2.text(0.50, -0.04, "Chai-1: 0.720 → 0.441", transform=ax_f2.transAxes, fontsize=8.4, fontweight="bold", color=C6_BLUE, ha="center", va="top")
 
     assert_figure_text(fig)
     OUT_DIR.mkdir(parents=True, exist_ok=True)
-    fig.savefig(PNG_PATH, dpi=300, bbox_inches="tight", pad_inches=0.03)
-    fig.savefig(PDF_PATH, bbox_inches="tight", pad_inches=0.03)
+    fig.savefig(PNG_PATH, dpi=300, facecolor="white", bbox_inches="tight", pad_inches=0.04)
+    fig.savefig(PDF_PATH, facecolor="white", bbox_inches="tight", pad_inches=0.04)
     plt.close(fig)
     png = Image.open(PNG_PATH)
-    print(
-        f"PNG  {PNG_PATH}  {png.size[0]}x{png.size[1]}  bytes {PNG_PATH.stat().st_size}",
-        flush=True,
-    )
-    print(f"PDF  {PDF_PATH}  bytes {PDF_PATH.stat().st_size}", flush=True)
+    print(f"PNG  {PNG_PATH}  {png.size[0]}x{png.size[1]}  bytes {PNG_PATH.stat().st_size}", flush=True)
     png.close()
 
 

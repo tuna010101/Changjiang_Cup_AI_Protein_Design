@@ -13,6 +13,7 @@ import argparse
 import csv
 import json
 import os
+import struct
 import sys
 
 os.environ["CUDA_VISIBLE_DEVICES"] = ""
@@ -71,7 +72,7 @@ FINAL_PDF = FIG_DIR / "main_fig2_hero_atomic_binding.pdf"
 SUPP_PNG = SUPP_DIR / "supp_fig5_9xea_and_c42.png"
 SUPP_PDF = SUPP_DIR / "supp_fig5_9xea_and_c42.pdf"
 
-FIG_W, FIG_H = 16.0, 9.2
+FIG_W, FIG_H = 16.0, 12.6
 SUPP_W, SUPP_H = 16.0, 7.6
 WIDTH_RATIOS = (0.34, 0.66)
 POCKET_FOV_A = 20.0
@@ -1254,11 +1255,11 @@ V2_RESIDUE_CALLOUTS = {
         "Phe79":  (285.0, 330.0, "right", 726.0, 342.0),
         "Leu80":  (285.0, 595.0, "right", 806.0, 590.0),
         "Val58":  (285.0, 888.0, "right", 782.0, 888.0),
-        "Leu81":  (885.0, -24.0, "center", 1026.0, 338.0),
+        "Leu81":  (815.0, -24.0, "center", 1026.0, 338.0),
         "Tyr139": (1955.0, 375.0, "left", 1378.0, 442.0),
         # Binder (Lead C1, teal sticks)
         "Ala8":   (420.0, 1082.0, "right", 814.0, 1081.0),
-        "Asn16":  (1185.0, -24.0, "center", 1114.0, 486.0),
+        "Asn16":  (1265.0, -24.0, "center", 1114.0, 486.0),
         "Val20":  (1955.0, 185.0, "left", 1514.0, 224.0),
         "Leu17":  (1955.0, 565.0, "left", 1606.0, 529.0),
     },
@@ -1729,7 +1730,7 @@ def draw_margin_marks(ax, marks: list[dict], mask: np.ndarray, img_w: int, img_h
 
 
 def legend_bar(fig, ax) -> None:
-    """Clean horizontal material swatch legend across bottom of Figure 3."""
+    """Clean horizontal material swatch legend right below Panels A-C."""
     fig.canvas.draw()
     items = [
         ("swatch", SLATE_SURF, "#475569", "IL-7R\u03b1"),
@@ -1741,30 +1742,268 @@ def legend_bar(fig, ax) -> None:
         ("swatch", GLYCAN, "#4C1D95", "N-glycan"),
     ]
     x = 0.018
-    y = 0.014
+    y = 0.352
     for kind, color, edge_col, text in items:
         if kind == "swatch":
             fig.patches.append(
                 Rectangle(
-                    (x, y), 0.015, 0.024,
+                    (x, y), 0.014, 0.018,
                     transform=fig.transFigure,
                     facecolor=color, edgecolor=edge_col, linewidth=1.0, zorder=5, clip_on=False,
                 )
             )
-            x += 0.020
+            x += 0.019
         else:
             fig.add_artist(
                 Line2D(
-                    [x, x + 0.022], [y + 0.012, y + 0.012],
+                    [x, x + 0.022], [y + 0.009, y + 0.009],
                     transform=fig.transFigure, color=color, linewidth=2.3,
                     linestyle=(0, (2.6, 1.5)), solid_capstyle="butt", zorder=5,
                 )
             )
             x += 0.026
-        txt = fig.text(x, y + 0.012, text, fontproperties=fp(14.6, bold=True), color=INK, ha="left", va="center", zorder=5)
+        txt = fig.text(x, y + 0.009, text, fontproperties=fp(13.8, bold=True), color=INK, ha="left", va="center", zorder=5)
         fig.canvas.draw()
         ext = txt.get_window_extent(fig.canvas.get_renderer()).transformed(fig.transFigure.inverted())
-        x = float(ext.x1) + 0.020
+        x = float(ext.x1) + 0.019
+
+
+def _read_dcd_heavy(dcd_path: Path) -> np.ndarray:
+    data = dcd_path.read_bytes()
+    pos = 0
+
+    def rec() -> bytes:
+        nonlocal pos
+        (nb,) = struct.unpack_from("<i", data, pos)
+        pos += 4
+        blob = data[pos : pos + nb]
+        pos += nb
+        (end,) = struct.unpack_from("<i", data, pos)
+        pos += 4
+        if nb != end:
+            raise RuntimeError("Invalid DCD frame")
+        return blob
+
+    hdr = rec()
+    nframes = struct.unpack("<21i", hdr)[1]
+    rec()
+    natom = struct.unpack("<i", rec()[:4])[0]
+    xyz = np.empty((nframes, natom, 3), dtype=np.float32)
+    for f in range(nframes):
+        rec()
+        xyz[f, :, 0] = np.frombuffer(rec(), dtype="<f4")
+        xyz[f, :, 1] = np.frombuffer(rec(), dtype="<f4")
+        xyz[f, :, 2] = np.frombuffer(rec(), dtype="<f4")
+    return xyz
+
+
+def _despine_q(ax, grid: bool = True) -> None:
+    ax.spines["top"].set_visible(False)
+    ax.spines["right"].set_visible(False)
+    ax.spines["left"].set_color(INK)
+    ax.spines["bottom"].set_color(INK)
+    ax.spines["left"].set_linewidth(1.25)
+    ax.spines["bottom"].set_linewidth(1.25)
+    ax.tick_params(direction="out", length=3.8, width=1.1, colors=INK, labelsize=11.0)
+    if grid:
+        ax.grid(True, color="#E2E8F0", alpha=0.58, linewidth=0.70, zorder=0)
+    else:
+        ax.grid(False)
+    ax.set_axisbelow(True)
+
+
+def _qheading(ax, letter: str, title: str, x_let: float = -0.14) -> None:
+    ax.text(
+        x_let, 1.065, letter,
+        transform=ax.transAxes, fontproperties=fp(22.0, bold=True),
+        color=INK, ha="left", va="baseline", clip_on=False,
+    )
+    ax.text(
+        0.0, 1.065, title,
+        transform=ax.transAxes, fontproperties=fp(15.5, bold=True),
+        color=INK, ha="left", va="baseline", clip_on=False,
+    )
+
+
+def _draw_bottom_quant_panels(fig) -> None:
+    from matplotlib.colors import LinearSegmentedColormap, Normalize
+
+    gs_bot = fig.add_gridspec(
+        1, 3,
+        width_ratios=[1.08, 1.04, 1.04],
+        left=0.055, right=0.982, top=0.285, bottom=0.058,
+        wspace=0.28,
+    )
+
+    # ------------------------------------------------------------------
+    # Panel D: Atomic residue-residue heavy-atom contact matrix (< 4.5 A)
+    # ------------------------------------------------------------------
+    gs_d = gs_bot[0, 0].subgridspec(1, 2, width_ratios=[1.0, 0.045], wspace=0.06)
+    ax_d = fig.add_subplot(gs_d[0, 0])
+    cax_d = fig.add_subplot(gs_d[0, 1])
+
+    atoms = [a for a in read_atoms(C1_PDB) if a["elem"] != "H"]
+    rec_res_list = [55, 58, 79, 80, 81, 102, 104, 139]
+    bin_res_list = [8, 13, 16, 17, 20, 62, 65, 93]
+
+    rec_names = []
+    for r_id in rec_res_list:
+        rn = next(a["resn"] for a in atoms if a["chain"] == "A" and a["resi"] == r_id)
+        star = "*" if r_id in HOT_RES else ""
+        rec_names.append(f"{AA.get(rn, rn)}{r_id}{star}")
+
+    bin_names = []
+    for b_id in bin_res_list:
+        bn = next(a["resn"] for a in atoms if a["chain"] == "B" and a["resi"] == b_id)
+        bin_names.append(f"{AA.get(bn, bn)}{b_id}")
+
+    dist_mat = np.full((len(rec_res_list), len(bin_res_list)), 6.5, dtype=float)
+    polar_hit = np.zeros_like(dist_mat, dtype=bool)
+    for i_r, r_id in enumerate(rec_res_list):
+        ra = [a for a in atoms if a["chain"] == "A" and a["resi"] == r_id]
+        r_xyz = np.stack([a["xyz"] for a in ra])
+        for j_b, b_id in enumerate(bin_res_list):
+            ba = [a for a in atoms if a["chain"] == "B" and a["resi"] == b_id]
+            b_xyz = np.stack([a["xyz"] for a in ba])
+            dmin = float(np.linalg.norm(r_xyz[:, None, :] - b_xyz[None, :, :], axis=2).min())
+            dist_mat[i_r, j_b] = dmin
+            # Check polar N/O < 3.6 A
+            rn_o = [a["xyz"] for a in ra if a["elem"] in ("N", "O")]
+            bn_o = [a["xyz"] for a in ba if a["elem"] in ("N", "O")]
+            if rn_o and bn_o:
+                dp = float(np.linalg.norm(np.stack(rn_o)[:, None, :] - np.stack(bn_o)[None, :, :], axis=2).min())
+                if dp <= 3.60:
+                    polar_hit[i_r, j_b] = True
+
+    cmap_d = LinearSegmentedColormap.from_list("contact_inv", ["#0B3E73", "#1D69A6", "#6BAED6", "#DCEAF7", "#F8FAFC"])
+    norm_d = Normalize(vmin=2.2, vmax=5.5)
+    im_d = ax_d.imshow(np.clip(dist_mat, 2.2, 5.5), cmap=cmap_d, norm=norm_d, aspect="auto")
+    for i_r in range(len(rec_res_list)):
+        for j_b in range(len(bin_res_list)):
+            val = dist_mat[i_r, j_b]
+            if val <= 4.2:
+                col_t = "white" if val < 3.55 else INK
+                tag_t = f"{val:.1f}" + ("*" if polar_hit[i_r, j_b] else "")
+                ax_d.text(j_b, i_r, tag_t, fontproperties=fp(9.0, bold=True), color=col_t, ha="center", va="center")
+
+    ax_d.set_xticks(np.arange(len(bin_names)))
+    ax_d.set_xticklabels(bin_names, rotation=32, ha="right", fontproperties=fp(10.2, bold=True), color=BIN_LBL_COL)
+    ax_d.set_yticks(np.arange(len(rec_names)))
+    ax_d.set_yticklabels(rec_names, fontproperties=fp(10.2, bold=True), color=REC_LBL_COL)
+    ax_d.set_xlabel("Lead C1 interface residue", fontproperties=fp(12.2, bold=True), color=INK)
+    ax_d.set_ylabel("IL-7R\u03b1 pocket residue", fontproperties=fp(12.2, bold=True), color=INK)
+    _qheading(ax_d, "D", "Inter-chain heavy-atom contact map (\u00c5)", x_let=-0.22)
+
+    cb_d = fig.colorbar(im_d, cax=cax_d)
+    cax_d.grid(False)
+    cb_d.outline.set_linewidth(0.8)
+    cb_d.outline.set_edgecolor("#94A3B8")
+    cb_d.ax.tick_params(labelsize=9.8)
+    cb_d.set_label("Min distance (\u00c5)", fontproperties=fp(11.0, bold=True))
+
+    # ------------------------------------------------------------------
+    # Panel E: 10 ns MD hotspot triad contact distances (500 frames)
+    # ------------------------------------------------------------------
+    ax_e = fig.add_subplot(gs_bot[0, 1])
+    _despine_q(ax_e, grid=True)
+
+    c1_id = "boltz2_core_L96_b011_r0__mpnn_surf_6"
+    dry_pdb = PORT / f"p1_md_openmm/{c1_id}/{c1_id}_dry.pdb"
+    dcd_file = PORT / f"p1_md_openmm/{c1_id}/{c1_id}_prod.dcd"
+    xyz_md = _read_dcd_heavy(dcd_file)
+
+    hot_idx = {58: [], 80: [], 139: []}
+    bin_heavy_idx = []
+    atom_i = 0
+    with dry_pdb.open() as fh:
+        for line in fh:
+            if not line.startswith(("ATOM", "HETATM")):
+                continue
+            elem = (line[76:78].strip() or line[12:16].strip()[:1]).upper()
+            ch = line[21]
+            resi = int(line[22:26])
+            if elem != "H":
+                if ch == "A" and resi in hot_idx:
+                    hot_idx[resi].append(atom_i)
+                elif ch == "B":
+                    bin_heavy_idx.append(atom_i)
+            atom_i += 1
+
+    b_coords = xyz_md[1:, bin_heavy_idx, :]
+    t_ns = (np.arange(1, b_coords.shape[0] + 1) + 1) * 0.02
+    hot_specs = [
+        (139, "Tyr139*", "#0F4D92"),
+        (58,  "Val58*",  "#009E73"),
+        (80,  "Leu80*",  "#D97706"),
+    ]
+    win = 11
+    kern = np.ones(win) / win
+    for resi_h, lbl_h, col_h in hot_specs:
+        h_coords = xyz_md[1:, hot_idx[resi_h], :]
+        # Frame-by-frame minimum heavy-atom distance
+        diff = h_coords[:, :, None, :] - b_coords[:, None, :, :]
+        d_tr = np.sqrt((diff * diff).sum(axis=-1)).min(axis=(1, 2))
+        sm_tr = np.convolve(np.pad(d_tr, win // 2, mode="edge"), kern, mode="valid")
+        ax_e.plot(t_ns, d_tr, color=col_h, alpha=0.18, lw=0.7, zorder=2)
+        ax_e.plot(t_ns, sm_tr, color=col_h, lw=2.0, zorder=4, label=f"{lbl_h} ({float(d_tr.mean()):.2f} \u00c5)")
+
+    ax_e.axhline(4.5, color="#64748B", lw=1.05, ls=(0, (3.0, 1.8)), zorder=2)
+    ax_e.text(9.8, 4.58, "4.5 \u00c5 contact cutoff", fontproperties=fp(9.6, bold=True), color="#475569", ha="right", va="bottom")
+    ax_e.set_xlim(0.0, 10.0)
+    ax_e.set_ylim(2.2, 5.4)
+    ax_e.set_xlabel("Explicit-solvent MD time (ns)", fontproperties=fp(12.2, bold=True), color=INK)
+    ax_e.set_ylabel("Min heavy-atom distance (\u00c5)", fontproperties=fp(12.2, bold=True), color=INK)
+    ax_e.legend(loc="upper left", frameon=False, prop=fp(10.0, bold=True), handlelength=1.4)
+    _qheading(ax_e, "E", "10 ns MD hotspot triad engagement", x_let=-0.16)
+
+    # ------------------------------------------------------------------
+    # Panel F: 9XEA transmembrane homodimer clearance (20 leads x 15 NMR)
+    # ------------------------------------------------------------------
+    ax_f = fig.add_subplot(gs_bot[0, 2])
+    _despine_q(ax_f, grid=True)
+    ax_f.yaxis.grid(False)
+
+    mem_tsv = PORT / "exp_9xea_tmd/9xea_membrane_summary_20.tsv"
+    mem_rows = list(csv.DictReader(mem_tsv.open(), delimiter="\t"))
+    mem_rows.sort(key=lambda r: float(r["min_binder_to_membrane_A_median"]))
+    yf = np.arange(len(mem_rows))
+    meds = np.array([float(r["min_binder_to_membrane_A_median"]) for r in mem_rows])
+    mins = np.array([float(r["min_binder_to_membrane_A_min"]) for r in mem_rows])
+    maxs = np.array([float(r["min_binder_to_membrane_A_max"]) for r in mem_rows])
+    cids = [int(r["cluster_raw"]) for r in mem_rows]
+
+    ax_f.axvspan(-4.0, 0.0, color="#F8EFE0", alpha=0.85, zorder=0)
+    ax_f.axvline(0.0, color=SAND_DEEP, lw=1.5, ls=(0, (3.2, 1.6)), zorder=2)
+    ax_f.text(1.4, 1.2, "Outer leaflet (z = 0 \u00c5)", rotation=90, fontproperties=fp(9.6, bold=True), color=SAND_DEEP, ha="left", va="bottom")
+
+    for i_m in range(len(mem_rows)):
+        is_c1 = (cids[i_m] == 1)
+        col_m = "#0F4D92" if is_c1 else "#64748B"
+        ax_f.plot([mins[i_m], maxs[i_m]], [yf[i_m], yf[i_m]], color=col_m, lw=2.0 if is_c1 else 1.2, zorder=3)
+        ax_f.scatter(
+            [meds[i_m]], [yf[i_m]],
+            s=115 if is_c1 else 28,
+            marker="*" if is_c1 else "o",
+            facecolor="#0F4D92" if is_c1 else "#3B82F6",
+            edgecolor="#E69F00" if is_c1 else INK,
+            linewidth=1.1 if is_c1 else 0.5,
+            zorder=5 if is_c1 else 4,
+        )
+        if is_c1:
+            ax_f.annotate(
+                f"Lead C1 (+{meds[i_m]:.1f} \u00c5)",
+                xy=(meds[i_m], yf[i_m]), xytext=(-12, -11), textcoords="offset points",
+                fontproperties=fp(10.0, bold=True), color="#0F4D92", ha="right", va="top",
+                arrowprops={"arrowstyle": "-", "lw": 0.9, "color": "#0F4D92"},
+            )
+
+    ax_f.set_xlim(-3.5, 65.0)
+    ax_f.set_ylim(-1.0, len(mem_rows))
+    ax_f.set_yticks([0, 9, 19])
+    ax_f.set_yticklabels(["1", "10", "20"], fontproperties=fp(10.2, bold=False))
+    ax_f.set_xlabel("Elevation above outer leaflet (\u00c5, 15 NMR states)", fontproperties=fp(12.0, bold=True), color=INK)
+    ax_f.set_ylabel("Ranked portfolio leads", fontproperties=fp(12.2, bold=True), color=INK)
+    _qheading(ax_f, "F", "9XEA membrane clearance (300 assemblies)", x_let=-0.16)
 
 
 def compose_main(meta: dict, out_png: Path, out_pdf: Path, dpi: int) -> None:
@@ -1776,8 +2015,8 @@ def compose_main(meta: dict, out_png: Path, out_pdf: Path, dpi: int) -> None:
         2, 2,
         width_ratios=[0.35, 0.65],
         height_ratios=[1.0, 1.0],
-        left=0.015, right=0.985, top=0.930, bottom=0.066,
-        wspace=0.022, hspace=0.14,
+        left=0.015, right=0.985, top=0.948, bottom=0.392,
+        wspace=0.022, hspace=0.15,
     )
     ax_a = fig.add_subplot(grid[:, 0])
     ax_b = fig.add_subplot(grid[0, 1])
@@ -1803,11 +2042,12 @@ def compose_main(meta: dict, out_png: Path, out_pdf: Path, dpi: int) -> None:
         show_molecule(ax, image, pad_left=pad, pad_right=pad, band=92)
         draw_v2_pocket_annotations(
             ax, key, meta[key]["residues"], meta[key]["bonds"],
-            res_fontsize=18.2, dist_fontsize=17.0,
+            res_fontsize=17.6, dist_fontsize=16.5,
         )
         draw_scale_bar(ax, meta[key]["px_per_A"], image.shape[1], image.shape[0])
 
     legend_bar(fig, ax_a)
+    _draw_bottom_quant_panels(fig)
     out_png.parent.mkdir(parents=True, exist_ok=True)
     fig.savefig(out_png, dpi=dpi, facecolor="white")
     fig.savefig(out_pdf, dpi=dpi, facecolor="white")

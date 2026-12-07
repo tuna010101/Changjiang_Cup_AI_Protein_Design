@@ -43,8 +43,8 @@ THUMBS_DIR = ROOT / "runs" / "portfolio_nov30" / "pymol_renders" / "thumbs"
 def _crop_rgb(path: Path, pad: int = 5) -> np.ndarray:
     im = Image.open(path).convert("RGB")
     arr = np.asarray(im)
-    if "thumbs" in str(path) and arr.shape[0] > 24 and arr.shape[1] > 24:
-        arr = arr[8:-8, 8:-8]
+    if "thumbs" in str(path) and arr.shape[0] > 32 and arr.shape[1] > 32:
+        arr = arr[14:-14, 14:-14]
     mask = np.any(arr < 248, axis=2)
     if not mask.any():
         return arr
@@ -55,28 +55,20 @@ def _crop_rgb(path: Path, pad: int = 5) -> np.ndarray:
 
 
 def _add_3d_card(ax, path: Path, box_ax: tuple[float, float, float, float], label: str, edge_col: str, txt_col: str | None = None) -> None:
+    """Unframed Nature-style 3D protein render directly on pure white canvas."""
     if not path.exists():
         return
     x0, y0, w, h = box_ax
-    card = FancyBboxPatch(
-        (x0, y0), w, h,
-        boxstyle="round,pad=0.005,rounding_size=0.020",
-        transform=ax.transAxes,
-        facecolor=(1.0, 1.0, 1.0, 0.94),
-        edgecolor=edge_col,
-        linewidth=1.0,
-        zorder=7,
-        clip_on=False,
-    )
-    ax.add_patch(card)
-    ins = ax.inset_axes([x0 + 0.010, y0 + 0.075, w - 0.020, h - 0.088], zorder=8)
+    ins = ax.inset_axes([x0, y0 + 0.070, w, h - 0.070], zorder=8)
+    ins.patch.set_alpha(0.0)
     ins.imshow(_crop_rgb(path, pad=4), interpolation="lanczos")
     ins.axis("off")
-    ax.text(
-        x0 + 0.5 * w, y0 + 0.016, label,
-        transform=ax.transAxes, fontsize=8.0, fontweight="bold",
+    lbl_art = ax.text(
+        x0 + 0.5 * w, y0 + 0.008, label,
+        transform=ax.transAxes, fontsize=8.1, fontweight="bold",
         color=txt_col or edge_col, ha="center", va="bottom", zorder=9, clip_on=False,
     )
+    lbl_art.set_path_effects([pe.withStroke(linewidth=2.8, foreground="white")])
 OUT = ROOT / "docs" / "figures"
 SUPP = OUT / "supplementary"
 GALLERY = ROOT / "docs" / "04_VISUALIZATION_GALLERY.md"
@@ -1272,12 +1264,6 @@ def fig3(landscape: pd.DataFrame, curves: dict[str, dict[int, float]]) -> dict:
     axm.set_xlim(0.0, 1.0)
     axm.set_ylim(0.0, 1.0)
     axm.axis("off")
-    card_m = FancyBboxPatch(
-        (0.01, 0.01), 0.98, 0.96,
-        boxstyle="round,pad=0.008,rounding_size=0.028",
-        facecolor="white", edgecolor="#E2E8F0", linewidth=0.95, zorder=1,
-    )
-    axm.add_patch(card_m)
     if (V2_ASSETS / "s3_plasticity_zoom.png").exists():
         ins_m = axm.inset_axes([0.03, 0.14, 0.94, 0.74], zorder=2)
         ins_m.imshow(_crop_rgb(V2_ASSETS / "s3_plasticity_zoom.png", pad=6), interpolation="lanczos")

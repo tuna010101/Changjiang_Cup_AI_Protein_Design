@@ -10,11 +10,11 @@ Here we integrate multi-paradigm backbone generation with cysteine-free (`0-Cys`
 
 ## Main Figures
 
-### Figure 1 | Three-stage *de novo* generation, conservative surface redesign, and molecular dynamics validation
+### Figure 1 | Multi-paradigm *de novo* generation, conservative shell redesign, and explicit-solvent MD overview
 
 ![Figure 1: De novo design, conservative surface redesign, and explicit-solvent MD validation](docs/figures/main_fig0_pipeline_architecture.png)
 
-**Figure 1 | Receptor-centered computational workflow and multiscale validation of `IL-7Rα` miniprotein binders.** **(A)** Three-stage design workflow: (1) generating 3,513 unique disulfide-free (`0-Cys`) scaffolds across diverse generative topologies on wild-type–reverted `IL-7Rα` (`3DI3`) with `≥ 8 Å` N-glycan clearance (`3,513 → 84` four-predictor consensus candidates); (2) freezing the `< 8.0 Å` interface core (navy) while editing distal surface positions (gold spheres) to eliminate chemical liabilities; and (3) combining five-predictor consensus and explicit-solvent MD via integer linear programming to select 20 non-redundant leads (`Lead C1`, `C42`, `C2`, and `C26` complexes shown). **(B)** Paired orthogonal interface confidence before (open circles) and after (filled circles; star, `Lead C1`) conservative surface redesign. **(C)** Binder backbone fold `Cα RMSD` interquartile band (`IQR`; dashed line, median) across all 20 selected leads during 10 ns unrestrained explicit-solvent MD, overlaid with `Lead C1` (`0.99 Å`) and `C42` (`0.76 Å`).
+**Figure 1 | Receptor-centered computational workflow and nine-panel multiscale validation (`A–I`).** **(A)** Wild-type–reverted `IL-7Rα` (`3DI3`) `D1–D2` cleft, flanking `N29`/`N131` glycans, and superimposed disulfide-free (`0-Cys`) scaffolds across six generative paradigms (`n = 3,513`). **(B)** Two-zone spatial mask on `Lead C1` freezing the `< 8.0 Å` interface core (navy) while editing distal surface sites (gold spheres) to eliminate chemical liabilities. **(C)** Six-stage candidate attrition waterfall from 3,513 unique designs to the 20-lead panel. **(D)** Generative methodology and chain-length distribution (`55–97` aa) across 53 non-redundant clusters. **(E)** Paired orthogonal interface confidence before (open circles) and after (filled circles; star, `Lead C1`) conservative surface redesign. **(F)** Cross-network consensus profile of all 20 selected leads across five independent predictors (`ESMFold2`, `Protenix`, `Boltz-2`, `Chai-1`, `AF2-IG`). **(G)** Unrestrained 10 ns explicit-solvent MD binder fold `Cα RMSD` (`IQR` band, `Lead C1` `0.99 Å`, and `C42` `0.76 Å`). **(H)** MD epitope contact persistence versus mean inter-chain hydrogen bonds and salt bridges across the 20 leads. **(I)** Representative non-redundant 3D bound complexes (`Lead C1`, `C42`, `C26`, and `C2`).
 
 ---
 
@@ -22,23 +22,23 @@ Here we integrate multi-paradigm backbone generation with cysteine-free (`0-Cys`
 
 ![Figure 2: Conservative shell redesign versus single-model iterative optimization](docs/figures/main_fig1_evolution_ingenuity.png)
 
-**Figure 2 | Conservative distal shell editing avoids predictor-specific overfitting induced by iterative single-model optimization.** **(A)** Optimization trajectories in the plane of the guiding predictor (`ESMFold2 ipSAE`) versus an independent validation network (`Chai-1 ipTM`). Single-pass conservative edits restricted to distal solvent-exposed sites (dashed arrows, `C1`, `C2`, `C10`, `C16`, and `C24`) remove chemical liabilities while remaining well above `Chai-1 ipTM = 0.60`, whereas multi-round surface optimization guided solely by `ESMFold2` (`C6` and `C88`, solid trajectories) suffers severe confidence collapse in `Chai-1`. **(B)** Round-by-round divergence between `ESMFold2 ipSAE` (solid curves, plateauing at 0.85–0.89) and `Chai-1 ipTM` (dashed curves, dropping to 0.44 in `C6` and 0.43 in `C88`). **(C)** Spatial distribution of mutated positions (gold `Cα` spheres) on receptor-superimposed complexes: all 10 edited residues in `C1` reside on the distal solvent-facing shell (`≥ 8.1 Å` from the receptor epitope), whereas the 14 cumulative substitutions in `C88` (round 11) encroach to within `6.5 Å` of the orthosteric interface rim.
+**Figure 2 | Conservative distal shell editing avoids population-wide single-predictor overfitting (`A–F`).** **(A)** Phase-plane trajectories in guiding (`ESMFold2 ipSAE`) versus independent (`Chai-1 ipTM`) predictor space: single-pass distal edits (`C1`, `C2`, `C10`, `C16`, `C24`) remain well above `0.60`, whereas multi-round single-model optimization (`C6` and `C88`) collapses below `0.60`. **(B)** Round-by-round divergence in `C6` (`R1–R5`) and `C88` (`P–R13`). **(C)** Population-wide median and interquartile (`IQR`) divergence across all 26 independent surface-optimization lineages (`R1–R13`), showing `ESMFold2 ipSAE` climbing while cohort `Chai-1 ipTM` systematically drops below `0.60`. **(D)** Minimum heavy-atom clearance from every mutated residue to the `IL-7Rα` epitope (`Lead C1`: 10 sites, `≥ 8.1 Å`; `C2`: single `Asn12` edit; `C88 R11`: 14 sites encroaching to `6.5 Å`). **(E)** Receptor-aligned 3D mutation maps of outer-shell–redesigned `Lead C1` and `C2`. **(F)** Interface-rim encroachment in multi-round variants `C88 R11` and `C6 R2`.
 
 ---
 
-### Figure 3 | Atomic interface recognition of lead miniprotein `C1` bound to human IL-7Rα
+### Figure 3 | Atomic interface recognition, MD hotspot persistence, and membrane compatibility of lead `C1`
 
 ![Figure 3: Predicted C1–IL-7Rα complex and atomic interface interactions](docs/figures/main_fig2_hero_atomic_binding.png)
 
-**Figure 3 | Structural basis of `IL-7Rα` recognition in the predicted `C1` complex.** **(A)** Overall complex topology showing `C1` (navy) engaging the inter-domain `D1–D2` elbow of wild-type–reverted human `IL-7Rα` (light gray), maintaining `11.1 Å` heavy-atom clearance from crystallographic `NAG` glycans (`Asn29` and `Asn131`, purple ball-and-stick) with wild-type `Ile66` situated `27.6 Å` away. **(B)** Peripheral polar salt-bridge and hydrogen-bond clamp anchored by binder `Lys93` (teal sticks) coordinating receptor `Asp102` (`2.2 Å`) and `Thr104` (`3.4 Å`, amber sticks), reinforced by `Gln65`–`Gly55` (`3.4 Å`). **(C)** Central hydrophobic packing (`Ala8`, `Leu17`, `Val20`) against the golden receptor hotspot triad pocket (`Val58*`, `Leu80*`, and `Tyr139*`), flanked by bidentate sidechain-to-backbone hydrogen bonds from binder `Asn16` to receptor `Leu81` N (`2.7 Å`) and `Phe79` O (`3.1 Å`). Across 10 ns explicit-solvent MD, the `C1` interface sustains a mean of 9.1 inter-chain hydrogen bonds and 3.6 salt bridges.
+**Figure 3 | Structural recognition, explicit-solvent dynamics, and cell-surface compatibility of `Lead C1` (`A–F`).** **(A)** Overall `C1`–`IL-7Rα` complex topology maintaining `11.1 Å` clearance from `Asn29`/`Asn131` `NAG` glycans and `27.6 Å` from reverted `Ile66`. **(B)** Peripheral polar clamp anchored by `Lys93` coordinating `Asp102` (`2.2 Å`) and `Thr104` (`3.4 Å`), plus `Gln65`–`Gly55` (`3.4 Å`). **(C)** Hydrophobic packing against the golden hotspot triad (`Val58*`, `Leu80*`, `Tyr139*`) flanked by bidentate `Asn16` hydrogen bonds to `Leu81` N (`2.7 Å`) and `Phe79` O (`3.1 Å`). **(D)** Inter-chain residue–residue minimum heavy-atom distance matrix (`*` marks polar contacts `≤ 3.6 Å`). **(E)** Frame-by-frame minimum heavy-atom distance from `C1` to `Tyr139*` (`2.94 Å`), `Val58*` (`3.51 Å`), and `Leu80*` (`3.52 Å`) across 10 ns explicit-solvent MD (`500` frames). **(F)** Extracellular elevation above the `z = 0 Å` outer leaflet across all 300 assemblies (`20` leads × `15` solution-NMR `9XEA` transmembrane homodimer states; `Lead C1` median `+55.0 Å`).
 
 ---
 
-### Figure 4 | Empirical ensemble calibration and 3D structural landscape of the *de novo* portfolio
+### Figure 4 | Empirical ensemble calibration, published binder benchmark, and *de novo* portfolio landscape
 
 ![Figure 4: Calibration of ensemble interface scores and 3D scaffold landscape](docs/figures/main_fig3_peak_valley_map.png)
 
-**Figure 4 | Empirical calibration of multi-predictor confidence and 3D structural diversity of the selected portfolio.** **(A)** Kernel-smoothed empirical binding surface over ten-predictor mean `ipSAE` versus worst-predictor `min ipSAE` across replicate-concordant experimentally tested `IL-7Rα` designs (`n = 74`: 35 binders, 39 non-binders), with 3D bound complex vignettes contrasting a `Q1` valley non-binder against a `Q5` consensus binder; pruning the lowest quintile (`Q1`) removes 15/15 non-binders on the left while retaining 35/35 confirmed binders on the right. **(B)** Experimental binding rate stratified across `ipSAE` quintiles (`0/15` to `10/14`; error bars, Wilson 95% CIs; dashed line, 47% cohort mean). **(C)** Nested leave-one-out cross-validated `AUROC` and 95% CIs across experimental cohorts. **(D)** Projection of our 51 non-redundant clean clusters and 20 selected leads onto the shared three-predictor consensus coordinate (`ESMFold2`, `Protenix`, `Boltz-2`), surrounded by diverse 3D bound complex scaffolds (`Lead C1`, `C42`, `C26`, and `C2`).
+**Figure 4 | Empirical multi-predictor calibration, benchmarking against published binders, and portfolio diversity (`A–F`).** **(A)** Kernel-smoothed binding surface over ten-predictor mean `ipSAE` versus worst-predictor `min ipSAE` (`n = 74` replicate-concordant designs: 35 binders, 39 non-binders) with `Q1` valley and `Q5` peak 3D complexes (`Q1` pruning removes 15/15 non-binders with 35/35 binders retained). **(B)** Experimental binding rate across `ipSAE` quintiles (`0/15` to `10/14`; Wilson 95% CIs). **(C)** Nested leave-one-out cross-validated `AUROC` across experimental cohorts. **(D)** Unified `ESMFold2` benchmark comparing our 20 selected leads against 38 experimentally validated binders (`AlphaProteo`, `PXDesign`, `Cao 2022`, `RFdiffusion`; `Lead C1` five-seed mean `0.898` vs. published max `0.888`). **(E)** Target-templated `AF2-initial-guess` self-consistency (`50/53` pass all five gates; `Lead C1`: `ipAE = 4.84 Å`). **(F)** Projection of our 51 clean clusters and 20 selected leads onto the shared three-predictor consensus coordinate alongside diverse 3D bound scaffolds (`Lead C1`, `C26`, `C42`, `C2`).
 
 ---
 
@@ -48,7 +48,7 @@ Here we integrate multi-paradigm backbone generation with cysteine-free (`0-Cys`
 
 ![Figure S1: Experimental crystal structures of human IL-7Rα](docs/figures/supplementary/supp_fig1_target_pdb_rationale.png)
 
-**Figure S1 | Resolution, thermal factors, and epitope geometry across experimental human `IL-7Rα` structures.** Comparison of unbound (`3UP1`), `IL-7`–bound (`3DI2`, `3DI3`), `TSLP` ternary (`5J11`), antibody-bound (`6P50`, `6P67`), and antagonist miniprotein-bound (`7OPB`) crystal states, motivating selection of wild-type–reverted `3DI3` chain B (`Ile66`).
+**Figure S1 | Resolution, thermal factors, and epitope geometry across experimental human `IL-7Rα` structures.** Comparison of unbound (`3UP1`), `IL-7`–bound (`3DI2`, `3DI3`), `TSLP` ternary (`5J11`), antibody-bound (`6P50`, `6P67`), and antagonist miniprotein-bound (`7OPB`) crystal states.
 
 ---
 
@@ -56,7 +56,7 @@ Here we integrate multi-paradigm backbone generation with cysteine-free (`0-Cys`
 
 ![Figure S2: Cross-model confidence landscape and AlphaFold2 evaluation](docs/figures/supplementary/supp_fig2_four_model_landscape.png)
 
-**Figure S2 | Cross-model validation, representative 3D folds, and `AF2-initial-guess` assessment across 53 non-redundant structural clusters.** **(A)** Five-seed `ESMFold2 ipSAE` mean versus `min(Protenix, Boltz-2) ipSAE` colored by `Chai-1 ipTM` (`Lead C1` complex inset). **(B)** Generative methodology, chain-length distribution (`55–97` residues, `0-Cys`), and representative 3D folds across `PXDesign`, `Boltz-2`, and `BindCraft`. **(C)** Target-templated `AlphaFold2` (`AF2-initial-guess`) evaluation: 50/53 (94.3%) cluster representatives satisfy all five monomer and interface self-consistency criteria (`Lead C1`: `ipAE = 4.84 Å`, `pLDDT = 0.950`).
+**Figure S2 | Cross-model validation, representative 3D folds, and `AF2-initial-guess` assessment across 53 non-redundant structural clusters.** **(A)** Five-seed `ESMFold2 ipSAE` mean versus `min(Protenix, Boltz-2) ipSAE` colored by `Chai-1 ipTM`. **(B)** Generative methodology, chain-length distribution, and representative 3D folds. **(C)** Target-templated `AlphaFold2` (`AF2-initial-guess`) evaluation (`50/53` pass all five criteria).
 
 ---
 
@@ -64,7 +64,7 @@ Here we integrate multi-paradigm backbone generation with cysteine-free (`0-Cys`
 
 ![Figure S3: Receptor backbone conformational plasticity](docs/figures/supplementary/supp_fig3_multipdb_receptor_plasticity.png)
 
-**Figure S3 | Residue-level backbone variability and 3D structural superposition across seven PDB entries (nine receptor chains).** **(A)** Per-residue `Cα` deviation relative to `3DI3`, showing variability localized to distal loops. **(B)** 3D structural superposition of cytokine-bound (`3DI3`), apo (`3UP1` chain B), and minibinder-bound (`7OPB` chain A) conformers illustrating the crystal-packing–induced `4.55 Å Tyr139` loop swing alongside rigid `Val58`/`Leu80` geometry. **(C)** Global `D1–D2` core `Cα RMSD` (193 residues) versus 16-residue orthosteric epitope `Cα RMSD`.
+**Figure S3 | Residue-level backbone variability and 3D structural superposition across seven PDB entries (nine receptor chains).** **(A)** Per-residue `Cα` deviation relative to `3DI3`. **(B)** 3D superposition of `3DI3`, apo `3UP1` chain B (`4.55 Å Tyr139` loop swing), and `7OPB` chain A. **(C)** Global `D1–D2` core `Cα RMSD` versus 16-residue orthosteric epitope `Cα RMSD`.
 
 ---
 
@@ -72,7 +72,7 @@ Here we integrate multi-paradigm backbone generation with cysteine-free (`0-Cys`
 
 ![Figure S4: Benchmarking against experimentally validated IL-7Rα binders](docs/figures/supplementary/supp_fig4_literature_gates_and_repro.png)
 
-**Figure S4 | Benchmarking against published `IL-7Rα` binders, 3D structural comparisons, and filtering funnel.** **(A)** Unified `ESMFold2` interface scores comparing our 20 selected leads against 38 experimentally validated binders (`AlphaProteo`, `PXDesign`, `Cao 2022`, and `RFdiffusion`, with representative 3D folds above each group; `Lead C1` five-seed mean: `0.898` vs. published max `0.888`). **(B)** Stage-by-stage retention from 528 four-model candidates to the 20 diverse leads (`Lead C1`, `C42`, `C2` complex insets).
+**Figure S4 | Benchmarking against published `IL-7Rα` binders and stage-by-stage filtering progression.** **(A)** Unified `ESMFold2` interface score distributions and representative 3D folds. **(B)** Candidate retention from 528 four-model candidates to the 20 diverse leads.
 
 ---
 
@@ -80,27 +80,27 @@ Here we integrate multi-paradigm backbone generation with cysteine-free (`0-Cys`
 
 ![Figure S5: Transmembrane dimer steric placement and C42 interface](docs/figures/supplementary/supp_fig5_9xea_and_c42.png)
 
-**Figure S5 | Cell-surface membrane compatibility and atomic interaction network of candidate `C42`.** **(A)** Rigid-body superposition of `C1`–IL-7Rα onto the solution-NMR transmembrane homodimer (`9XEA`, 15 models): all 300 assemblies reside `+18.5 Å` to `+61.5 Å` above the `z = 0` outer leaflet (`+55.4 Å` for `C1`). **(B)** Direct-pointed atomic interaction network of diffusion-derived binder `C42` against the receptor hotspot triad (`Val58*`, `Leu80*`, `Tyr139*`) and flanking polar residues (`0.76 Å` fold RMSD, 9.2 H-bonds, and 3.9 salt bridges across 10 ns MD).
+**Figure S5 | Cell-surface membrane compatibility and atomic interaction network of candidate `C42`.** **(A)** Rigid-body placement of `C1`–IL-7Rα onto the solution-NMR transmembrane homodimer (`9XEA`, `+55.4 Å` above the `z = 0` outer leaflet). **(B)** Direct-pointed atomic interaction network of diffusion-derived binder `C42` (`0.76 Å` fold RMSD, 9.2 H-bonds, and 3.9 salt bridges across 10 ns MD).
 
 ---
 
 ## Design Methodology
 
-To provide a direct physical and geometric guide to the mathematical formulations below, the schematic diagram illustrates how cysteine-free simplex gradient optimization and integer-programming selection map onto 3D protein structures:
+Using authentic optimization trajectories, complex coordinates across the 20 selected leads, and the global `53 × 53` sequence-alignment matrix, the six-panel empirical figure below illustrates the physical and combinatorial mechanisms of both mathematical models:
 
-![Visual schematic of the mathematical design and selection models](docs/figures/method_fig_math_framework.png)
+![Empirical and structural characterization of the mathematical models](docs/figures/method_fig_math_framework.png)
 
-**Schematic Overview | Physical interpretation of the two mathematical models.** **(A) Continuous-relaxation design & spatial masking (Equation 1):** Each mutable residue position is parameterized on the 19-letter cysteine-free probability simplex $\Delta^{18}$ (`Cys ≡ 0` masked column) and annealed ($\tau \downarrow 0$) under structural gradients that drive hotspot packing ($-w_{\mathrm{ipSAE}}\cdot\mathrm{ipSAE}$), fold/pose rigidity ($+\mathrm{iPAE}+\mathcal{L}_{\mathrm{self}}$), and N-glycan clearance ($+\mathcal{L}_{\mathrm{clash}}$); during conservative surface redesign, a two-zone spatial mask freezes the `< 8.0 Å` interface core (navy) while scrubbing chemical liabilities on the `≥ 8.0 Å` solvent shell (gold spheres). **(B) Diversity-constrained 0–1 MILP selection (Equation 2):** Over the sequence-similarity conflict graph $G=(\mathcal{P}, \mathcal{E}_{\mathrm{sim}})$ of 53 validated candidates, pairwise exclusion constraints ($x_i + x_j \le 1$) prevent homologous clones while maximizing multi-predictor and MD utility ($\sum u_i x_i$) across multiple generative families ($\sum y_k \ge M_{\min}$) to select 20 non-redundant 3D scaffolds (`Lead C1`, `C42`, `C26`).
+**Empirical & Structural Overview | Quantitative mechanisms of cysteine-free simplex optimization and MILP selection (`A–F`).** **(A)** Across 220 real trajectories on the 19-letter cysteine-free simplex (`Δ¹⁸`, `Cys = 0`), minimizing composite objective `L(P_19)` drives inter-chain aligned error (`inter-PAE`) below `5.0 Å` while elevating directional `ipSAE`. **(B)** Empirical 20-amino-acid composition across the 20 selected complexes confirms `Cys = 0%` globally, hydrophobic enrichment (`L`/`A`/`V`/`I`/`F`/`Y`) in the frozen `< 8.0 Å` interface core, and polar/charged enrichment (`E`/`K`/`R`/`Q`/`D`) on the `≥ 8.0 Å` solvent shell. **(C)** Per-residue distance-to-epitope profile along `Lead C1` (`1–96` aa) paired with its two-zone 3D structure (`< 8.0 Å` frozen core vs. 10 distal shell edits). **(D)** Authentic `53 × 53` global sequence-identity matrix across candidate pool `P` showing homologous conflict blocks `E_sim` (`≥ 0.50` identity; inverted triangles mark the 20 MILP-selected seats `x_i = 1`). **(E)** Empirical cumulative distribution (`CDF`) over all 190 pairwise identities and generative family count (`∑ y_k`) comparing unconstrained greedy top-20 ranking against `0–1 MILP` selection: exclusion constraint `x_i + x_j ≤ 1` truncates the `≥ 0.50` homologous tail while expanding family coverage from 2 to all 6 families. **(F)** Representative non-redundant 3D complex topologies (`Lead C1`, `C42`, `C26`, `C2`).
 
 ### 1. Continuous-Relaxation Sequence Optimization on the Cysteine-Free Probability Simplex
 
-During gradient-based folding-trunk hallucination and variable-region redesign, free cysteines are excluded *a priori* to prevent oxidative misfolding and intermolecular disulfide scrambling by constraining each mutable position to the 19-dimensional cysteine-free probability simplex:
+During gradient-based folding-trunk hallucination and variable-region redesign, free cysteines are excluded *a priori* to prevent oxidative misfolding and intermolecular disulfide scrambling by constraining each mutable position to the 19-dimensional cysteine-free probability simplex `Δ¹⁸`:
 
 ```math
 \Delta^{18} = \left\{ \mathbf{p} \in \mathbb{R}^{19}_{\ge 0} \;\middle|\; \sum_{k=1}^{19} p_k = 1 \right\}
 ```
 
-Optimization proceeds via accelerated proximal gradient descent under a two-stage temperature annealing schedule (100 soft exploration steps followed by 20 sharp projection steps) over a composite structural and evolutionary objective:
+Optimization proceeds via accelerated proximal gradient descent under a two-stage temperature annealing schedule over a composite structural and evolutionary objective:
 
 ```math
 \mathcal{L}(\mathbf{P}_{19}) = 0.5\,\mathcal{L}_{\mathrm{within}} + 0.8\,\mathcal{L}_{\mathrm{contact}}(\mathcal{I}_{\mathrm{var}}, \mathcal{I}_{\mathrm{epitope}}) + 0.2\,\mathcal{L}_{R_g} + 0.05\,\mathcal{L}_{\mathrm{inter\text{-}PAE}} + 0.04\,\mathcal{L}_{\mathrm{ipTM}} + \lambda_{\mathrm{PLL}}\,\mathcal{L}_{\mathrm{ESMC\text{-}6B}}
@@ -110,7 +110,7 @@ where the monomer contact (`within`) and radius-of-gyration (`Rg`) terms enforce
 
 ### 2. Diversity-Constrained Combinatorial Selection via Mixed-Integer Linear Programming
 
-To prevent greedy ranking from collapsing candidate selection onto a single backbone family, the final 20-design panel is selected from the biophysically validated candidate pool by solving a binary mixed-integer linear program:
+To prevent greedy ranking from collapsing candidate selection onto a single backbone family, the final 20-design panel is selected from the biophysically validated candidate pool `P` by solving a binary mixed-integer linear program:
 
 ```math
 \max_{\mathbf{x} \in \{0,1\}^{|\mathcal{P}|},\; \mathbf{y} \in \{0,1\}^{|\mathcal{F}|}} \sum_{i \in \mathcal{P}} \left( W_{\mathrm{cap}} + S_{\mathrm{consensus}}(i) \right) x_i \quad \text{s.t.} \quad \sum_{i \in \mathcal{P}} x_i \le 20, \quad x_i + x_j \le 1 \;\;\forall (i,j) \in \mathcal{E}_{\mathrm{sim}}, \quad \sum_{k \in \mathcal{F}} y_k \ge M_{\min}
