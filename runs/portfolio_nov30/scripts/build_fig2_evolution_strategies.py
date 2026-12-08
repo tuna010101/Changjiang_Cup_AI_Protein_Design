@@ -87,9 +87,9 @@ S1_SPECS = (
         "design_id": "boltz2_core_L96_b011_r0__mpnn_surf_6",
         "parent_id": "boltz2_core_L96_b011_r0",
         "short": "C1 R1: 10 mut",
-        "marker": "*",
+        "marker": "D",
         "color": C1_NAVY,
-        "ms": 150,
+        "ms": 62,
     },
     {
         "key": "C2",
@@ -147,9 +147,9 @@ def configure_style() -> None:
 def despine(ax) -> None:
     ax.spines["top"].set_visible(False)
     ax.spines["right"].set_visible(False)
-    ax.spines["left"].set_linewidth(1.2)
-    ax.spines["bottom"].set_linewidth(1.2)
-    ax.tick_params(direction="out", length=3.2, width=1.0, colors=INK)
+    ax.spines["left"].set_linewidth(0.85)
+    ax.spines["bottom"].set_linewidth(0.85)
+    ax.tick_params(direction="out", length=3.0, width=0.80, colors=INK)
 
 
 def family_of(design_id: str) -> int | None:
@@ -821,7 +821,7 @@ def panel_letter(ax, letter: str, x: float = -0.12, y: float = 1.06) -> None:
         y,
         letter,
         transform=ax.transAxes,
-        fontsize=16.8,
+        fontsize=15.5,
         fontweight="bold",
         ha="left",
         va="bottom",
@@ -831,14 +831,14 @@ def panel_letter(ax, letter: str, x: float = -0.12, y: float = 1.06) -> None:
 
 
 def direct_label(ax, x, y, text, dx, dy, ha="left", va="center", leader: bool = False) -> None:
-    arrow_kw = {"arrowstyle": "-", "lw": 0.95, "color": "#64748B", "shrinkA": 1, "shrinkB": 3} if leader else None
+    arrow_kw = {"arrowstyle": "-", "lw": 0.75, "color": "#52525B", "shrinkA": 1, "shrinkB": 3} if leader else None
     artist = ax.annotate(
         text,
         xy=(x, y),
         xytext=(dx, dy),
         textcoords="offset points",
-        fontsize=9.8,
-        fontweight="bold",
+        fontsize=9.4,
+        fontweight="normal",
         color=INK,
         ha=ha,
         va=va,
@@ -846,7 +846,7 @@ def direct_label(ax, x, y, text, dx, dy, ha="left", va="center", leader: bool = 
         zorder=8,
         annotation_clip=False,
     )
-    artist.set_path_effects([pe.withStroke(linewidth=2.8, foreground="white")])
+    artist.set_path_effects([pe.withStroke(linewidth=2.6, foreground="white")])
 
 
 def shared_round_tables(surface: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame]:
@@ -909,40 +909,39 @@ def scatter_path(ax, frame: pd.DataFrame, color: str, start: int, keys: set[int]
 
 
 def plot_panel_a(ax, strategy1: pd.DataFrame, c6: pd.DataFrame, c88: pd.DataFrame) -> None:
-    ax.axhline(GATE, color="#8A8A8A", lw=0.90, ls=(0, (3, 1.8)), zorder=1)
+    ax.axhline(GATE, color="#737373", lw=0.80, ls=(0, (3, 1.8)), zorder=1)
     ax.text(
         0.966,
         GATE + 0.009,
         "0.60",
         ha="right",
         va="bottom",
-        fontsize=8.8,
-        fontweight="bold",
-        color="#475569",
+        fontsize=8.6,
+        fontweight="normal",
+        color="#52525B",
         clip_on=False,
         zorder=2,
     )
     scatter_path(ax, c6, C6_BLUE, start=1, keys={2, 5})
     scatter_path(ax, c88, C88_RED, start=0, keys={11})
     for row in strategy1.itertuples(index=False):
-        # Draw pre-refinement parent as hollow marker + directional arrow to refined child
         ax.scatter(
             [row.parent_esm],
             [row.parent_chai],
-            s=28,
+            s=26,
             marker="o",
             facecolor="white",
             edgecolor=row.color,
-            linewidth=0.95,
+            linewidth=0.85,
             alpha=0.9,
             zorder=4,
         )
         arr = FancyArrowPatch(
             (row.parent_esm, row.parent_chai),
             (row.esm, row.chai),
-            arrowstyle="-|>,head_length=0.28,head_width=0.16",
-            mutation_scale=8.0,
-            linewidth=0.95,
+            arrowstyle="->,head_length=0.24,head_width=0.14",
+            mutation_scale=7.5,
+            linewidth=0.80,
             linestyle=(0, (2.2, 1.4)),
             color=row.color,
             alpha=0.85,
@@ -954,11 +953,11 @@ def plot_panel_a(ax, strategy1: pd.DataFrame, c6: pd.DataFrame, c88: pd.DataFram
         ax.scatter(
             [row.esm],
             [row.chai],
-            s=78 if row.marker == "*" else 38,
+            s=48 if row.marker == "D" else 34,
             marker=row.marker,
             color=row.color,
             edgecolor=INK,
-            linewidth=0.45,
+            linewidth=0.65,
             zorder=6,
         )
     by_key = {row.key: row for row in strategy1.itertuples(index=False)}
@@ -980,11 +979,11 @@ def plot_panel_a(ax, strategy1: pd.DataFrame, c6: pd.DataFrame, c88: pd.DataFram
     direct_label(ax, parent.ipsae, parent.chai, "C88 parent", -2, -9, ha="center", va="top")
     direct_label(ax, r11.ipsae, r11.chai, "C88 R11", -16, 4, ha="right", va="center", leader=True)
     handles = [
-        Line2D([0], [0], marker="o", color="none", markerfacecolor="white", markeredgecolor=EMERALD, markeredgewidth=1.2, markersize=6.2, label="Unrefined parent"),
-        Line2D([0], [0], marker="*", color="none", markerfacecolor=C1_NAVY, markeredgecolor=INK, markersize=9.6, label="Lead C1 (redesigned)"),
-        Line2D([0], [0], marker="o", color="none", markerfacecolor=EMERALD, markeredgecolor=INK, markersize=6.2, label="C2, C10, C16, C24"),
-        Line2D([0], [0], color=C6_BLUE, marker="o", lw=1.45, ms=4.0, label="C6 iterative (R1–R5)"),
-        Line2D([0], [0], color=C88_RED, marker="o", lw=1.45, ms=4.0, label="C88 iterative (R0–R13)"),
+        Line2D([0], [0], marker="o", color="none", markerfacecolor="white", markeredgecolor=EMERALD, markeredgewidth=1.0, markersize=5.8, label="Unrefined parent"),
+        Line2D([0], [0], marker="D", color="none", markerfacecolor=C1_NAVY, markeredgecolor=INK, markersize=5.8, label="Lead C1 (redesigned)"),
+        Line2D([0], [0], marker="o", color="none", markerfacecolor=EMERALD, markeredgecolor=INK, markersize=5.8, label="C2, C10, C16, C24"),
+        Line2D([0], [0], color=C6_BLUE, marker="o", lw=1.25, ms=3.8, label="C6 iterative (R1–R5)"),
+        Line2D([0], [0], color=C88_RED, marker="o", lw=1.25, ms=3.8, label="C88 iterative (R0–R13)"),
     ]
     ax.legend(
         handles=handles,
@@ -993,16 +992,16 @@ def plot_panel_a(ax, strategy1: pd.DataFrame, c6: pd.DataFrame, c88: pd.DataFram
         borderaxespad=0.05,
         handlelength=1.25,
         labelspacing=0.24,
-        fontsize=9.6,
+        fontsize=9.2,
     )
     ax.set_xlim(0.785, 0.974)
     ax.set_xticks([0.80, 0.85, 0.90, 0.95])
     ax.set_ylim(0.385, 0.955)
     ax.set_yticks([0.4, 0.6, 0.8])
-    ax.tick_params(axis="both", labelsize=10.2)
-    ax.set_xlabel("ESMFold2 ipSAE", fontsize=11.4, fontweight="bold")
-    ax.set_ylabel("Chai-1 ipTM", fontsize=11.4, fontweight="bold")
-    ax.set_title("Strategy comparison", loc="left", pad=7, color=INK, fontsize=12.4, fontweight="bold")
+    ax.tick_params(axis="both", labelsize=9.8)
+    ax.set_xlabel("ESMFold2 ipSAE", fontsize=10.6, fontweight="normal")
+    ax.set_ylabel("Chai-1 ipTM", fontsize=10.6, fontweight="normal")
+    ax.set_title("Strategy comparison", loc="left", pad=7, color="#262626", fontsize=11.2, fontweight="normal")
     ax.grid(False)
     despine(ax)
     panel_letter(ax, "A", x=-0.15, y=1.05)
@@ -1010,31 +1009,31 @@ def plot_panel_a(ax, strategy1: pd.DataFrame, c6: pd.DataFrame, c88: pd.DataFram
 
 def plot_rounds(ax, frame: pd.DataFrame, color: str, title: str, xlim: tuple[float, float]) -> None:
     ordered = frame.sort_values("round")
-    ax.axhline(GATE, color="#9A9A9A", lw=0.75, ls=(0, (3, 1.8)), zorder=1)
+    ax.axhline(GATE, color="#737373", lw=0.75, ls=(0, (3, 1.8)), zorder=1)
     ax.fill_between(
         ordered["round"].to_numpy(dtype=float),
         ordered["chai"].to_numpy(dtype=float),
         ordered["ipsae"].to_numpy(dtype=float),
         color=color,
-        alpha=0.14,
+        alpha=0.055,
         zorder=2,
     )
-    ax.plot(ordered["round"], ordered["ipsae"], color=color, lw=1.55, marker="o", ms=3.2, zorder=3)
+    ax.plot(ordered["round"], ordered["ipsae"], color=color, lw=1.35, marker="o", ms=3.0, zorder=3)
     ax.plot(
         ordered["round"],
         ordered["chai"],
         color=color,
-        lw=1.25,
+        lw=1.10,
         ls=(0, (3.2, 1.5)),
         marker="o",
-        ms=2.8,
+        ms=2.6,
         zorder=3,
     )
     last = ordered.iloc[-1]
     direct_label(ax, float(last["round"]), float(last["ipsae"]), "ipSAE", 4, 0, ha="left")
     direct_label(ax, float(last["round"]), float(last["chai"]), "ipTM", 4, 0, ha="left")
     ax.set_xlim(*xlim)
-    ax.set_title(title, loc="left", pad=3, color=INK)
+    ax.set_title(title, loc="left", pad=3, color="#262626")
     ax.grid(False)
     despine(ax)
 
@@ -1139,12 +1138,11 @@ def _parse_struct_clearance(path: Path, mutations: tuple[int, ...]) -> list[tupl
 
 def build() -> None:
     configure_style()
-    plt.rcParams["font.family"] = "Lato"
     assert_mutation_map()
     print("mutation sites confirmed", flush=True)
     surface = load_esm_rounds()
     strategy1 = load_strategy1()
-    if set(strategy1["marker"]) != {"*", "o"}:
+    if set(strategy1["marker"]) != {"D", "o"}:
         raise RuntimeError(f"C16 marker was not unified: {strategy1['marker'].tolist()}")
     c1 = strategy1.loc[strategy1["key"] == "C1"].iloc[0]
     if abs(float(c1.esm) - 0.8984) > 5e-4 or abs(float(c1.chai) - 0.8089) > 1e-3:
@@ -1197,8 +1195,6 @@ def build() -> None:
     # Tier 1 (Asymmetric 56% : 44%): Phase Plane (A) + Polar Shell Target Map (B)
     gs_t1 = gs_outer[0].subgridspec(1, 2, width_ratios=[1.30, 1.00], wspace=0.22)
     ax_a = fig.add_subplot(gs_t1[0, 0])
-    ax_a.axhspan(0.60, 0.96, color="#F0FDF4", alpha=0.45, zorder=0)
-    ax_a.axhspan(0.38, 0.60, color="#FFF1F2", alpha=0.45, zorder=0)
     plot_panel_a(ax_a, strategy1, c6, c88)
 
     ax_b = fig.add_subplot(gs_t1[0, 1])
@@ -1207,31 +1203,31 @@ def build() -> None:
     ax_b.set_xlim(-r_lim, r_lim)
     ax_b.set_ylim(-r_lim, r_lim)
     ax_b.set_axis_off()
-    ax_b.set_title("Epitope-shell clearance", loc="left", pad=7, color=INK, fontsize=12.4, fontweight="bold")
+    ax_b.set_title("Epitope-shell clearance", loc="left", pad=7, color="#262626", fontsize=11.2, fontweight="normal")
     panel_letter(ax_b, "B", x=-0.10, y=1.05)
 
-    ax_b.add_patch(Circle((0, 0), 21.0, facecolor="#F8FAFC", edgecolor="#CBD5E1", lw=0.9, zorder=0))
-    ax_b.add_patch(Circle((0, 0), 8.0, facecolor="#FFE4E6", edgecolor=C88_RED, lw=1.6, ls=(0, (3.2, 1.6)), zorder=1))
-    ax_b.scatter([0], [0], s=90, marker="P", color="#B45309", edgecolor="white", lw=0.8, zorder=6)
+    ax_b.add_patch(Circle((0, 0), 21.0, facecolor="none", edgecolor="#D4D4D8", lw=0.75, zorder=0))
+    ax_b.add_patch(Circle((0, 0), 8.0, facecolor="none", edgecolor=C88_RED, lw=1.15, ls=(0, (3.2, 1.6)), zorder=1))
+    ax_b.scatter([0], [0], s=60, marker="+", color="#737373", lw=1.0, zorder=6)
 
-    ax_b.add_patch(Circle((0, 0), 14.5, fill=False, edgecolor="#CBD5E1", lw=0.8, ls="--", zorder=1))
-    ax_b.text(0.6, 21.4, "21 Å", fontsize=9.6, fontweight="bold", color="#64748B", ha="left", va="bottom")
-    t_lk = ax_b.text(0.0, -8.8, "8.0 Å", fontsize=9.8, fontweight="bold", color=C88_RED, ha="center", va="top", zorder=6)
-    t_lk.set_path_effects([pe.withStroke(linewidth=2.8, foreground="white")])
+    ax_b.add_patch(Circle((0, 0), 14.5, fill=False, edgecolor="#E4E4E7", lw=0.65, ls="--", zorder=1))
+    ax_b.text(0.6, 21.4, "21 Å", fontsize=9.0, fontweight="normal", color="#737373", ha="left", va="bottom")
+    t_lk = ax_b.text(0.0, -8.8, "8.0 Å", fontsize=9.2, fontweight="normal", color=C88_RED, ha="center", va="top", zorder=6)
+    t_lk.set_path_effects([pe.withStroke(linewidth=2.6, foreground="white")])
 
     for ang_deg in range(0, 360, 60):
         ar = np.deg2rad(ang_deg)
-        ax_b.plot([8.0 * np.cos(ar), 21.0 * np.cos(ar)], [8.0 * np.sin(ar), 21.0 * np.sin(ar)], color="#E2E8F0", lw=0.7, zorder=0)
+        ax_b.plot([8.0 * np.cos(ar), 21.0 * np.cos(ar)], [8.0 * np.sin(ar), 21.0 * np.sin(ar)], color="#ECECEE", lw=0.6, zorder=0)
 
     for resi_m, d_m in by_tag["c1"]["clearance"]:
         th = 2.0 * np.pi * (resi_m / 96.0) + 0.15
         rr = min(d_m, 20.6)
-        ax_b.scatter([rr * np.cos(th)], [rr * np.sin(th)], s=72, facecolor=GOLD, edgecolor=C1_NAVY, lw=1.1, zorder=5)
+        ax_b.scatter([rr * np.cos(th)], [rr * np.sin(th)], s=60, facecolor=GOLD, edgecolor=INK, lw=0.85, zorder=5)
 
     for resi_m, d_m in by_tag["c2"]["clearance"]:
         th = 2.0 * np.pi * (resi_m / 80.0) - 0.35
         rr = min(d_m, 20.6)
-        ax_b.scatter([rr * np.cos(th)], [rr * np.sin(th)], s=92, marker="D", facecolor=EMERALD, edgecolor=INK, lw=1.0, zorder=6)
+        ax_b.scatter([rr * np.cos(th)], [rr * np.sin(th)], s=68, marker="D", facecolor=EMERALD, edgecolor=INK, lw=0.85, zorder=6)
 
     for resi_m, d_m in by_tag["c88"]["clearance"]:
         th = 2.0 * np.pi * (resi_m / 68.0) + 0.42
@@ -1239,23 +1235,23 @@ def build() -> None:
         breach = d_m < 8.0
         ax_b.scatter(
             [rr * np.cos(th)], [rr * np.sin(th)],
-            s=80 if breach else 44,
+            s=64 if breach else 38,
             marker="X" if breach else "o",
             facecolor=C88_RED,
             edgecolor="white" if not breach else INK,
-            lw=0.9,
-            alpha=0.95 if breach else 0.72,
+            lw=0.75,
+            alpha=0.92 if breach else 0.68,
             zorder=7 if breach else 4,
         )
 
     ax_b.legend(
         handles=[
-            Line2D([0], [0], marker="o", color="none", markerfacecolor=GOLD, markeredgecolor=C1_NAVY, markersize=7.0, label="Lead C1"),
-            Line2D([0], [0], marker="D", color="none", markerfacecolor=EMERALD, markeredgecolor=INK, markersize=6.5, label="C2"),
-            Line2D([0], [0], marker="X", color="none", markerfacecolor=C88_RED, markeredgecolor=INK, markersize=7.0, label="C88 R11"),
+            Line2D([0], [0], marker="o", color="none", markerfacecolor=GOLD, markeredgecolor=INK, markersize=6.4, label="Lead C1"),
+            Line2D([0], [0], marker="D", color="none", markerfacecolor=EMERALD, markeredgecolor=INK, markersize=5.8, label="C2"),
+            Line2D([0], [0], marker="X", color="none", markerfacecolor=C88_RED, markeredgecolor=INK, markersize=6.4, label="C88 R11"),
         ],
         loc="lower center", bbox_to_anchor=(0.5, -0.07), ncol=3, frameon=False,
-        fontsize=9.6, columnspacing=0.75, handletextpad=0.28,
+        fontsize=9.3, columnspacing=0.75, handletextpad=0.28,
     )
 
     # Tier 2 (Asymmetric 58% : 42%): 26-Lineage x 13-Round Matrix (C) + Overfit Wedge (D)
@@ -1286,49 +1282,55 @@ def build() -> None:
 
     pass_pct = 100.0 * np.sum(np.nan_to_num(mat_26, nan=-1.0) >= GATE, axis=0) / float(len(fams_26))
     despine(ax_cc)
+    ax_cc.grid(False)
     ax_cc.spines["bottom"].set_visible(False)
-    ax_cc.tick_params(bottom=False, labelbottom=False, labelsize=9.6)
-    bar_cols_c = ["#1D69A6" if p >= 40.0 else "#DC2626" for p in pass_pct]
-    ax_cc.bar(np.arange(13), np.maximum(pass_pct, 2.5), width=0.66, color=bar_cols_c, alpha=0.88)
+    ax_cc.tick_params(bottom=False, labelbottom=False, labelsize=9.2)
+    bar_cols_c = ["#2B5B84" if p >= 40.0 else "#B64342" for p in pass_pct]
+    ax_cc.bar(np.arange(13), np.maximum(pass_pct, 2.0), width=0.62, color=bar_cols_c, alpha=0.86, edgecolor="none")
     ax_cc.set_ylim(0, 105)
     ax_cc.set_yticks([0, 50, 100])
-    ax_cc.set_ylabel("≥ 0.60 (%)", fontsize=9.6, fontweight="bold")
-    ax_cc.set_title("Cohort attrition (26 lineages)", loc="left", pad=6, color=INK, fontsize=12.2, fontweight="bold")
+    ax_cc.set_ylabel("≥ 0.60 (%)", fontsize=9.4, fontweight="normal")
+    ax_cc.set_title("Cohort attrition (26 lineages)", loc="left", pad=6, color="#262626", fontsize=11.2, fontweight="normal")
     panel_letter(ax_cc, "C", x=-0.15, y=1.18)
 
-    cmap_div = LinearSegmentedColormap.from_list("chai_collapse", ["#991B1B", "#EF4444", "#FCA5A5", "#F8FAFC", "#93C5FD", "#1D4ED8", "#0B2545"]).copy()
-    cmap_div.set_bad(color="#F1F5F9")
+    cmap_div = LinearSegmentedColormap.from_list("chai_collapse", ["#8C2D19", "#C96A52", "#EBC5B8", "#F8FAFC", "#BDD3E8", "#3B73A8", "#133863"]).copy()
+    cmap_div.set_bad(color="#FAFAFA")
     im_c = ax_cm.imshow(np.ma.masked_invalid(mat_26), cmap=cmap_div, vmin=0.34, vmax=0.86, aspect="auto")
+    ax_cm.grid(False)
+    for sp_c in ax_cm.spines.values():
+        sp_c.set_visible(True)
+        sp_c.set_linewidth(0.65)
+        sp_c.set_edgecolor("#A1A1AA")
     ax_cm.set_xticks([0, 2, 4, 6, 8, 10, 12])
-    ax_cm.set_xticklabels(["R1", "R3", "R5", "R7", "R9", "R11", "R13"], fontsize=9.8, fontweight="bold")
+    ax_cm.set_xticklabels(["R1", "R3", "R5", "R7", "R9", "R11", "R13"], fontsize=9.4, fontweight="normal")
     ax_cm.set_yticks([0, 12, 25])
-    ax_cm.set_yticklabels(["1", "13", "26"], fontsize=9.8)
-    ax_cm.set_xlabel("Optimization round", fontsize=11.0, fontweight="bold")
-    ax_cm.set_ylabel("Lineage", fontsize=11.0, fontweight="bold")
+    ax_cm.set_yticklabels(["1", "13", "26"], fontsize=9.4)
+    ax_cm.set_xlabel("Optimization round", fontsize=10.6, fontweight="normal")
+    ax_cm.set_ylabel("Lineage", fontsize=10.6, fontweight="normal")
 
     cb_c = fig.colorbar(im_c, cax=cax_c)
     cax_c.grid(False)
-    cb_c.outline.set_linewidth(0.8)
-    cb_c.outline.set_edgecolor("#94A3B8")
-    cb_c.ax.tick_params(labelsize=9.4, length=2.2)
-    cb_c.set_label("Chai-1 ipTM", fontsize=10.2, fontweight="bold")
+    cb_c.outline.set_linewidth(0.65)
+    cb_c.outline.set_edgecolor("#A1A1AA")
+    cb_c.ax.tick_params(labelsize=9.0, length=2.0)
+    cb_c.set_label("Chai-1 ipTM", fontsize=9.8, fontweight="normal")
 
     pair = gs_t2[0, 1].subgridspec(1, 2, width_ratios=[1.00, 1.55], wspace=0.18)
     ax_c6 = fig.add_subplot(pair[0, 0])
     ax_c88 = fig.add_subplot(pair[0, 1], sharey=ax_c6)
     plot_rounds(ax_c6, c6, C6_BLUE, "C6 (R1–R5)", (0.45, 7.2))
     plot_rounds(ax_c88, c88, C88_RED, "C88 (P–R13)", (-0.65, 17.8))
-    ax_c6.set_title("C6 (R1–R5)", loc="left", pad=6, color=INK, fontsize=11.4, fontweight="bold")
-    ax_c88.set_title("C88 (P–R13)", loc="left", pad=6, color=INK, fontsize=11.4, fontweight="bold")
-    ax_c6.set_ylabel("Predictor score", fontsize=11.0, fontweight="bold")
-    ax_c6.tick_params(axis="both", labelsize=10.0)
-    ax_c88.tick_params(axis="both", labelsize=10.0)
+    ax_c6.set_title("C6 (R1–R5)", loc="left", pad=6, color="#262626", fontsize=10.8, fontweight="normal")
+    ax_c88.set_title("C88 (P–R13)", loc="left", pad=6, color="#262626", fontsize=10.8, fontweight="normal")
+    ax_c6.set_ylabel("Predictor score", fontsize=10.6, fontweight="normal")
+    ax_c6.tick_params(axis="both", labelsize=9.6)
+    ax_c88.tick_params(axis="both", labelsize=9.6)
     ax_c6.set_yticks([0.4, 0.6, 0.8])
     ax_c6.set_xticks([1, 3, 5])
-    ax_c6.set_xticklabels(["R1", "R3", "R5"], fontsize=9.8)
+    ax_c6.set_xticklabels(["R1", "R3", "R5"], fontsize=9.4)
     ax_c88.set_xticks([0, 4, 8, 13])
-    ax_c88.set_xticklabels(["P", "R4", "R8", "R13"], fontsize=9.8)
-    ax_c88.set_xlabel("Round", fontsize=11.0, fontweight="bold")
+    ax_c88.set_xticklabels(["P", "R4", "R8", "R13"], fontsize=9.4)
+    ax_c88.set_xlabel("Round", fontsize=10.6, fontweight="normal")
     ax_c88.tick_params(labelleft=False)
     ax_c6.set_ylim(0.36, 0.96)
     panel_letter(ax_c6, "D", x=-0.46, y=1.06)
@@ -1339,7 +1341,7 @@ def build() -> None:
     ax_e_bg.set_ylim(0.0, 1.0)
     ax_e_bg.set_axis_off()
     ax_e_bg.patch.set_alpha(0.0)
-    ax_e_bg.set_title("Outer-shell redesign", loc="left", pad=6, color=INK, fontsize=12.4, fontweight="bold")
+    ax_e_bg.set_title("Outer-shell redesign", loc="left", pad=6, color="#262626", fontsize=11.2, fontweight="normal")
     panel_letter(ax_e_bg, "E", x=-0.042, y=1.04)
 
     ins_e1 = ax_e_bg.inset_axes([0.015, 0.19, 0.46, 0.73], zorder=3)
@@ -1360,35 +1362,35 @@ def build() -> None:
         ann_n12 = ins_e2.annotate(
             "Asn12",
             xy=(gx, gy), xytext=(gx - iw * 0.16, min(ih - 8, gy + ih * 0.15)),
-            textcoords="data", fontsize=10.4, fontweight="bold", color="#8C5800",
+            textcoords="data", fontsize=9.8, fontweight="normal", color=INK,
             ha="right", va="top", annotation_clip=False,
-            arrowprops={"arrowstyle": "-", "color": "#8C5800", "lw": 1.25, "shrinkA": 2, "shrinkB": 4},
+            arrowprops={"arrowstyle": "-", "color": "#52525B", "lw": 0.85, "shrinkA": 2, "shrinkB": 4},
         )
-        ann_n12.set_path_effects([pe.withStroke(linewidth=2.8, foreground="white")])
+        ann_n12.set_path_effects([pe.withStroke(linewidth=2.6, foreground="white")])
 
-    ax_e_bg.text(0.245, 0.945, f"Lead C1 (≥ {c1_near} Å)", fontsize=10.8, fontweight="bold", color=C1_NAVY, ha="center", va="top")
-    ax_e_bg.text(0.755, 0.945, "C2 (Asn12)", fontsize=10.8, fontweight="bold", color=EMERALD, ha="center", va="top")
+    ax_e_bg.text(0.245, 0.945, f"Lead C1 (≥ {c1_near} Å)", fontsize=10.2, fontweight="normal", color=INK, ha="center", va="top")
+    ax_e_bg.text(0.755, 0.945, "C2 (Asn12)", fontsize=10.2, fontweight="normal", color=INK, ha="center", va="top")
 
     ins_trk = ax_e_bg.inset_axes([0.045, 0.015, 0.910, 0.145], zorder=4)
     ins_trk.patch.set_alpha(0.0)
     ins_trk.set_xlim(0, 97)
     ins_trk.set_ylim(-0.18, 0.98)
     ins_trk.set_axis_off()
-    ins_trk.plot([1, 96], [0.28, 0.28], color="#94A3B8", lw=2.4, zorder=1)
+    ins_trk.plot([1, 96], [0.28, 0.28], color="#A1A1AA", lw=1.4, zorder=1)
     for idx_h, (hs, he) in enumerate(((4, 24), (29, 48), (53, 72), (76, 94)), 1):
         ins_trk.add_patch(
             FancyBboxPatch(
-                (hs, 0.06), he - hs, 0.44,
-                boxstyle="round,pad=0.0,rounding_size=0.14",
-                facecolor=C1_NAVY, edgecolor="#0B2545", lw=0.95, zorder=2,
+                (hs, 0.08), he - hs, 0.40,
+                boxstyle="round,pad=0.0,rounding_size=0.08",
+                facecolor="#2B5B84", edgecolor="#133863", lw=0.75, zorder=2,
             )
         )
-        ins_trk.text(0.5 * (hs + he), 0.28, f"H{idx_h}", fontsize=9.6, fontweight="bold", color="white", ha="center", va="center", zorder=4)
+        ins_trk.text(0.5 * (hs + he), 0.28, f"H{idx_h}", fontsize=9.2, fontweight="normal", color="white", ha="center", va="center", zorder=4)
     for mr in MUT_C1:
-        ins_trk.scatter([mr], [0.78], s=48, facecolor=GOLD, edgecolor=INK, lw=0.8, zorder=5)
-        ins_trk.plot([mr, mr], [0.50, 0.72], color="#B45309", lw=1.0, zorder=3)
-    ins_trk.text(0.5, -0.10, "1", fontsize=9.4, fontweight="bold", color="#64748B", ha="left", va="top")
-    ins_trk.text(96.0, -0.10, "96 aa", fontsize=9.4, fontweight="bold", color="#64748B", ha="right", va="top")
+        ins_trk.scatter([mr], [0.76], s=42, facecolor=GOLD, edgecolor=INK, lw=0.75, zorder=5)
+        ins_trk.plot([mr, mr], [0.48, 0.70], color="#78716C", lw=0.80, zorder=3)
+    ins_trk.text(0.5, -0.10, "1", fontsize=9.0, fontweight="normal", color="#52525B", ha="left", va="top")
+    ins_trk.text(96.0, -0.10, "96 aa", fontsize=9.0, fontweight="normal", color="#52525B", ha="right", va="top")
 
     # Tier 4 (100% width, FRAMELESS pure white): Transparent RGBA 3D Iterative Rim Encroachment (F)
     ax_f_bg = fig.add_subplot(gs_outer[3])
@@ -1396,7 +1398,7 @@ def build() -> None:
     ax_f_bg.set_ylim(0.0, 1.0)
     ax_f_bg.set_axis_off()
     ax_f_bg.patch.set_alpha(0.0)
-    ax_f_bg.set_title("Iterative rim encroachment", loc="left", pad=6, color=INK, fontsize=12.4, fontweight="bold")
+    ax_f_bg.set_title("Iterative rim encroachment", loc="left", pad=6, color="#262626", fontsize=11.2, fontweight="normal")
     panel_letter(ax_f_bg, "F", x=-0.042, y=1.04)
 
     ins_f1 = ax_f_bg.inset_axes([0.020, 0.04, 0.46, 0.84], zorder=3)
@@ -1407,8 +1409,8 @@ def build() -> None:
     ins_f2.patch.set_alpha(0.0)
     show_structure(ins_f2, img_c6_rgba)
 
-    ax_f_bg.text(0.250, 0.940, f"C88 R11 ({c88_near} Å)", fontsize=10.8, fontweight="bold", color=C88_RED, ha="center", va="top")
-    ax_f_bg.text(0.750, 0.940, "C6 R2", fontsize=10.8, fontweight="bold", color=C6_BLUE, ha="center", va="top")
+    ax_f_bg.text(0.250, 0.940, f"C88 R11 ({c88_near} Å)", fontsize=10.2, fontweight="normal", color=INK, ha="center", va="top")
+    ax_f_bg.text(0.750, 0.940, "C6 R2", fontsize=10.2, fontweight="normal", color=INK, ha="center", va="top")
 
     assert_figure_text(fig)
     OUT_DIR.mkdir(parents=True, exist_ok=True)

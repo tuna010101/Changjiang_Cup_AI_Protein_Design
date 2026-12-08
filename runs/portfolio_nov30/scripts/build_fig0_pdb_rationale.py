@@ -68,40 +68,38 @@ def configure() -> None:
     f4p_style.apply_f4p_style("compact")
     plt.rcParams.update(
         {
-            "font.size": 10.8,
-            "axes.labelsize": 11.8,
-            "xtick.labelsize": 10.2,
-            "ytick.labelsize": 10.2,
-            "legend.fontsize": 9.8,
-            "axes.linewidth": 1.25,
-            "grid.color": "#E2E8F0",
-            "grid.alpha": 0.65,
-            "grid.linewidth": 0.65,
+            "font.size": 10.2,
+            "axes.labelsize": 10.8,
+            "xtick.labelsize": 9.6,
+            "ytick.labelsize": 9.6,
+            "legend.fontsize": 9.2,
+            "axes.linewidth": 0.85,
+            "axes.grid": False,
         }
     )
 
 
-def despine(ax, grid: bool = True) -> None:
+def despine(ax, grid: bool = False) -> None:
     ax.spines["top"].set_visible(False)
     ax.spines["right"].set_visible(False)
-    ax.spines["left"].set_linewidth(1.15)
-    ax.spines["bottom"].set_linewidth(1.15)
+    ax.spines["left"].set_linewidth(0.85)
+    ax.spines["bottom"].set_linewidth(0.85)
     ax.spines["left"].set_color(F4P["ink"])
     ax.spines["bottom"].set_color(F4P["ink"])
-    ax.tick_params(direction="out", length=3.4, width=1.0, colors=F4P["ink"])
-    ax.grid(grid, color="#E2E8F0", alpha=0.65, linewidth=0.65, zorder=0)
+    ax.tick_params(direction="out", length=3.0, width=0.80, colors=F4P["ink"])
+    ax.grid(False)
 
 
 def panel_head(ax, letter: str, title: str, y: float = 1.08) -> None:
     ax.text(
         -0.085, y, letter,
-        transform=ax.transAxes, fontsize=16.5, fontweight="bold",
+        transform=ax.transAxes, fontsize=15.5, fontweight="bold",
         color=F4P["ink"], ha="left", va="baseline", clip_on=False,
     )
     ax.text(
         -0.015, y, title,
-        transform=ax.transAxes, fontsize=12.6, fontweight="bold",
-        color=F4P["ink"], ha="left", va="baseline", clip_on=False,
+        transform=ax.transAxes, fontsize=11.2, fontweight="normal",
+        color="#262626", ha="left", va="baseline", clip_on=False,
     )
 
 
@@ -204,60 +202,54 @@ def draw(metrics: pd.DataFrame) -> tuple[Path, Path]:
     # Panel A — Crystal quality & template choice
     # ------------------------------------------------------------------
     xray = metrics[(metrics["klass"] != "tmd") & (metrics["pdb_id"] != "3DI3_WT_I66")].copy()
-    despine(ax_a, grid=True)
+    despine(ax_a, grid=False)
 
     for _, row in xray.iterrows():
         if not np.isfinite(row["resolution_A"]) or not np.isfinite(row["mean_bfactor_epitope16"]):
             continue
         cov = float(row["d1d2_coverage_frac"])
-        size = 65 + 235 * cov
+        size = 55 + 195 * cov
         is_tpl = (row["pdb_id"] == "3DI3" and row["il7ra_chain"] == "B")
         is_ref = (row["pdb_id"] == "3UP1" and row["il7ra_chain"] == "A")
         if is_tpl:
             ax_a.scatter(
                 row["resolution_A"], row["mean_bfactor_epitope16"],
-                s=size * 1.65, facecolors="none", edgecolors="#E69F00",
-                linewidths=2.2, zorder=4,
+                s=size * 1.48, facecolors="none", edgecolors=F4P["ink"],
+                linewidths=1.05, zorder=4,
             )
         edge = F4P["ink"] if (is_tpl or is_ref) else "white"
-        lw = 1.35 if (is_tpl or is_ref) else 0.75
+        lw = 0.95 if (is_tpl or is_ref) else 0.65
         ax_a.scatter(
             row["resolution_A"], row["mean_bfactor_epitope16"],
             s=size, c=CLASS_COLOR[row["klass"]], edgecolors=edge, linewidths=lw,
-            zorder=5 if is_tpl else 3, alpha=0.94,
+            zorder=5 if is_tpl else 3, alpha=0.92,
         )
 
-    # Clean bracket for 7OPB A-C / 3UP1 B cluster
-    ax_a.plot([2.185, 2.185], [46.5, 64.5], color="#64748B", lw=0.95, zorder=2)
-    ax_a.plot([2.170, 2.185], [46.5, 46.5], color="#64748B", lw=0.95, zorder=2)
-    ax_a.plot([2.170, 2.185], [64.5, 64.5], color="#64748B", lw=0.95, zorder=2)
+    ax_a.plot([2.185, 2.185], [46.5, 64.5], color="#71717A", lw=0.80, zorder=2)
+    ax_a.plot([2.170, 2.185], [46.5, 46.5], color="#71717A", lw=0.80, zorder=2)
+    ax_a.plot([2.170, 2.185], [64.5, 64.5], color="#71717A", lw=0.80, zorder=2)
     ax_a.text(2.202, 55.5, "7OPB A–C /\n3UP1 B", fontsize=8.8, color=F4P["ink"], ha="left", va="center", linespacing=1.08)
 
     callouts = [
-        ("3UP1", "A", "3UP1 A", 2.28, 25.0, F4P["ink"], False),
-        ("5J11", "B", "5J11 B", 2.33, 103.0, F4P["ink"], False),
-        ("3DI2", "B", "3DI2 B/D", 2.75, 24.0, F4P["ink"], False),
-        ("3DI3", "B", "3DI3 B", 2.50, 68.5, "#0F4D92", True),
-        ("6P50", "C", "6P50 C", 2.48, 114.0, F4P["ink"], False),
-        ("6P67", "K", "6P67 G–K", 2.53, 168.0, F4P["ink"], False),
+        ("3UP1", "A", "3UP1 A", 2.28, 25.0, F4P["ink"]),
+        ("5J11", "B", "5J11 B", 2.33, 103.0, F4P["ink"]),
+        ("3DI2", "B", "3DI2 B/D", 2.75, 24.0, F4P["ink"]),
+        ("3DI3", "B", "3DI3 B *", 2.50, 68.5, "#0F4D92"),
+        ("6P50", "C", "6P50 C", 2.48, 114.0, F4P["ink"]),
+        ("6P67", "K", "6P67 G–K", 2.53, 168.0, F4P["ink"]),
     ]
-    for pdb, chain, text, tx, ty, col, is_box in callouts:
+    for pdb, chain, text, tx, ty, col in callouts:
         hit = xray[(xray["pdb_id"] == pdb) & (xray["il7ra_chain"] == chain)]
         if hit.empty:
             continue
         row = hit.iloc[0]
-        bbox_kw = (
-            dict(boxstyle="round,pad=0.22", facecolor="#EFF6FF", edgecolor="#0F4D92", linewidth=0.9)
-            if is_box else None
-        )
         ax_a.annotate(
             text,
             (float(row["resolution_A"]), float(row["mean_bfactor_epitope16"])),
             xytext=(tx, ty), textcoords="data",
-            fontsize=8.9, fontweight="bold", color=col,
+            fontsize=8.9, fontweight="normal", color=col,
             ha="left" if tx >= float(row["resolution_A"]) else "center", va="center",
-            bbox=bbox_kw,
-            arrowprops=dict(arrowstyle="-", color="#0F4D92" if is_box else "#64748B", lw=0.9, shrinkA=3, shrinkB=4),
+            arrowprops=dict(arrowstyle="-", color="#52525B", lw=0.75, shrinkA=3, shrinkB=4),
             zorder=6,
         )
 
@@ -315,11 +307,11 @@ def draw(metrics: pd.DataFrame) -> tuple[Path, Path]:
     # Clean anatomical callouts below the structure
     ax_b.text(
         iw * 0.18, ih * 1.04, "Ligand",
-        fontsize=9.4, fontweight="bold", color="#475569", ha="center", va="top",
+        fontsize=9.4, fontweight="normal", color="#52525B", ha="center", va="top",
     )
     ax_b.text(
         iw * 0.73, ih * 1.04, "D1–D2",
-        fontsize=9.4, fontweight="bold", color="#0F4D92", ha="center", va="top",
+        fontsize=9.4, fontweight="normal", color=F4P["ink"], ha="center", va="top",
     )
 
     # ------------------------------------------------------------------
@@ -339,25 +331,25 @@ def draw(metrics: pd.DataFrame) -> tuple[Path, Path]:
     cmap = LinearSegmentedColormap.from_list(
         "f4p_shift",
         [
-            (0.00, "#F8FAFC"),
-            (0.18, "#D6E6F4"),
-            (0.42, "#5B9BD5"),
-            (0.65, "#0F4D92"),
-            (1.00, "#B64342"),
+            (0.00, "#FAFAFA"),
+            (0.18, "#E3EEF8"),
+            (0.42, "#7BB6DD"),
+            (0.65, "#2B5B84"),
+            (1.00, "#A84A38"),
         ],
     )
-    cmap.set_bad("#EEF2F6")
+    cmap.set_bad("#F4F4F5")
     masked = np.ma.masked_invalid(mat)
     im = ax_c.imshow(masked, aspect="auto", cmap=cmap, vmin=0.0, vmax=4.0, interpolation="nearest")
 
     ax_c.set_xticks(np.arange(-0.5, 4, 1), minor=True)
     ax_c.set_yticks(np.arange(-0.5, len(heat), 1), minor=True)
-    ax_c.grid(which="minor", color="white", linestyle="-", linewidth=1.8)
+    ax_c.grid(which="minor", color="white", linestyle="-", linewidth=1.2)
     ax_c.grid(which="major", visible=False)
     ax_c.tick_params(which="minor", bottom=False, left=False)
 
     ax_c.set_xticks(range(4))
-    ax_c.set_xticklabels(["Epitope", "Val58", "Leu80", "Tyr139"], fontsize=10.2, fontweight="bold")
+    ax_c.set_xticklabels(["Epitope", "Val58", "Leu80", "Tyr139"], fontsize=9.6, fontweight="normal")
     ax_c.set_yticks(range(len(heat)))
 
     ylabels = []
@@ -368,7 +360,7 @@ def draw(metrics: pd.DataFrame) -> tuple[Path, Path]:
             lbl = "3DI3 B *"
             tpl_row_idx = row_i
         ylabels.append(lbl)
-    ax_c.set_yticklabels(ylabels, fontsize=10.0, fontweight="bold")
+    ax_c.set_yticklabels(ylabels, fontsize=9.5, fontweight="normal")
     ax_c.tick_params(axis="y", pad=12, length=0)
     ax_c.tick_params(axis="x", length=0, pad=6)
 
@@ -376,51 +368,47 @@ def draw(metrics: pd.DataFrame) -> tuple[Path, Path]:
         is_tpl = (r.conformer == "3DI3_B")
         ax_c.get_yticklabels()[idx_row].set_color("#0F4D92" if is_tpl else F4P["ink"])
         ax_c.scatter(
-            [-0.64], [idx_row], s=46, color=CLASS_COLOR[r.klass],
+            [-0.64], [idx_row], s=36, color=CLASS_COLOR[r.klass],
             edgecolors="none", clip_on=False, zorder=6,
         )
         if is_tpl:
             ax_c.add_patch(
-                Rectangle((-0.5, idx_row - 0.5), 4.0, 1.0, fill=False, edgecolor="#0F4D92", linewidth=2.0, zorder=5)
+                Rectangle((-0.5, idx_row - 0.5), 4.0, 1.0, fill=False, edgecolor="#133863", linewidth=1.15, zorder=5)
             )
 
     for i in range(mat.shape[0]):
         for j in range(mat.shape[1]):
             val = mat[i, j]
             text = "n.d." if not np.isfinite(val) else f"{val:.2f}"
-            tone = "#475569" if not np.isfinite(val) else (F4P["ink"] if val < 1.65 else "white")
-            ax_c.text(j, i, text, ha="center", va="center", fontsize=9.8, fontweight="bold", color=tone, zorder=4)
+            tone = "#71717A" if not np.isfinite(val) else (F4P["ink"] if val < 1.65 else "white")
+            ax_c.text(j, i, text, ha="center", va="center", fontsize=9.2, fontweight="normal", color=tone, zorder=4)
 
     cbar = fig.colorbar(im, ax=ax_c, fraction=0.044, pad=0.026)
-    cbar.set_label("Cα shift vs. 3UP1 A (Å)", fontsize=10.2)
-    cbar.ax.tick_params(labelsize=8.8, width=0.9, length=3.0, colors=F4P["ink"])
-    cbar.outline.set_linewidth(0.8)
-    cbar.outline.set_edgecolor("#94A3B8")
+    cbar.set_label("Cα shift vs. 3UP1 A (Å)", fontsize=9.8)
+    cbar.ax.tick_params(labelsize=8.6, width=0.75, length=2.2, colors=F4P["ink"])
+    cbar.outline.set_linewidth(0.65)
+    cbar.outline.set_edgecolor("#A1A1AA")
     for spine in ax_c.spines.values():
         spine.set_visible(False)
     panel_head(ax_c, "C", "Epitope Cα shift")
 
     # ------------------------------------------------------------------
-    # Panel D — Candidate compatibility across states
+    # Panel D — Candidate compatibility across states (Pure White Canvas)
     # ------------------------------------------------------------------
     show = metrics[metrics["panel_d"] == 1].copy()
     d_order = ["3UP1_A", "3UP1_B", "3DI2_B", "3DI3_B", "5J11_B", "7OPB_A", "6P50_C", "6P67_G"]
     show["conformer"] = pd.Categorical(show["conformer"], categories=d_order, ordered=True)
     show = show.sort_values("conformer").reset_index(drop=True)
-    despine(ax_d, grid=True)
-    ax_d.xaxis.grid(False)
+    despine(ax_d, grid=False)
 
     x = np.arange(len(show))
     width = 0.185
     series = [
-        ("mean_epi_contact_frac", "#0F4D92", "Epitope"),
-        ("mean_hotspot_frac", "#D9822B", "Triad"),
-        ("frac_nag_clear", "#009E73", "Glycan ≥ 4 Å"),
-        ("frac_clash_free", "#64748B", "Clash-free"),
+        ("mean_epi_contact_frac", "#133863", "Epitope"),
+        ("mean_hotspot_frac", "#C97A2B", "Triad"),
+        ("frac_nag_clear", "#2E7D6B", "Glycan ≥ 4 Å"),
+        ("frac_clash_free", "#71717A", "Clash-free"),
     ]
-    # Highlight column band for selected template 3DI3 B
-    tpl_idx = int(show.index[show["conformer"] == "3DI3_B"][0])
-    ax_d.axvspan(tpl_idx - 0.44, tpl_idx + 0.44, color="#EFF6FF", zorder=0)
 
     for i, (col, color, _lab) in enumerate(series):
         vals = show[col].to_numpy(dtype=float)
@@ -432,27 +420,26 @@ def draw(metrics: pd.DataFrame) -> tuple[Path, Path]:
             for bar, src in zip(bars, show["nag_source"]):
                 if src == "transplanted":
                     bar.set_hatch("///")
-                    bar.set_edgecolor("#065F46")
-                    bar.set_linewidth(0.55)
+                    bar.set_edgecolor("#134E4A")
+                    bar.set_linewidth(0.50)
 
     ax_d.set_xticks(x)
     xt = []
     for row in show.itertuples():
         prefix = "3DI3 B *" if row.conformer == "3DI3_B" else f"{row.pdb_id} {row.il7ra_chain}"
         xt.append(prefix)
-    ax_d.set_xticklabels(xt, fontsize=8.4, rotation=24, ha="right")
+    ax_d.set_xticklabels(xt, fontsize=8.6, rotation=24, ha="right")
     for idx_lbl, row in enumerate(show.itertuples()):
         if row.conformer == "3DI3_B":
             ax_d.get_xticklabels()[idx_lbl].set_color("#0F4D92")
-            ax_d.get_xticklabels()[idx_lbl].set_fontweight("bold")
 
     ax_d.set_ylim(0.0, 1.18)
     ax_d.set_yticks([0.0, 0.25, 0.50, 0.75, 1.00])
     ax_d.set_ylabel("Portfolio pass fraction")
-    ax_d.axhline(1.0, color="#94A3B8", lw=0.85, ls=(0, (3.0, 2.0)), zorder=1)
+    ax_d.axhline(1.0, color="#A1A1AA", lw=0.75, ls=(0, (3.0, 2.0)), zorder=1)
 
     handles = [Patch(facecolor=color, edgecolor="white", label=lab) for _c, color, lab in series]
-    handles.append(Patch(facecolor="#009E73", edgecolor="#065F46", hatch="///", label="Mapped glycan"))
+    handles.append(Patch(facecolor="#2E7D6B", edgecolor="#134E4A", hatch="///", label="Mapped glycan"))
     ax_d.legend(
         handles=handles, loc="upper center", bbox_to_anchor=(0.50, 1.03),
         frameon=False, ncol=3, fontsize=8.2, handlelength=1.15,

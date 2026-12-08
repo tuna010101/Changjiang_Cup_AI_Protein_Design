@@ -101,19 +101,16 @@ F4P = {
     "gold": "#E69F00",
     "purple": "#6C5B7B",
     "magenta": "#882255",
-    # Neutrals (figures4papers script grays + a cool page tint).
-    "ink": "#272727",
-    "dark_gray": "#4D4D4D",
-    "mid_gray": "#767676",
-    "light_gray": "#CFCECE",
-    "bg_tint": "#F7F8FA",
+    # Neutrals (editorial journal black + muted grays).
+    "ink": "#1A1A1A",
+    "dark_gray": "#404040",
+    "mid_gray": "#737373",
+    "light_gray": "#D4D4D8",
+    "bg_tint": "#FFFFFF",
 }
 
-# Priority order requested for journal figures. ``font.family = "sans-serif"``
-# plus this list is the quiet Matplotlib fallback: Helvetica, then Arial, then
-# DejaVu Sans (always present). Putting the same list on ``font.family`` makes
-# Matplotlib warn once per missing face.
-FONT_STACK = ["Lato", "Helvetica", "Arial", "DejaVu Sans", "sans-serif"]
+# Priority order for Nature / Science editorial figures.
+FONT_STACK = ["Helvetica", "Arial", "Liberation Sans", "Lato", "DejaVu Sans", "sans-serif"]
 
 
 def _register_lato_fonts() -> None:
@@ -135,40 +132,40 @@ _register_lato_fonts()
 # these presets keep that hierarchy with the thinner spines requested here.
 F4P_SCALES = {
     "compact": {
-        "font.size": 9,
+        "font.size": 9.5,
         "axes.titlesize": 11,
-        "axes.labelsize": 10,
-        "xtick.labelsize": 8,
-        "ytick.labelsize": 8,
-        "legend.fontsize": 8,
-        "axes.linewidth": 1.2,
-        "lines.linewidth": 1.35,
-        "xtick.major.size": 3.2,
-        "ytick.major.size": 3.2,
-        "xtick.major.width": 1.0,
-        "ytick.major.width": 1.0,
+        "axes.labelsize": 10.5,
+        "xtick.labelsize": 9.2,
+        "ytick.labelsize": 9.2,
+        "legend.fontsize": 9.2,
+        "axes.linewidth": 0.85,
+        "lines.linewidth": 1.15,
+        "xtick.major.size": 3.0,
+        "ytick.major.size": 3.0,
+        "xtick.major.width": 0.80,
+        "ytick.major.width": 0.80,
         "xtick.major.pad": 2.5,
         "ytick.major.pad": 2.5,
-        "axes.labelpad": 3.5,
-        "axes.titlepad": 6.0,
+        "axes.labelpad": 3.8,
+        "axes.titlepad": 5.5,
     },
     "wide": {
-        "font.size": 12,
-        "axes.titlesize": 14,
-        "axes.labelsize": 13,
-        "xtick.labelsize": 11,
-        "ytick.labelsize": 11,
-        "legend.fontsize": 11,
-        "axes.linewidth": 1.6,
-        "lines.linewidth": 1.8,
-        "xtick.major.size": 4.2,
-        "ytick.major.size": 4.2,
-        "xtick.major.width": 1.25,
-        "ytick.major.width": 1.25,
-        "xtick.major.pad": 3.5,
-        "ytick.major.pad": 3.5,
-        "axes.labelpad": 5.0,
-        "axes.titlepad": 8.0,
+        "font.size": 11,
+        "axes.titlesize": 12.5,
+        "axes.labelsize": 11.5,
+        "xtick.labelsize": 10.0,
+        "ytick.labelsize": 10.0,
+        "legend.fontsize": 10.0,
+        "axes.linewidth": 0.95,
+        "lines.linewidth": 1.35,
+        "xtick.major.size": 3.4,
+        "ytick.major.size": 3.4,
+        "xtick.major.width": 0.85,
+        "ytick.major.width": 0.85,
+        "xtick.major.pad": 3.0,
+        "ytick.major.pad": 3.0,
+        "axes.labelpad": 4.5,
+        "axes.titlepad": 6.5,
     },
 }
 
@@ -248,7 +245,7 @@ def apply_f4p_style(scale: str = "compact") -> dict:
         "axes.spines.left": True,
         "axes.spines.bottom": True,
         "axes.facecolor": "white",
-        "axes.grid": True,
+        "axes.grid": False,
         "axes.axisbelow": True,
         "axes.prop_cycle": mpl.cycler(color=[F4P[name] for name in _CYCLE]),
         "grid.color": F4P["light_gray"],

@@ -405,6 +405,7 @@ def _embed_3d_card(
     txt_col: str,
     target_data: tuple[float, float] | None = None,
     rad: float = 0.14,
+    anchor_ax: tuple[float, float] | None = None,
 ) -> None:
     """Unframed Nature-style 3D protein vignette directly on pure white background."""
     if not img_path.exists():
@@ -416,32 +417,35 @@ def _embed_3d_card(
     ins.axis("off")
     lbl_art = ax.text(
         x0 + 0.5 * w, y0 + 0.006, label,
-        transform=ax.transAxes, fontsize=9.8, fontweight="bold",
-        color=txt_col, ha="center", va="bottom", zorder=10, clip_on=False,
+        transform=ax.transAxes, fontsize=9.4, fontweight="normal",
+        color=F4P["ink"], ha="center", va="bottom", zorder=10, clip_on=False,
     )
-    lbl_art.set_path_effects([pe.withStroke(linewidth=2.8, foreground="white")])
+    lbl_art.set_path_effects([pe.withStroke(linewidth=2.6, foreground="white")])
     if target_data is not None:
         inv = ax.transData.inverted()
-        cx_ax = x0 + 0.5 * w
-        cy_ax = y0 + 0.52 * h
-        tx_ax, ty_ax = ax.transAxes.inverted().transform(ax.transData.transform(target_data))
-        dx_a, dy_a = tx_ax - cx_ax, ty_ax - cy_ax
-        if abs(dx_a) > abs(dy_a):
-            sx_ax = (x0 + w + 0.004) if dx_a > 0 else (x0 - 0.004)
-            sy_ax = cy_ax
+        if anchor_ax is not None:
+            sx_ax, sy_ax = anchor_ax
         else:
-            sx_ax = cx_ax
-            sy_ax = (y0 + h + 0.004) if dy_a > 0 else (y0 - 0.004)
+            cx_ax = x0 + 0.5 * w
+            cy_ax = y0 + 0.52 * h
+            tx_ax, ty_ax = ax.transAxes.inverted().transform(ax.transData.transform(target_data))
+            dx_a, dy_a = tx_ax - cx_ax, ty_ax - cy_ax
+            if abs(dx_a) > abs(dy_a):
+                sx_ax = (x0 + w + 0.004) if dx_a > 0 else (x0 - 0.004)
+                sy_ax = cy_ax
+            else:
+                sx_ax = cx_ax
+                sy_ax = (y0 + h + 0.004) if dy_a > 0 else (y0 - 0.004)
         start_d = inv.transform(ax.transAxes.transform((sx_ax, sy_ax)))
         arr = FancyArrowPatch(
             (float(start_d[0]), float(start_d[1])),
             target_data,
             connectionstyle=f"arc3,rad={rad}",
-            arrowstyle="-|>,head_length=0.26,head_width=0.15",
-            mutation_scale=9.0,
-            linewidth=1.10,
-            color=edge_col,
-            alpha=0.88,
+            arrowstyle="->,head_length=0.22,head_width=0.14",
+            mutation_scale=8.0,
+            linewidth=0.75,
+            color="#52525B",
+            alpha=0.85,
             shrinkA=1.0,
             shrinkB=4.5,
             zorder=7,
@@ -454,26 +458,23 @@ def style_axes(ax, grid: bool = False) -> None:
     ax.spines["right"].set_visible(False)
     ax.spines["left"].set_color(F4P["ink"])
     ax.spines["bottom"].set_color(F4P["ink"])
-    ax.spines["left"].set_linewidth(1.25)
-    ax.spines["bottom"].set_linewidth(1.25)
-    ax.tick_params(length=3.8, width=1.1, pad=3.0, colors=F4P["ink"], labelsize=10.2)
-    if grid:
-        ax.grid(True, color="#E2E8F0", alpha=0.60, linewidth=0.65, zorder=0)
-    else:
-        ax.grid(False)
+    ax.spines["left"].set_linewidth(0.85)
+    ax.spines["bottom"].set_linewidth(0.85)
+    ax.tick_params(length=3.0, width=0.80, pad=2.5, colors=F4P["ink"], labelsize=9.8)
+    ax.grid(False)
     ax.set_axisbelow(True)
 
 
 def _panel_hdr(ax, letter: str, title: str, x_let: float = -0.135, x_tit: float = 0.0, y: float = 1.06) -> None:
     ax.text(
         x_let, y, letter,
-        transform=ax.transAxes, fontsize=16.8, fontweight="bold",
+        transform=ax.transAxes, fontsize=15.5, fontweight="bold",
         color=F4P["ink"], ha="left", va="baseline", clip_on=False, zorder=11,
     )
     ax.text(
         x_tit, y, title,
-        transform=ax.transAxes, fontsize=12.6, fontweight="bold",
-        color=F4P["ink"], ha="left", va="baseline", clip_on=False, zorder=11,
+        transform=ax.transAxes, fontsize=11.2, fontweight="normal",
+        color="#262626", ha="left", va="baseline", clip_on=False, zorder=11,
     )
 
 
@@ -573,102 +574,97 @@ def draw(
     ax_d = fig.add_subplot(gs_t3[0, 1])
 
     # ------------------------------------------------------------------
-    # Panel A: Empirical 10-predictor consensus surface + 3D poses
+    # Panel A: Empirical 10-predictor consensus surface + 3D poses (Pure White)
     # ------------------------------------------------------------------
-    ax_a.axvspan(surface["xmin"], cliff, color="#FFF1F2", alpha=0.52, zorder=0)
     present = [level for level in CONTOUR_LEVELS if finite.min() < level < finite.max()]
     ax_a.contourf(
         surface["gx"], surface["gy"], z,
         levels=np.linspace(vmin, vmax, 13),
-        cmap=cmap, norm=norm, alpha=0.94, zorder=1, antialiased=True,
+        cmap=cmap, norm=norm, alpha=0.92, zorder=1, antialiased=True,
     )
     if present:
         ax_a.contour(
             surface["gx"], surface["gy"], z,
-            levels=present, colors="#5B84A8", linewidths=0.65, zorder=2,
+            levels=present, colors="#5B84A8", linewidths=0.55, zorder=2,
         )
 
     diag_hi = min(surface["xmax"], surface["ymax"])
     diag_lo = max(surface["xmin"], surface["ymin"])
-    ax_a.plot([diag_lo, diag_hi], [diag_lo, diag_hi], color="#94A3B8", lw=1.0, ls=(0, (2.6, 1.8)), zorder=2)
-    ax_a.text(0.555, 0.515, "min = mean", color="#475569", fontsize=8.8, fontweight="bold", ha="left", va="top", zorder=3)
-    ax_a.axvline(cliff, color="#BE123C", lw=1.25, ls=(0, (3.2, 1.8)), zorder=3)
+    ax_a.plot([diag_lo, diag_hi], [diag_lo, diag_hi], color="#A1A1AA", lw=0.80, ls=(0, (2.6, 1.8)), zorder=2)
+    ax_a.text(0.555, 0.515, "min = mean", color="#52525B", fontsize=8.6, fontweight="normal", ha="left", va="top", zorder=3)
+    ax_a.axvline(cliff, color="#8C2D19", lw=0.95, ls=(0, (3.2, 1.8)), zorder=3)
     q1_lbl = ax_a.text(
         cliff - 0.010, surface["ymin"] + 0.022,
         "Q1 (0/15)",
-        color="#9F1239", fontsize=9.2, fontweight="bold", ha="right", va="bottom", zorder=6,
+        color="#8C2D19", fontsize=9.0, fontweight="normal", ha="right", va="bottom", zorder=6,
     )
-    q1_lbl.set_path_effects([pe.withStroke(linewidth=2.8, foreground="white")])
+    q1_lbl.set_path_effects([pe.withStroke(linewidth=2.6, foreground="white")])
 
     pos = cons.loc[cons["consensus_pos"]]
     neg = cons.loc[cons["consensus_neg"]]
     ax_a.scatter(
         neg["mean10"], neg["min10"],
-        marker="x", s=38, c="#334155", linewidths=1.30, zorder=5,
+        marker="x", s=30, c="#52525B", linewidths=1.0, zorder=5,
         label="Non-binder (39)",
     )
     ax_a.scatter(
         pos["mean10"], pos["min10"],
-        s=42, c="#059669", edgecolors="white", linewidths=0.75, zorder=6,
+        s=34, c="#15803D", edgecolors="white", linewidths=0.65, zorder=6,
         label="Binder (35)",
     )
     ax_a.scatter(
         pos["mean10"], pos["min10"],
-        s=42, facecolors="none", edgecolors="#064E3B", linewidths=0.55, zorder=6,
+        s=34, facecolors="none", edgecolors="#14532D", linewidths=0.45, zorder=6,
     )
 
     ax_a.set_xlim(surface["xmin"], surface["xmax"])
     ax_a.set_xticks([0.4, 0.6, 0.8])
     ax_a.set_ylim(surface["ymin"], surface["ymax"])
     ax_a.set_yticks([0.0, 0.4, 0.8])
-    ax_a.set_xlabel("10-model mean ipSAE", fontsize=11.4, fontweight="bold")
-    ax_a.set_ylabel("10-model min ipSAE", fontsize=11.4, fontweight="bold")
+    ax_a.set_xlabel("10-model mean ipSAE", fontsize=10.6, fontweight="normal")
+    ax_a.set_ylabel("10-model min ipSAE", fontsize=10.6, fontweight="normal")
     style_axes(ax_a, grid=False)
     _panel_hdr(ax_a, "A", "Consensus surface", x_let=-0.135, x_tit=0.0, y=1.060)
 
     ax_a.legend(
         loc="upper left",
         bbox_to_anchor=(0.015, 0.992),
-        frameon=True,
-        facecolor=(1.0, 1.0, 1.0, 0.92),
-        edgecolor="#E2E8F0",
-        borderpad=0.34,
+        frameon=False,
         handlelength=1.1,
         labelspacing=0.25,
-        fontsize=9.8,
+        fontsize=9.3,
     ).set_zorder(10)
 
-    # Pick representative Q1 valley non-binder & Q5 peak binder for 3D callouts
     q1_sub = neg.loc[neg["mean10"] < cliff].sort_values("mean10")
     val_row = q1_sub.iloc[min(3, len(q1_sub) - 1)]
     pk_row = pos.sort_values("mean10", ascending=False).iloc[1]
     _embed_3d_card(
         ax_a, V2_ASSETS / "cpx_valley.png",
         (0.022, 0.435, 0.245, 0.345),
-        "Valley (Q1)", "#E11D48", "#9F1239",
+        "Valley (Q1)", "#52525B", F4P["ink"],
         target_data=(float(val_row["mean10"]), float(val_row["min10"])),
         rad=0.14,
     )
     _embed_3d_card(
         ax_a, V2_ASSETS / "cpx_peak.png",
         (0.295, 0.635, 0.245, 0.345),
-        "Peak (Q5)", "#059669", "#065F46",
+        "Peak (Q5)", "#52525B", F4P["ink"],
         target_data=(float(pk_row["mean10"]), float(pk_row["min10"])),
         rad=-0.16,
     )
 
     fig.canvas.draw()
     pos_a = ax_a.get_position()
-    cax = fig.add_axes([pos_a.x0 + pos_a.width * 0.58, pos_a.y1 + 0.011, pos_a.width * 0.40, 0.009])
+    cax = fig.add_axes([pos_a.x0 + pos_a.width * 0.58, pos_a.y1 + 0.011, pos_a.width * 0.40, 0.008])
     sm = plt.cm.ScalarMappable(norm=norm, cmap=cmap)
     sm.set_array([])
     cbar = fig.colorbar(sm, cax=cax, orientation="horizontal")
-    cbar.outline.set_linewidth(0.75)
-    cbar.outline.set_edgecolor("#64748B")
-    cbar.ax.tick_params(labelsize=8.5, length=2.2, width=0.75, pad=1.8, colors=F4P["ink"])
+    cbar.outline.set_linewidth(0.65)
+    cbar.outline.set_edgecolor("#A1A1AA")
+    cbar.ax.tick_params(labelsize=8.4, length=1.8, width=0.70, pad=1.6, colors=F4P["ink"])
     tick_candidates = [round(vmin, 2), round(0.5 * (vmin + vmax), 2), round(vmax, 2)]
     cbar.set_ticks(sorted(set(tick_candidates)))
-    cax.text(-0.06, 0.5, "P(binder)", transform=cax.transAxes, fontsize=9.0, fontweight="bold", color=F4P["ink"], ha="right", va="center")
+    cax.text(-0.06, 0.5, "P(binder)", transform=cax.transAxes, fontsize=8.8, fontweight="normal", color=F4P["ink"], ha="right", va="center")
     cax.grid(False)
 
     # ------------------------------------------------------------------
@@ -678,52 +674,50 @@ def draw(
     rates = np.array([row["rate"] for row in qrows], dtype=float)
     lo = np.array([row["wilson_lo"] for row in qrows], dtype=float)
     hi = np.array([row["wilson_hi"] for row in qrows], dtype=float)
-    bar_cols = ["#FECDD3", "#BAE6FD", "#60A5FA", "#2563EB", "#0F4D92"]
-    bar_edges = ["#E11D48", "#0284C7", "#1D4ED8", "#1E40AF", "#0B2545"]
+    bar_cols = ["#E4E4E7", "#C6DBEF", "#7BB6DD", "#3775BA", "#133863"]
+    bar_edges = ["#71717A", "#5B84A8", "#3775BA", "#1E4E8C", "#0F2C59"]
     bar_heights = np.maximum(rates, 0.018)
     for i in range(len(qrows)):
         ax_b.bar(
-            xq[i], bar_heights[i], width=0.52,
-            color=bar_cols[i], edgecolor=bar_edges[i], linewidth=1.0, alpha=0.88, zorder=2,
+            xq[i], bar_heights[i], width=0.50,
+            color=bar_cols[i], edgecolor=bar_edges[i], linewidth=0.75, alpha=0.88, zorder=2,
         )
     ax_b.errorbar(
         xq, rates,
         yerr=np.vstack([rates - lo, hi - rates]),
-        fmt="o", ms=6.8, color=F4P["ink"], ecolor=F4P["ink"],
-        elinewidth=1.25, capsize=3.8, capthick=1.15, zorder=4,
+        fmt="o", ms=5.0, color=F4P["ink"], ecolor=F4P["ink"],
+        elinewidth=0.95, capsize=3.0, capthick=0.90, zorder=4,
     )
     base = 35.0 / 74.0
-    ax_b.axhline(base, color="#64748B", lw=1.05, ls=(0, (3.2, 1.8)), zorder=3)
+    ax_b.axhline(base, color="#737373", lw=0.80, ls=(0, (3.2, 1.8)), zorder=3)
     for i, row in enumerate(qrows):
         ax_b.text(
             i, hi[i] + 0.036,
             f"{row['hits']}/{row['n']}",
-            ha="center", va="bottom", fontsize=9.5, fontweight="bold",
-            color="#9F1239" if i == 0 else F4P["ink"], zorder=5,
+            ha="center", va="bottom", fontsize=9.1, fontweight="normal",
+            color="#8C2D19" if i == 0 else F4P["ink"], zorder=5,
         )
     base_label = ax_b.text(
         -0.50, base + 0.024, "47%",
-        ha="left", va="bottom", fontsize=8.8, fontweight="bold", color="#334155", zorder=6,
+        ha="left", va="bottom", fontsize=8.6, fontweight="normal", color="#52525B", zorder=6,
     )
-    base_label.set_path_effects([pe.withStroke(linewidth=2.8, foreground="white")])
+    base_label.set_path_effects([pe.withStroke(linewidth=2.6, foreground="white")])
 
-    # Miniature 3D scaffold highlight in open upper-left space above Q1
     _embed_3d_card(
         ax_b, THUMBS_DIR / "C42.png",
         (0.025, 0.56, 0.23, 0.39),
-        "Q5 fold", "#0F4D92", "#0F4D92",
+        "Q5 fold", "#52525B", F4P["ink"],
         target_data=None,
     )
 
     ax_b.set_xticks(xq)
-    ax_b.set_xticklabels(["Q1", "Q2", "Q3", "Q4", "Q5"], fontsize=10.2, fontweight="bold")
+    ax_b.set_xticklabels(["Q1", "Q2", "Q3", "Q4", "Q5"], fontsize=9.6, fontweight="normal")
     ax_b.set_yticks([0.0, 0.50, 1.00])
     ax_b.set_xlim(-0.58, 4.62)
     ax_b.set_ylim(-0.04, 1.14)
-    ax_b.set_xlabel("Ensemble ipSAE quintile", fontsize=11.4, fontweight="bold")
-    ax_b.set_ylabel("Binding rate", fontsize=11.4, fontweight="bold")
-    style_axes(ax_b, grid=True)
-    ax_b.xaxis.grid(False)
+    ax_b.set_xlabel("Ensemble ipSAE quintile", fontsize=10.6, fontweight="normal")
+    ax_b.set_ylabel("Binding rate", fontsize=10.6, fontweight="normal")
+    style_axes(ax_b, grid=False)
     _panel_hdr(ax_b, "B", "Quintile binding rate", x_let=-0.135, x_tit=0.0, y=1.060)
 
     # ------------------------------------------------------------------
@@ -731,38 +725,37 @@ def draw(
     # ------------------------------------------------------------------
     rows = cohort_rows(metrics)
     ys = np.array([4.15, 3.15, 2.15, 1.15, -0.05])
-    ax_c.axvline(0.50, color="#94A3B8", lw=1.05, ls=(0, (2.8, 1.8)), zorder=1)
-    ax_c.axhline(0.55, color="#E2E8F0", lw=0.9, ls="-", zorder=1)
+    ax_c.axvline(0.50, color="#A1A1AA", lw=0.80, ls=(0, (2.8, 1.8)), zorder=1)
+    ax_c.axhline(0.55, color="#E4E4E7", lw=0.75, ls="-", zorder=1)
 
     for idx_r, (y_pos, row) in enumerate(zip(ys, rows)):
         is_ext = (idx_r == len(rows) - 1)
-        pill_col = "#FEF3C7" if is_ext else "#DBEAFE"
-        pt_col = "#D97706" if is_ext else "#0F4D92"
+        pill_col = "#FDE68A" if is_ext else "#C6DBEF"
+        pt_col = "#B45309" if is_ext else "#133863"
         ax_c.add_patch(
             Rectangle(
-                (row["lo"], y_pos - 0.19),
-                row["hi"] - row["lo"], 0.38,
-                facecolor=pill_col, edgecolor="none", alpha=0.82, zorder=2,
+                (row["lo"], y_pos - 0.14),
+                row["hi"] - row["lo"], 0.28,
+                facecolor=pill_col, edgecolor="none", alpha=0.45, zorder=2,
             )
         )
         ax_c.errorbar(
             [row["auc"]], [y_pos],
             xerr=[[row["auc"] - row["lo"]], [row["hi"] - row["auc"]]],
             fmt="D" if is_ext else "o",
-            ms=7.0, color=pt_col, ecolor=F4P["ink"],
-            elinewidth=1.3, capsize=3.5, capthick=1.1, zorder=4,
+            ms=5.6, color=pt_col, ecolor=F4P["ink"],
+            elinewidth=0.95, capsize=3.0, capthick=0.90, zorder=4,
         )
         ax_c.text(
             1.025, y_pos, f"{row['auc']:.2f}",
-            ha="left", va="center", fontsize=9.4, fontweight="bold",
-            color=pt_col, zorder=5, clip_on=False,
+            ha="left", va="center", fontsize=9.2, fontweight="normal",
+            color=F4P["ink"], zorder=5, clip_on=False,
         )
 
-    # Embed 3D benchmark binder icon in the empty upper-left-of-chance zone (0.20..0.44, rows 0..2)
     _embed_3d_card(
         ax_c, V2_ASSETS / "lit_alphaproteo.png",
         (0.022, 0.505, 0.215, 0.445),
-        "Benchmark", "#64748B", "#475569",
+        "Benchmark", "#52525B", F4P["ink"],
         target_data=None,
     )
 
@@ -770,12 +763,11 @@ def draw(
     ax_c.set_ylim(-0.68, 4.75)
     ax_c.set_xticks([0.25, 0.50, 0.75, 1.00])
     ax_c.set_yticks(ys)
-    ax_c.set_yticklabels([f"{r['name']} ({r['n']})" for r in rows], fontsize=10.0, fontweight="bold")
-    ax_c.set_xlabel("AUROC", fontsize=11.4, fontweight="bold")
-    ax_c.text(1.025, 4.65, "AUROC", fontsize=9.8, fontweight="bold", color="#475569", ha="left", va="bottom")
-    ax_c.text(0.50, 4.65, "0.50", fontsize=9.6, fontweight="bold", color="#64748B", ha="center", va="bottom")
-    style_axes(ax_c, grid=True)
-    ax_c.yaxis.grid(False)
+    ax_c.set_yticklabels([f"{r['name']} ({r['n']})" for r in rows], fontsize=9.6, fontweight="normal")
+    ax_c.set_xlabel("AUROC", fontsize=10.6, fontweight="normal")
+    ax_c.text(1.025, 4.65, "AUROC", fontsize=9.2, fontweight="normal", color="#52525B", ha="left", va="bottom")
+    ax_c.text(0.50, 4.65, "0.50", fontsize=9.0, fontweight="normal", color="#737373", ha="center", va="bottom")
+    style_axes(ax_c, grid=False)
     _panel_hdr(ax_c, "C", "Cohort AUROC", x_let=-0.38, x_tit=0.0, y=1.060)
 
     # ------------------------------------------------------------------
@@ -801,175 +793,168 @@ def draw(
     }
     lit_groups["Selected 20"] = funnel_sel["esm_mean"].to_numpy(dtype=float)
 
-    style_axes(ax_lit, grid=True)
-    ax_lit.xaxis.grid(False)
+    style_axes(ax_lit, grid=False)
     pos_lit = np.arange(len(lit_order))
-    ax_lit.axvspan(pos_lit[-1] - 0.44, pos_lit[-1] + 0.44, color="#EFF6FF", zorder=0)
     rng_l = np.random.default_rng(27)
     for idx_l, nm_l in enumerate(lit_order):
         vals_l = lit_groups[nm_l]
         is_sel = (nm_l == "Selected 20")
-        v_col = "#3775BA" if is_sel else "#CBD5E1"
-        e_col = "#0F4D92" if is_sel else "#64748B"
+        v_col = "#3775BA" if is_sel else "#D4D4D8"
+        e_col = "#133863" if is_sel else "#71717A"
         if len(vals_l) >= 8:
-            vp = ax_lit.violinplot([vals_l], positions=[idx_l], widths=0.64, showextrema=False, bw_method=0.35)
+            vp = ax_lit.violinplot([vals_l], positions=[idx_l], widths=0.60, showextrema=False, bw_method=0.35)
             for bpart in vp["bodies"]:
                 bpart.set_facecolor(v_col)
                 bpart.set_edgecolor(e_col)
-                bpart.set_alpha(0.38 if is_sel else 0.45)
+                bpart.set_linewidth(0.85)
+                bpart.set_alpha(0.30 if is_sel else 0.36)
             ax_lit.boxplot(
-                [vals_l], positions=[idx_l], widths=0.18, showfliers=False,
-                medianprops={"color": "#0F4D92" if is_sel else F4P["ink"], "lw": 1.5},
-                boxprops={"color": e_col, "lw": 1.0},
-                whiskerprops={"color": e_col, "lw": 0.9},
-                capprops={"color": e_col, "lw": 0.9},
+                [vals_l], positions=[idx_l], widths=0.16, showfliers=False,
+                medianprops={"color": "#133863" if is_sel else F4P["ink"], "lw": 1.25},
+                boxprops={"color": e_col, "lw": 0.80},
+                whiskerprops={"color": e_col, "lw": 0.75},
+                capprops={"color": e_col, "lw": 0.75},
                 zorder=3,
             )
         else:
             med_l = float(np.median(vals_l))
-            ax_lit.plot([idx_l - 0.18, idx_l + 0.18], [med_l, med_l], color=F4P["ink"], lw=1.6, zorder=4)
+            ax_lit.plot([idx_l - 0.17, idx_l + 0.17], [med_l, med_l], color=F4P["ink"], lw=1.25, zorder=4)
         jit_l = rng_l.uniform(-0.07, 0.07, size=len(vals_l)) if len(vals_l) > 1 else np.zeros(1)
-        ax_lit.scatter(np.full(len(vals_l), idx_l) + jit_l, vals_l, s=28, c="#0F4D92" if is_sel else "#475569", edgecolors="white", linewidths=0.4, zorder=4)
+        ax_lit.scatter(np.full(len(vals_l), idx_l) + jit_l, vals_l, s=24, c="#133863" if is_sel else "#52525B", edgecolors="white", linewidths=0.35, zorder=4)
 
     c1_esm_v = float(funnel_sel.loc[funnel_sel["cluster_raw"].astype(int).eq(1), "esm_mean"].iloc[0])
-    ax_lit.scatter([pos_lit[-1]], [c1_esm_v], s=175, marker="*", facecolors="#0F4D92", edgecolors="#E69F00", linewidths=1.4, zorder=6)
-    ax_lit.axhline(0.8884, color="#94A3B8", lw=0.95, ls=(0, (3.0, 1.6)), zorder=1)
-    ax_lit.text(1.65, 0.893, "0.888", fontsize=9.6, fontweight="bold", color="#64748B", ha="center", va="bottom")
+    ax_lit.scatter([pos_lit[-1]], [c1_esm_v], s=54, marker="D", facecolors="#0F4D92", edgecolors=F4P["ink"], linewidths=0.85, zorder=6)
+    ax_lit.axhline(0.8884, color="#A1A1AA", lw=0.75, ls=(0, (3.0, 1.8)), zorder=1)
+    ax_lit.text(1.65, 0.893, "0.888", fontsize=9.0, fontweight="normal", color="#52525B", ha="center", va="bottom")
 
-    _embed_3d_card(ax_lit, V2_ASSETS / "lit_alphaproteo.png", (0.00, 0.735, 0.21, 0.255), "AlphaProteo", "#475569", "#475569")
-    _embed_3d_card(ax_lit, V2_ASSETS / "lit_cao2022.png",     (0.39, 0.735, 0.20, 0.255), "Cao 2022",    "#475569", "#475569")
-    _embed_3d_card(ax_lit, V2_ASSETS / "lit_rfd.png",         (0.60, 0.735, 0.20, 0.255), "RFdiffusion", "#475569", "#475569")
-    _embed_3d_card(ax_lit, THUMBS_DIR / "C1.png",             (0.80, 0.735, 0.20, 0.255), "Lead C1",     "#0F4D92", "#0F4D92")
+    _embed_3d_card(ax_lit, V2_ASSETS / "lit_alphaproteo.png", (0.00, 0.735, 0.21, 0.255), "AlphaProteo", "#52525B", F4P["ink"])
+    _embed_3d_card(ax_lit, V2_ASSETS / "lit_cao2022.png",     (0.39, 0.735, 0.20, 0.255), "Cao 2022",    "#52525B", F4P["ink"])
+    _embed_3d_card(ax_lit, V2_ASSETS / "lit_rfd.png",         (0.60, 0.735, 0.20, 0.255), "RFdiffusion", "#52525B", F4P["ink"])
+    _embed_3d_card(ax_lit, THUMBS_DIR / "C1.png",             (0.80, 0.735, 0.20, 0.255), "Lead C1",     "#52525B", F4P["ink"])
 
     ax_lit.set_xticks(pos_lit)
-    ax_lit.set_xticklabels(["AlphaProteo", "PXDesign", "Cao 2022", "RFdiffusion", "Selected 20"], rotation=20, ha="right", fontsize=9.8, fontweight="bold")
-    ax_lit.get_xticklabels()[-1].set_color("#0F4D92")
+    ax_lit.set_xticklabels(["AlphaProteo", "PXDesign", "Cao 2022", "RFdiffusion", "Selected 20"], rotation=20, ha="right", fontsize=9.5, fontweight="normal")
     ax_lit.set_yticks([0.5, 0.7, 0.9])
     ax_lit.set_ylim(0.465, 1.12)
     ax_lit.set_xlim(-0.55, len(lit_order) - 0.42)
-    ax_lit.set_ylabel("ESMFold2 ipSAE", fontsize=11.4, fontweight="bold")
+    ax_lit.set_ylabel("ESMFold2 ipSAE", fontsize=10.6, fontweight="normal")
     _panel_hdr(ax_lit, "D", "Literature benchmark", x_let=-0.16, x_tit=0.0, y=1.060)
 
     # ------------------------------------------------------------------
-    # Panel E: Target-templated AF2-initial-guess self-consistency (50/53)
+    # Panel E: Target-templated AF2-initial-guess self-consistency (Pure White + Sequential Blues)
     # ------------------------------------------------------------------
     af2_df = pd.read_csv(ROOT / "runs/portfolio_nov30/p1_af2ig_true_ig/af2ig_true_summary.csv")
     af2_df = af2_df.merge(funnel_df[["design_id", "cluster_raw"]], on="design_id", how="left")
     pass5 = af2_df["pass_pxd_af2ig_5gates"].astype(str).str.lower().isin(["true", "1"]).to_numpy()
 
-    style_axes(ax_af2, grid=True)
-    ax_af2.add_patch(Rectangle((4.40, 0.90), 2.60, 0.068, facecolor="#F0FDF4", edgecolor="none", zorder=0))
-    ax_af2.axhline(0.90, color="#009E73", lw=1.15, ls=(0, (3.2, 1.6)), zorder=1)
-    ax_af2.axvline(7.00, color="#009E73", lw=1.15, ls=(0, (3.2, 1.6)), zorder=1)
+    style_axes(ax_af2, grid=False)
+    ax_af2.axhline(0.90, color="#52525B", lw=0.80, ls=(0, (3.2, 1.8)), zorder=1)
+    ax_af2.axvline(7.00, color="#52525B", lw=0.80, ls=(0, (3.2, 1.8)), zorder=1)
 
-    cmap_af2 = LinearSegmentedColormap.from_list("af2_rmsd", ["#0F4D92", "#009E73", "#E69F00", "#B64342"])
+    cmap_af2 = LinearSegmentedColormap.from_list("af2_rmsd_seq", ["#0F2C59", "#2B5B84", "#6BAED6", "#C6DBEF"])
     norm_af2 = Normalize(vmin=float(af2_df["true_ig_binder_rmsd_A"].min()), vmax=float(af2_df["true_ig_binder_rmsd_A"].max()))
     sc_af2 = ax_af2.scatter(
         af2_df.loc[pass5, "true_ig_ipae_A_mean"], af2_df.loc[pass5, "true_ig_binder_plddt_mean"],
         c=af2_df.loc[pass5, "true_ig_binder_rmsd_A"], cmap=cmap_af2, norm=norm_af2,
-        s=52, edgecolors=F4P["ink"], linewidths=0.5, zorder=3, label="Pass (50)",
+        s=42, edgecolors=F4P["ink"], linewidths=0.45, zorder=3, label="Pass (50)",
     )
     ax_af2.scatter(
         af2_df.loc[~pass5, "true_ig_ipae_A_mean"], af2_df.loc[~pass5, "true_ig_binder_plddt_mean"],
-        c=af2_df.loc[~pass5, "true_ig_binder_rmsd_A"], cmap=cmap_af2, norm=norm_af2,
-        s=68, marker="X", edgecolors=F4P["ink"], linewidths=0.8, zorder=4, label="Fail (3)",
+        c="#B64342",
+        s=52, marker="X", edgecolors=F4P["ink"], linewidths=0.65, zorder=4, label="Fail (3)",
     )
     c1_af = af2_df.loc[af2_df["cluster_raw"].astype(int).eq(1)].iloc[0]
-    ax_af2.scatter([float(c1_af["true_ig_ipae_A_mean"])], [float(c1_af["true_ig_binder_plddt_mean"])], s=215, marker="*", facecolors="#0F4D92", edgecolors="#E69F00", linewidths=1.5, zorder=6)
+    ax_af2.scatter([float(c1_af["true_ig_ipae_A_mean"])], [float(c1_af["true_ig_binder_plddt_mean"])], s=58, marker="D", facecolors="#0F4D92", edgecolors=F4P["ink"], linewidths=0.90, zorder=6)
     ax_af2.annotate(
         "Lead C1", xy=(float(c1_af["true_ig_ipae_A_mean"]), float(c1_af["true_ig_binder_plddt_mean"])),
-        xytext=(9, 4), textcoords="offset points", fontsize=10.0, fontweight="bold", color="#0F4D92",
+        xytext=(9, 4), textcoords="offset points", fontsize=9.5, fontweight="normal", color=F4P["ink"],
     )
-    ax_af2.text(6.90, 0.957, "50/53 pass", fontsize=10.0, fontweight="bold", color="#065F46", ha="right", va="center")
+    ax_af2.text(6.90, 0.957, "50/53 pass", fontsize=9.4, fontweight="normal", color="#52525B", ha="right", va="center")
     ax_af2.set_xlim(4.42, 7.25)
     ax_af2.set_xticks([4.5, 5.5, 6.5, 7.0])
     ax_af2.set_ylim(0.860, 0.966)
     ax_af2.set_yticks([0.88, 0.92, 0.96])
-    ax_af2.set_xlabel("AF2-IG ipAE (Å)", fontsize=11.4, fontweight="bold")
-    ax_af2.set_ylabel("Binder pLDDT", fontsize=11.4, fontweight="bold")
-    ax_af2.legend(loc="lower left", frameon=False, fontsize=9.6, handletextpad=0.3)
+    ax_af2.set_xlabel("AF2-IG ipAE (Å)", fontsize=10.6, fontweight="normal")
+    ax_af2.set_ylabel("Binder pLDDT", fontsize=10.6, fontweight="normal")
+    ax_af2.legend(loc="lower left", frameon=False, fontsize=9.2, handletextpad=0.3)
     _panel_hdr(ax_af2, "E", "AF2-IG self-consistency", x_let=-0.18, x_tit=0.0, y=1.060)
 
     cb_e = fig.colorbar(sc_af2, cax=cax_af2)
     cax_af2.grid(False)
-    cb_e.outline.set_linewidth(0.8)
-    cb_e.outline.set_edgecolor("#94A3B8")
-    cb_e.ax.tick_params(labelsize=9.4, length=2.4, width=0.9)
-    cb_e.set_label("Fold RMSD (Å)", fontsize=10.4, fontweight="bold")
+    cb_e.outline.set_linewidth(0.65)
+    cb_e.outline.set_edgecolor("#A1A1AA")
+    cb_e.ax.tick_params(labelsize=8.8, length=2.0, width=0.75)
+    cb_e.set_label("Fold RMSD (Å)", fontsize=9.8, fontweight="normal")
 
     # ------------------------------------------------------------------
-    # Panel F: De novo portfolio on 3-model consensus space + 4 3D complexes
+    # Panel F: De novo portfolio on 3-model consensus space + 4 3D complexes (Pure White)
     # ------------------------------------------------------------------
-    ax_d.add_patch(Rectangle((0.75, 0.75), 0.19, 0.19, facecolor="#EFF6FF", edgecolor="none", zorder=0))
-    ax_d.add_patch(Rectangle((0.80, 0.80), 0.14, 0.14, facecolor="#DBEAFE", edgecolor="none", zorder=0))
-    ax_d.axvline(0.75, color="#64748B", lw=1.05, ls=(0, (3.0, 1.8)), zorder=1)
-    ax_d.axhline(0.75, color="#64748B", lw=1.05, ls=(0, (3.0, 1.8)), zorder=1)
-    ax_d.plot([0.30, 0.92], [0.30, 0.92], color="#CBD5E1", lw=1.0, ls=(0, (2.4, 1.8)), zorder=1)
+    ax_d.axvline(0.75, color="#737373", lw=0.80, ls=(0, (3.0, 1.8)), zorder=1)
+    ax_d.axhline(0.75, color="#737373", lw=0.80, ls=(0, (3.0, 1.8)), zorder=1)
+    ax_d.plot([0.30, 0.92], [0.30, 0.92], color="#D4D4D8", lw=0.75, ls=(0, (2.4, 1.8)), zorder=1)
 
     exp_pos = merged.loc[merged["binder_final"].astype(bool)]
     exp_neg = merged.loc[~merged["binder_final"].astype(bool)]
     ax_d.scatter(
         exp_neg["mean3"], exp_neg["min3"],
-        marker="x", s=28, c="#94A3B8", alpha=0.58, linewidths=1.0, zorder=2,
+        marker="x", s=24, c="#A1A1AA", alpha=0.60, linewidths=0.85, zorder=2,
         label="Non-binder",
     )
     ax_d.scatter(
         exp_pos["mean3"], exp_pos["min3"],
-        s=28, c="#6EE7B7", edgecolors="#059669", alpha=0.58, linewidths=0.6, zorder=2,
+        s=25, c="#86EFAC", edgecolors="#15803D", alpha=0.58, linewidths=0.55, zorder=2,
         label="Binder",
     )
 
     ours_sel = ours["design_id"].isin(selected_ids)
     ax_d.scatter(
         ours.loc[~ours_sel, "mean3"], ours.loc[~ours_sel, "min3"],
-        s=44, c="#60A5FA", edgecolors="white", linewidths=0.6, alpha=0.92, zorder=4,
+        s=36, c="#7DD3FC", edgecolors="#0284C7", linewidths=0.45, alpha=0.88, zorder=4,
         label="Clusters (51)",
     )
     ax_d.scatter(
         ours.loc[ours_sel, "mean3"], ours.loc[ours_sel, "min3"],
-        s=60, c="#0F4D92", edgecolors="white", linewidths=0.8, zorder=5,
+        s=46, c="#0F4D92", edgecolors="white", linewidths=0.65, zorder=5,
         label="Selected (20)",
     )
     c1_row = ours.loc[ours["cluster_id"].eq(1)].iloc[0]
     ax_d.scatter(
         [float(c1_row["mean3"])], [float(c1_row["min3"])],
-        s=240, marker="*", facecolors="#0F4D92", edgecolors="#E69F00", linewidths=1.5, zorder=6,
+        s=68, marker="D", facecolors="#0F4D92", edgecolors=F4P["ink"], linewidths=0.95, zorder=6,
     )
 
     ax_d.set_xlim(0.30, 0.925)
     ax_d.set_xticks([0.3, 0.5, 0.7, 0.9])
     ax_d.set_ylim(0.11, 0.925)
     ax_d.set_yticks([0.2, 0.4, 0.6, 0.8])
-    ax_d.set_xlabel("3-model mean ipSAE", fontsize=11.4, fontweight="bold")
-    ax_d.set_ylabel("3-model min ipSAE", fontsize=11.4, fontweight="bold")
+    ax_d.set_xlabel("3-model mean ipSAE", fontsize=10.6, fontweight="normal")
+    ax_d.set_ylabel("3-model min ipSAE", fontsize=10.6, fontweight="normal")
     style_axes(ax_d, grid=False)
     _panel_hdr(ax_d, "F", "Portfolio consensus", x_let=-0.155, x_tit=0.0, y=1.060)
 
     by_cid = {int(r["cluster_id"]): r for _, r in ours.iterrows()}
     card_specs = [
-        (1,  "cpx_C1.png",  (0.018, 0.640, 0.235, 0.340), "Lead C1", "#0F4D92", "#0F4D92", -0.14),
-        (26, "cpx_C26.png", (0.268, 0.655, 0.235, 0.325), "C26",     "#7E579A", "#6B21A8", -0.14),
-        (42, "cpx_C42.png", (0.018, 0.280, 0.230, 0.335), "C42",     "#009E73", "#065F46",  0.12),
-        (2,  "cpx_C2.png",  (0.738, 0.028, 0.240, 0.335), "C2",      "#D97706", "#92400E",  0.15),
+        (1,  "cpx_C1.png",  (0.018, 0.640, 0.235, 0.340), "Lead C1", -0.09, (0.245, 0.915)),
+        (26, "cpx_C26.png", (0.280, 0.535, 0.230, 0.325), "C26",     -0.10, (0.502, 0.735)),
+        (42, "cpx_C42.png", (0.018, 0.268, 0.230, 0.335), "C42",      0.11, (0.240, 0.445)),
+        (2,  "cpx_C2.png",  (0.738, 0.028, 0.240, 0.335), "C2",       0.15, (0.842, 0.355)),
     ]
-    for cid, fname, box_ax, lbl, ecol, tcol, rad in card_specs:
+    for cid, fname, box_ax, lbl, rad, anc in card_specs:
         rw = by_cid[cid]
         _embed_3d_card(
-            ax_d, V2_ASSETS / fname, box_ax, lbl, ecol, tcol,
+            ax_d, V2_ASSETS / fname, box_ax, lbl, "#52525B", F4P["ink"],
             target_data=(float(rw["mean3"]), float(rw["min3"])),
             rad=rad,
+            anchor_ax=anc,
         )
 
     ax_d.legend(
         loc="lower left",
         bbox_to_anchor=(0.252, 0.018),
-        frameon=True,
-        facecolor=(1.0, 1.0, 1.0, 0.92),
-        edgecolor="#E2E8F0",
-        borderpad=0.32,
+        frameon=False,
         handlelength=1.0,
         labelspacing=0.22,
-        fontsize=9.5,
+        fontsize=9.3,
     ).set_zorder(10)
 
     fig.canvas.draw()
