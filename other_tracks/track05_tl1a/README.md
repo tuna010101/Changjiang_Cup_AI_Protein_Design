@@ -14,7 +14,9 @@ We formulated a strict **full-trimer, C3-invariant validation and selection funn
 2. **C3 Symmetry-Invariant Steric & N-Glycan Clearance:** Every folded complex (`A+B+C+D`) was superimposed across all three cyclic permutations of the `2RE9` crystal trimer (`rmsd < 4.5 Å`) to identify the uncontacted `Chain C` unequivocally and enforce `0` heavy-atom clashes (`< 2.5 Å`) against crystal `Chain C` plus `>= 3.0 Å` minimum clearance from all six `Asn133`/`Asn229` sequon `ND2` atoms.
 3. **Developability & Sequence Novelty:** Enforced `0` cysteines, `0` deamidation/isomerization/glycosylation motifs (`NG`, `DG`, `DS`, `NS`, `NxS/T`), `<= 70%` global identity (`>= 80%` coverage) against known TL1A binders and wild-type TL1A, and `< 50%` pairwise identity across any 20-member portfolio.
 
-![TL1A Homotrimer Architecture, Funnel, Clearance Gate & Consensus](figures/fig1_tl1a_trimer_strategy.png)
+![TL1A homotrimer cleft targeting, steric clearance, and multi-engine screening](figures/fig1_tl1a_trimer_strategy.png)
+
+**Figure 1 | C3-invariant homotrimer cleft targeting, third-protomer and N-glycan steric clearance, and multi-engine screening across human TL1A.** Structural definition of the 14-residue inter-protomer `DR3`-blocking epitope (`Chain A`/`Chain B` cleft, PDB `2RE9`), cyclic-permutation steric verification against `Chain C` (`≥ 2.5 Å`) and six `Asn133`/`Asn229` glycosylation sites (`≥ 3.0 Å`), and full-trimer `ESMFold2` score distributions across generative engines.
 
 ---
 
@@ -29,15 +31,17 @@ We formulated a strict **full-trimer, C3-invariant validation and selection funn
 - **Cross-Model Structure Consensus + Sequence Solubility + 5-Seed ESMFold2:**
   - Locked `22` finalist lineages across `5` independent ESMFold2 Trimer seeds (`seeds 0–4`) alongside **Boltz-2 Trimer**, **Chai-1 MSA Trimer**, **AF2-IG (`ipTM` / `ipAE`)**, and sequence solubility (`0.893–0.960`, median `0.942`).
 
-![Atomic Interface Architecture of Top Multi-Oracle TL1A Minibinders](figures/fig2_tl1a_hero_atomic_binding.png)
+![Predicted atomic interface interactions of lead TL1A minibinders](figures/fig2_tl1a_hero_atomic_binding.png)
+
+**Figure 2 | Predicted complex geometry and inter-protomer hydrogen-bond and hydrophobic packing networks of representative cysteine-free TL1A miniprotein leads.**
 
 ---
 
 ## 3. Explicit-Solvent OpenMM 5 ns Trimer MD & Diversity-Constrained 20-Design Candidate Panel
 
-Three representative hero complexes covering distinct epitope angles were simulated for **5.0 ns** in explicit **TIP3P water + 150 mM NaCl** (`Amber14ff`, `300 K`, NPT):
+Three representative lead complexes covering distinct epitope orientations were simulated for **5.0 ns** in explicit **TIP3P water + 150 mM NaCl** (`Amber14ff`, `300 K`, NPT):
 
-| Hero Candidate | Target-Aligned Binder CA RMSD (Mean / Last 2 ns) | Internal Binder RMSD | Hotspot-14 Persistence | Mean Chain-C Clearance | Persistent Inter-Chain H-Bonds |
+| Lead Candidate | Target-Aligned Binder CA RMSD (Mean / Last 2 ns) | Internal Binder RMSD | Hotspot-14 Persistence | Mean Chain-C Clearance | Persistent Inter-Chain H-Bonds |
 | :--- | :---: | :---: | :---: | :---: | :---: |
 | `tl1a_tri_px2_dr3de_L76_rank10` | `1.585 Å / 1.776 Å` | `0.881 Å` | `1.000` (100%) | `13.26 Å` | `54.0` |
 | `tl1a_px_acc1_floor_S_rank6` | `1.894 Å / 1.944 Å` | `0.838 Å` | `1.000` (100%) | `15.14 Å` | `60.0` |
@@ -62,4 +66,6 @@ Mixed-integer linear programming selected a diverse `20`-design candidate panel 
 | 11 | `tl1a_px_acc1_floor_S_rank6` | 72 | `rim+c03v` | `0.574 ± 0.031` | `0.847` | `0.648` | `0.818` | `0.949` | `14.08` | `9.14` | `39.34` |
 | 12 | `tl1a_tri_px3_rim10_L74_rank5` | 74 | `rim+c03v` | `0.553 ± 0.046` | `0.777` | `0.693` | `0.801` | `0.924` | `14.69` | `12.49` | `34.85` |
 
-![Orthogonal Portfolio Matrix, 5-Seed Reproducibility, Diversity & OpenMM MD](figures/fig3_tl1a_orthogonal_portfolio.png)
+![Cross-predictor trimer evaluation, sequence diversity, and explicit-solvent MD trajectories](figures/fig3_tl1a_orthogonal_portfolio.png)
+
+**Figure 3 | Cross-predictor homotrimer concordance, five-seed `ESMFold2` reproducibility, pairwise sequence divergence (`< 50%` identity), and 5 ns explicit-solvent MD stability of the 20-design TL1A candidate panel.**

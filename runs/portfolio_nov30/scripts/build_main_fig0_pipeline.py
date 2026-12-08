@@ -1090,7 +1090,7 @@ def build() -> None:
     ax_g_rad.set_xlim(-1.48, 1.48)
     ax_g_rad.set_ylim(-1.34, 1.34)
     ax_g_rad.set_axis_off()
-    panel_hdr(ax_g_rad, "G", "5-predictor radar", x_let=-0.08, x_tit=0.04, y=1.07)
+    panel_hdr(ax_g_rad, "G", "5-predictor concordance", x_let=-0.08, x_tit=0.04, y=1.07)
 
     pred_cols = ["esm_mean", "ptx_min_med", "btz_min_med", "chai_med", "true_ig_binder_plddt_mean"]
     pred_lbls = ["ESM2", "Protenix", "Boltz-2", "Chai-1", "AF2-IG"]
