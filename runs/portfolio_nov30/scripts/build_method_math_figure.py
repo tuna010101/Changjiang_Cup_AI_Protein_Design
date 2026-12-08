@@ -90,9 +90,9 @@ def despine(ax, grid: bool = True) -> None:
     ax.spines["right"].set_visible(False)
     ax.spines["left"].set_color(F4P["ink"])
     ax.spines["bottom"].set_color(F4P["ink"])
-    ax.spines["left"].set_linewidth(1.15)
-    ax.spines["bottom"].set_linewidth(1.15)
-    ax.tick_params(direction="out", length=3.4, width=1.0, colors=F4P["ink"], labelsize=8.9)
+    ax.spines["left"].set_linewidth(1.25)
+    ax.spines["bottom"].set_linewidth(1.25)
+    ax.tick_params(direction="out", length=3.8, width=1.1, colors=F4P["ink"], labelsize=10.2)
     if grid:
         ax.grid(True, color="#E2E8F0", alpha=0.55, linewidth=0.65, zorder=0)
     else:
@@ -100,15 +100,15 @@ def despine(ax, grid: bool = True) -> None:
     ax.set_axisbelow(True)
 
 
-def panel_hdr(ax, letter: str, title: str, x_let: float = -0.14, x_tit: float = 0.0, y: float = 1.06) -> None:
+def panel_hdr(ax, letter: str, title: str, x_let: float = -0.14, x_tit: float = 0.0, y: float = 1.07) -> None:
     ax.text(
         x_let, y, letter,
-        transform=ax.transAxes, fontsize=16.0, fontweight="bold",
+        transform=ax.transAxes, fontsize=16.8, fontweight="bold",
         color=F4P["ink"], ha="left", va="baseline", clip_on=False, zorder=12,
     )
     ax.text(
         x_tit, y, title,
-        transform=ax.transAxes, fontsize=11.3, fontweight="bold",
+        transform=ax.transAxes, fontsize=12.2, fontweight="bold",
         color=F4P["ink"], ha="left", va="baseline", clip_on=False, zorder=12,
     )
 
@@ -356,25 +356,18 @@ def compute_milp_and_greedy():
 
 
 def draw_eq1_flowchart(fig, gs_slot, core_pct: np.ndarray, shell_pct: np.ndarray) -> None:
-    """Panel A: Crisp Nature Methods Mechanism Flowchart for Equation (1)."""
+    """Panel A: Frameless pure-white Nature Methods Mechanism Flowchart for Equation (1)."""
     ax = fig.add_subplot(gs_slot)
     ax.set_xlim(0.0, 1.0)
     ax.set_ylim(0.0, 1.0)
     ax.set_axis_off()
-    fx_w = [pe.withStroke(linewidth=2.6, foreground="white")]
+    ax.patch.set_alpha(0.0)
+    fx_w = [pe.withStroke(linewidth=2.8, foreground="white")]
 
-    ax.text(-0.032, 1.02, "A", transform=ax.transAxes, fontsize=16.6, fontweight="bold", color=F4P["ink"], ha="left", va="baseline", clip_on=False)
-    ax.text(0.002, 1.02, r"Eq. (1) · $\Delta^{18}$ simplex & spatial mask", transform=ax.transAxes, fontsize=11.5, fontweight="bold", color=F4P["ink"], ha="left", va="baseline", clip_on=False)
+    ax.text(-0.042, 1.03, "A", transform=ax.transAxes, fontsize=17.2, fontweight="bold", color=F4P["ink"], ha="left", va="baseline", clip_on=False)
+    ax.text(0.000, 1.03, r"Eq. (1) · $\Delta^{18}$ simplex & spatial mask", transform=ax.transAxes, fontsize=12.4, fontweight="bold", color=F4P["ink"], ha="left", va="baseline", clip_on=False)
 
-    ax.add_patch(
-        FancyBboxPatch(
-            (0.000, 0.020), 1.000, 0.945,
-            boxstyle="round,pad=0.0,rounding_size=0.018",
-            facecolor="#F8FAFC", edgecolor="#E2E8F0", linewidth=0.95, zorder=0,
-        )
-    )
-
-    ax.text(0.145, 0.905, r"$\mathbf{P}_{19} \in (\Delta^{18})^L\;\;(\mathrm{Cys} \equiv 0)$", fontsize=9.5, fontweight="bold", color="#0F4D92", ha="center", va="top")
+    ax.text(0.148, 0.935, r"$\mathbf{P}_{19} \in (\Delta^{18})^L\;\;(\mathrm{Cys} \equiv 0)$", fontsize=10.6, fontweight="bold", color="#0F4D92", ha="center", va="top")
 
     rng_s = np.random.default_rng(19)
     base_w = 0.55 * (core_pct / core_pct.sum()) + 0.45 * (shell_pct / shell_pct.sum())
@@ -388,24 +381,24 @@ def draw_eq1_flowchart(fig, gs_slot, core_pct: np.ndarray, shell_pct: np.ndarray
         mat_sharp[r_i, :19] = 0.05 * noise + 0.95 * np.eye(19)[pk]
 
     cmap_s = LinearSegmentedColormap.from_list("simplex_b", ["#FFFFFF", "#BFDBFE", "#2563EB", "#0B2545"])
-    for idx_m, (m_arr, x_in, sub_lbl) in enumerate(((mat_soft, 0.022, r"$\tau = 1.0$"), (mat_sharp, 0.162, r"$\tau \rightarrow 0$"))):
-        ins_m = ax.inset_axes([x_in, 0.155, 0.118, 0.665], zorder=3)
+    for idx_m, (m_arr, x_in, sub_lbl) in enumerate(((mat_soft, 0.015, r"$\tau = 1.0$"), (mat_sharp, 0.162, r"$\tau \rightarrow 0$"))):
+        ins_m = ax.inset_axes([x_in, 0.165, 0.122, 0.665], zorder=3)
         ins_m.imshow(m_arr, cmap=cmap_s, vmin=0.0, vmax=0.95, aspect="auto")
-        ins_m.axvspan(18.5, 19.5, facecolor="#FFE4E6", edgecolor="#E11D48", hatch="///", lw=0.8, zorder=5)
+        ins_m.axvspan(18.5, 19.5, facecolor="#FFE4E6", edgecolor="#E11D48", hatch="///", lw=0.9, zorder=5)
         ins_m.set_xticks([0, 9, 19])
-        ins_m.set_xticklabels(["L", "S", "C"], fontsize=7.3, fontweight="bold")
+        ins_m.set_xticklabels(["L", "S", "C"], fontsize=9.0, fontweight="bold")
         ins_m.get_xticklabels()[-1].set_color("#BE123C")
         ins_m.set_yticks([0, 9])
-        ins_m.set_yticklabels(["1", "L"] if idx_m == 0 else ["", ""], fontsize=7.3)
-        ins_m.tick_params(length=1.8, pad=1.5)
+        ins_m.set_yticklabels(["1", "L"] if idx_m == 0 else ["", ""], fontsize=9.0, fontweight="bold")
+        ins_m.tick_params(length=2.2, pad=2.0)
         for sp in ins_m.spines.values():
             sp.set_edgecolor("#94A3B8")
-            sp.set_linewidth(0.75)
-        ax.text(x_in + 0.059, 0.105, sub_lbl, fontsize=8.4, fontweight="bold", color="#334155", ha="center", va="top")
+            sp.set_linewidth(0.85)
+        ax.text(x_in + 0.061, 0.095, sub_lbl, fontsize=9.8, fontweight="bold", color="#334155", ha="center", va="top")
 
-    ax.add_patch(FancyArrowPatch((0.141, 0.485), (0.161, 0.485), arrowstyle="-|>,head_length=0.22,head_width=0.14", mutation_scale=9.0, lw=1.3, color="#0F4D92", zorder=5))
+    ax.add_patch(FancyArrowPatch((0.140, 0.495), (0.160, 0.495), arrowstyle="-|>,head_length=0.24,head_width=0.15", mutation_scale=10.0, lw=1.5, color="#0F4D92", zorder=5))
 
-    ax.text(0.475, 0.905, r"$\nabla_{\mathbf{P}}\mathcal{L}(\mathbf{P}_{19})$", fontsize=10.2, fontweight="bold", color=F4P["ink"], ha="center", va="top")
+    ax.text(0.478, 0.935, r"$\nabla_{\mathbf{P}}\mathcal{L}(\mathbf{P}_{19})$", fontsize=11.4, fontweight="bold", color=F4P["ink"], ha="center", va="top")
 
     branches = [
         (0.655, "#0F4D92", r"$0.8\,\mathcal{L}_{\mathrm{contact}}(\mathcal{I}_{\mathrm{var}}, \mathcal{I}_{\mathrm{epi}})$"),
@@ -415,60 +408,52 @@ def draw_eq1_flowchart(fig, gs_slot, core_pct: np.ndarray, shell_pct: np.ndarray
     for yb, bcol, eq_txt in branches:
         ax.add_patch(
             FancyBboxPatch(
-                (0.328, yb), 0.295, 0.155,
-                boxstyle="round,pad=0.0,rounding_size=0.015",
-                facecolor="white", edgecolor="#CBD5E1", linewidth=0.95, zorder=2,
+                (0.326, yb), 0.300, 0.160,
+                boxstyle="round,pad=0.0,rounding_size=0.016",
+                facecolor="#F8FAFC", edgecolor="#CBD5E1", linewidth=1.0, zorder=2,
             )
         )
-        ax.add_patch(Rectangle((0.328, yb), 0.009, 0.155, facecolor=bcol, edgecolor="none", zorder=3))
-        ax.text(0.478, yb + 0.078, eq_txt, fontsize=9.2, fontweight="bold", color=bcol, ha="center", va="center", zorder=4)
-        ax.add_patch(FancyArrowPatch((0.288, 0.485), (0.325, yb + 0.078), connectionstyle="arc3,rad=0.08", arrowstyle="-|>,head_length=0.22,head_width=0.14", mutation_scale=9.0, lw=1.2, color=bcol, zorder=4))
-        ax.add_patch(FancyArrowPatch((0.626, yb + 0.078), (0.668, 0.485), connectionstyle="arc3,rad=-0.08", arrowstyle="-|>,head_length=0.22,head_width=0.14", mutation_scale=9.0, lw=1.2, color=bcol, zorder=4))
+        ax.add_patch(Rectangle((0.326, yb), 0.010, 0.160, facecolor=bcol, edgecolor="none", zorder=3))
+        ax.text(0.480, yb + 0.080, eq_txt, fontsize=10.4, fontweight="bold", color=bcol, ha="center", va="center", zorder=4)
+        ax.add_patch(FancyArrowPatch((0.288, 0.495), (0.324, yb + 0.080), connectionstyle="arc3,rad=0.08", arrowstyle="-|>,head_length=0.24,head_width=0.15", mutation_scale=10.0, lw=1.35, color=bcol, zorder=4))
+        ax.add_patch(FancyArrowPatch((0.628, yb + 0.080), (0.668, 0.495), connectionstyle="arc3,rad=-0.08", arrowstyle="-|>,head_length=0.24,head_width=0.15", mutation_scale=10.0, lw=1.35, color=bcol, zorder=4))
 
-    ins_3d = ax.inset_axes([0.665, 0.065, 0.325, 0.855], zorder=4)
+    ins_3d = ax.inset_axes([0.662, 0.035, 0.335, 0.905], zorder=4)
     ins_3d.patch.set_alpha(0.0)
     ins_3d.set_axis_off()
-    rgba_s2 = load_protein_rgba(V2_ASSETS / "fig1_stage2_shell.png", pad=6)
+    rgba_s2 = load_protein_rgba(V2_ASSETS / "fig1_stage2_shell.png", pad=4)
     ins_3d.imshow(rgba_s2, interpolation="lanczos")
     hs, ws = rgba_s2.shape[:2]
     ins_3d.set_xlim(-ws * 0.24, ws * 1.24)
-    ins_3d.set_ylim(hs * 1.03, -hs * 0.03)
-    t_c = ins_3d.text(-ws * 0.22, hs * 0.78, "Core < 8 Å", fontsize=8.4, fontweight="bold", color="#0F4D92", ha="left", va="center")
+    ins_3d.set_ylim(hs * 1.04, -hs * 0.04)
+    t_c = ins_3d.text(-ws * 0.22, hs * 0.80, "Core < 8 Å", fontsize=9.8, fontweight="bold", color="#0F4D92", ha="left", va="center")
     t_c.set_path_effects(fx_w)
-    ins_3d.plot([ws * 0.20, ws * 0.48], [hs * 0.78, hs * 0.72], color="#0F4D92", lw=1.05)
-    t_s = ins_3d.text(ws * 1.22, hs * 0.20, "Shell ≥ 8 Å", fontsize=8.4, fontweight="bold", color="#B45309", ha="right", va="center")
+    ins_3d.plot([ws * 0.24, ws * 0.48], [hs * 0.80, hs * 0.72], color="#0F4D92", lw=1.2)
+    t_s = ins_3d.text(ws * 1.22, hs * 0.18, "Shell ≥ 8 Å", fontsize=9.8, fontweight="bold", color="#B45309", ha="right", va="center")
     t_s.set_path_effects(fx_w)
-    ins_3d.plot([ws * 0.86, ws * 0.74], [hs * 0.20, hs * 0.22], color="#D97706", lw=1.05)
+    ins_3d.plot([ws * 0.82, ws * 0.72], [hs * 0.18, hs * 0.22], color="#D97706", lw=1.2)
 
 
 def draw_eq2_flowchart(fig, gs_slot, g84_df: pd.DataFrame, sim84: np.ndarray) -> None:
-    """Panel B: Authentic 84-design 4-model consensus conflict network G=(P, E_sim) -> Transparent 3D panel."""
+    """Panel B: Frameless pure-white 84-design conflict network G=(P, E_sim) -> Transparent 3D panel."""
     ax = fig.add_subplot(gs_slot)
     ax.set_xlim(0.0, 1.0)
     ax.set_ylim(0.0, 1.0)
     ax.set_axis_off()
-    fx_w = [pe.withStroke(linewidth=2.6, foreground="white")]
+    ax.patch.set_alpha(0.0)
+    fx_w = [pe.withStroke(linewidth=2.8, foreground="white")]
 
-    ax.text(-0.032, 1.02, "B", transform=ax.transAxes, fontsize=16.6, fontweight="bold", color=F4P["ink"], ha="left", va="baseline", clip_on=False)
-    ax.text(0.002, 1.02, r"Eq. (2) · 0–1 MILP conflict graph $G = (\mathcal{P}, \mathcal{E}_{\mathrm{sim}})$", transform=ax.transAxes, fontsize=11.5, fontweight="bold", color=F4P["ink"], ha="left", va="baseline", clip_on=False)
+    ax.text(-0.042, 1.03, "B", transform=ax.transAxes, fontsize=17.2, fontweight="bold", color=F4P["ink"], ha="left", va="baseline", clip_on=False)
+    ax.text(0.000, 1.03, r"Eq. (2) · 0–1 MILP conflict graph $G = (\mathcal{P}, \mathcal{E}_{\mathrm{sim}})$", transform=ax.transAxes, fontsize=12.4, fontweight="bold", color=F4P["ink"], ha="left", va="baseline", clip_on=False)
 
-    ax.add_patch(
-        FancyBboxPatch(
-            (0.000, 0.020), 1.000, 0.945,
-            boxstyle="round,pad=0.0,rounding_size=0.018",
-            facecolor="#F8FAFC", edgecolor="#E2E8F0", linewidth=0.95, zorder=0,
-        )
-    )
-
-    # Organic galaxy layout centered around each generative family on [0.07..0.54] x [0.18..0.80]
     n = len(g84_df)
     fam_centers = {
-        "PXDesign": np.array([0.23, 0.54]),
+        "PXDesign": np.array([0.22, 0.54]),
         "Surface redesign": np.array([0.39, 0.30]),
-        "BindCraft": np.array([0.48, 0.44]),
-        "Mosaic-Boltz2": np.array([0.43, 0.69]),
-        "Mosaic-Protenix": np.array([0.52, 0.60]),
-        "RFdiffusion3": np.array([0.12, 0.28]),
+        "BindCraft": np.array([0.48, 0.45]),
+        "Mosaic-Boltz2": np.array([0.42, 0.71]),
+        "Mosaic-Protenix": np.array([0.52, 0.61]),
+        "RFdiffusion3": np.array([0.11, 0.28]),
     }
     fams = g84_df["family"].tolist()
     pos = np.zeros((n, 2), dtype=float)
@@ -478,32 +463,30 @@ def draw_eq2_flowchart(fig, gs_slot, g84_df: pd.DataFrame, sim84: np.ndarray) ->
     for fm, idxs in by_fam.items():
         m_f = len(idxs)
         for rank_k, idx_i in enumerate(idxs):
-            # Phyllotaxis spiral inside family cluster -> zero wall-clumping, crisp organic separation!
-            r_sp = (0.020 + 0.115 * np.sqrt((rank_k + 0.5) / max(m_f, 1))) if fm == "PXDesign" else (0.016 + 0.055 * np.sqrt((rank_k + 0.4) / max(m_f, 1)))
+            r_sp = (0.021 + 0.118 * np.sqrt((rank_k + 0.5) / max(m_f, 1))) if fm == "PXDesign" else (0.017 + 0.056 * np.sqrt((rank_k + 0.4) / max(m_f, 1)))
             th_sp = rank_k * 2.39996 + (0.4 if fm == "Surface redesign" else 0.0)
             pos[idx_i] = fam_centers[fm] + r_sp * np.array([1.05 * np.cos(th_sp), 0.92 * np.sin(th_sp)])
 
     edges = [(i, j) for i in range(n) for j in range(i + 1, n) if sim84[i, j] >= 0.50]
-    # Gentle local clique pull + short-range node collision avoidance
     for _ in range(45):
         disp = np.zeros_like(pos)
         for i in range(n):
             diff = pos[i] - pos
             dist = np.linalg.norm(diff, axis=1)
-            close = (dist > 0) & (dist < 0.026)
+            close = (dist > 0) & (dist < 0.027)
             if np.any(close):
-                disp[i] += np.sum(((0.026 - dist[close])[:, None] * 0.35) * (diff[close] / dist[close][:, None]), axis=0)
+                disp[i] += np.sum(((0.027 - dist[close])[:, None] * 0.35) * (diff[close] / dist[close][:, None]), axis=0)
             disp[i] += 0.12 * (fam_centers[fams[i]] - pos[i])
         for i, j in edges:
             dvec = pos[j] - pos[i]
             disp[i] += 0.045 * dvec
             disp[j] -= 0.045 * dvec
         pos += np.clip(disp, -0.008, 0.008)
-        pos[:, 0] = np.clip(pos[:, 0], 0.065, 0.545)
-        pos[:, 1] = np.clip(pos[:, 1], 0.175, 0.785)
+        pos[:, 0] = np.clip(pos[:, 0], 0.055, 0.545)
+        pos[:, 1] = np.clip(pos[:, 1], 0.175, 0.790)
 
-    ax.text(0.16, 0.915, r"$\max \sum u_i x_i$", fontsize=9.2, fontweight="bold", color="#0F4D92", ha="center", va="top")
-    ax.text(0.42, 0.915, r"$x_i + x_j \leq 1\;\;(\mathcal{E}_{\mathrm{sim}})$", fontsize=9.2, fontweight="bold", color="#BE123C", ha="center", va="top")
+    ax.text(0.15, 0.94, r"$\max \sum u_i x_i$", fontsize=10.6, fontweight="bold", color="#0F4D92", ha="center", va="top")
+    ax.text(0.42, 0.94, r"$x_i + x_j \leq 1\;\;(\mathcal{E}_{\mathrm{sim}})$", fontsize=10.6, fontweight="bold", color="#BE123C", ha="center", va="top")
 
     sel_mask = g84_df["selected"].to_numpy(dtype=bool)
     for i, j in edges:
@@ -511,14 +494,14 @@ def draw_eq2_flowchart(fig, gs_slot, g84_df: pd.DataFrame, sim84: np.ndarray) ->
         ax.plot(
             [pos[i, 0], pos[j, 0]], [pos[i, 1], pos[j, 1]],
             color="#F43F5E" if touches_sel else "#FDA4AF",
-            lw=0.95 if touches_sel else 0.70,
+            lw=1.05 if touches_sel else 0.75,
             ls=(0, (2.4, 1.6)),
-            alpha=0.68 if touches_sel else 0.45,
+            alpha=0.70 if touches_sel else 0.45,
             zorder=2,
         )
 
     pruned_idx = np.flatnonzero(~sel_mask)
-    ax.scatter(pos[pruned_idx, 0], pos[pruned_idx, 1], s=36, facecolor="white", edgecolor="#94A3B8", lw=0.95, zorder=3)
+    ax.scatter(pos[pruned_idx, 0], pos[pruned_idx, 1], s=44, facecolor="white", edgecolor="#94A3B8", lw=1.0, zorder=3)
 
     dids = g84_df["design_id"].tolist()
     u_vals = g84_df["u"].to_numpy(dtype=float)
@@ -533,52 +516,52 @@ def draw_eq2_flowchart(fig, gs_slot, g84_df: pd.DataFrame, sim84: np.ndarray) ->
         did_i = dids[i]
         fcol = FAM_COLORS[fams[i]]
         if did_i == "boltz2_core_L96_b011_r0__mpnn_surf_6":
-            ax.scatter([pos[i, 0]], [pos[i, 1]], s=185, marker="*", facecolor="#0F4D92", edgecolor="#E69F00", lw=1.3, zorder=6)
+            ax.scatter([pos[i, 0]], [pos[i, 1]], s=220, marker="*", facecolor="#0F4D92", edgecolor="#E69F00", lw=1.4, zorder=6)
         else:
-            sz = 58 + 90 * np.clip((u_vals[i] - 0.78) / 0.10, 0.0, 1.0)
-            ax.scatter([pos[i, 0]], [pos[i, 1]], s=sz, facecolor=fcol, edgecolor="#0F172A", lw=0.85, zorder=5)
+            sz = 66 + 95 * np.clip((u_vals[i] - 0.78) / 0.10, 0.0, 1.0)
+            ax.scatter([pos[i, 0]], [pos[i, 1]], s=sz, facecolor=fcol, edgecolor="#0F172A", lw=0.9, zorder=5)
         if did_i in hero_map:
             hero_xy[hero_map[did_i]] = pos[i]
 
     fam_lbl_pos = [
-        ("PXDesign", 0.21, 0.815, "#1D69A6"),
-        ("Boltz-2", 0.44, 0.815, "#009E73"),
-        ("Surface", 0.38, 0.135, "#B45309"),
+        ("PXDesign", 0.21, 0.760, "#1D69A6"),
+        ("Boltz-2", 0.42, 0.830, "#009E73"),
+        ("Surface", 0.39, 0.130, "#B45309"),
         ("BindCraft", 0.51, 0.305, "#6D28D9"),
-        ("RFd3", 0.12, 0.175, "#C0392B"),
+        ("RFd3", 0.11, 0.170, "#C0392B"),
     ]
     for txt_f, fx_p, fy_p, fc_p in fam_lbl_pos:
-        tf = ax.text(fx_p, fy_p, txt_f, fontsize=8.1, fontweight="bold", color=fc_p, ha="center", va="center", zorder=7)
+        tf = ax.text(fx_p, fy_p, txt_f, fontsize=9.8, fontweight="bold", color=fc_p, ha="center", va="center", zorder=7)
         tf.set_path_effects(fx_w)
 
-    ax.scatter([0.055], [0.062], s=54, facecolor="#0F4D92", edgecolor="#0F172A", lw=0.8, zorder=5)
-    ax.text(0.070, 0.062, r"$x_i = 1$", fontsize=8.3, fontweight="bold", color=F4P["ink"], ha="left", va="center")
-    ax.scatter([0.195], [0.062], s=38, facecolor="white", edgecolor="#94A3B8", lw=0.95, zorder=5)
-    ax.text(0.210, 0.062, r"$x_i = 0$", fontsize=8.3, color="#475569", ha="left", va="center")
-    ax.plot([0.335, 0.362], [0.062, 0.062], color="#F43F5E", lw=1.1, ls=(0, (2.4, 1.6)))
-    ax.text(0.370, 0.062, rf"$\mathcal{{E}}_{{\mathrm{{sim}}}}$ ({len(edges)})", fontsize=8.3, color="#BE123C", ha="left", va="center")
+    ax.scatter([0.045], [0.050], s=58, facecolor="#0F4D92", edgecolor="#0F172A", lw=0.85, zorder=5)
+    ax.text(0.062, 0.050, r"$x_i = 1$", fontsize=9.8, fontweight="bold", color=F4P["ink"], ha="left", va="center")
+    ax.scatter([0.185], [0.050], s=42, facecolor="white", edgecolor="#94A3B8", lw=1.0, zorder=5)
+    ax.text(0.202, 0.050, r"$x_i = 0$", fontsize=9.8, color="#475569", ha="left", va="center")
+    ax.plot([0.320, 0.350], [0.050, 0.050], color="#F43F5E", lw=1.25, ls=(0, (2.4, 1.6)))
+    ax.text(0.358, 0.050, rf"$\mathcal{{E}}_{{\mathrm{{sim}}}}$ ({len(edges)})", fontsize=9.8, color="#BE123C", ha="left", va="center")
 
     cards = [
-        (1, "cpx_C1.png", "Lead C1", "#0F4D92", 0.620, 0.505),
-        (42, "cpx_C42.png", "C42", "#047857", 0.810, 0.505),
-        (26, "cpx_C26.png", "C26", "#6D28D9", 0.620, 0.075),
-        (2, "cpx_C2.png", "C2", "#B45309", 0.810, 0.075),
+        (1, "cpx_C1.png", "Lead C1", "#0F4D92", 0.610, 0.505),
+        (42, "cpx_C42.png", "C42", "#047857", 0.808, 0.505),
+        (26, "cpx_C26.png", "C26", "#6D28D9", 0.610, 0.055),
+        (2, "cpx_C2.png", "C2", "#B45309", 0.808, 0.055),
     ]
     for cid, fn, lbl_c, col_c, qx, qy in cards:
-        ins_c = ax.inset_axes([qx, qy + 0.050, 0.178, 0.365], zorder=4)
+        ins_c = ax.inset_axes([qx, qy + 0.058, 0.186, 0.380], zorder=4)
         ins_c.patch.set_alpha(0.0)
         ins_c.set_axis_off()
         ins_c.imshow(load_protein_rgba(V2_ASSETS / fn, pad=4), interpolation="lanczos")
-        tc = ax.text(qx + 0.086, qy + 0.012, lbl_c, fontsize=8.2, fontweight="bold", color=col_c, ha="center", va="bottom", zorder=6)
+        tc = ax.text(qx + 0.093, qy + 0.006, lbl_c, fontsize=9.8, fontweight="bold", color=col_c, ha="center", va="bottom", zorder=6)
         tc.set_path_effects(fx_w)
         if cid in hero_xy and cid in (1, 42, 26):
             sx, sy = hero_xy[cid]
             ax.add_patch(
                 FancyArrowPatch(
-                    (float(sx), float(sy)), (qx + 0.006, qy + 0.20),
+                    (float(sx), float(sy)), (qx + 0.006, qy + 0.21),
                     connectionstyle="arc3,rad=0.10",
-                    arrowstyle="-|>,head_length=0.24,head_width=0.14",
-                    mutation_scale=9.5, lw=1.15, color=col_c, alpha=0.82, shrinkA=4.0, shrinkB=2.0, zorder=5,
+                    arrowstyle="-|>,head_length=0.25,head_width=0.15",
+                    mutation_scale=10.5, lw=1.25, color=col_c, alpha=0.82, shrinkA=4.0, shrinkB=2.0, zorder=5,
                 )
             )
 
@@ -593,12 +576,12 @@ def main() -> None:
     selected_ids = funnel.loc[funnel["selected"], "design_id"].astype(str).tolist()
     core_pct, shell_pct, n_core, n_shell, c1_prof, c1_helices = compute_core_shell_stats(selected_ids)
 
-    fig = plt.figure(figsize=(11.6, 18.0), dpi=300, facecolor="white")
+    fig = plt.figure(figsize=(10.0, 16.0), dpi=300, facecolor="white")
     gs_outer = fig.add_gridspec(
         4, 1,
-        height_ratios=[1.12, 1.18, 1.04, 1.12],
-        left=0.068, right=0.975, top=0.968, bottom=0.040,
-        hspace=0.28,
+        height_ratios=[1.10, 1.15, 1.05, 1.12],
+        left=0.078, right=0.972, top=0.966, bottom=0.044,
+        hspace=0.31,
     )
 
     # Tier 1 & Tier 2: Mathematical Mechanism Flowcharts (Panels A & B)
@@ -606,9 +589,9 @@ def main() -> None:
     draw_eq2_flowchart(fig, gs_outer[1], g84_df, sim84)
 
     # ==================================================================
-    # Tier 3 (Asymmetric 44% : 56%): Bivariate KDE Funnel (C) + H1-H4 & Butterfly (D)
+    # Tier 3 (Asymmetric 45% : 55%): Bivariate KDE Funnel (C) + H1-H4 & Class Profile (D)
     # ==================================================================
-    gs_t3 = gs_outer[2].subgridspec(1, 2, width_ratios=[0.84, 1.08], wspace=0.26)
+    gs_t3 = gs_outer[2].subgridspec(1, 2, width_ratios=[0.88, 1.08], wspace=0.28)
 
     # --- Panel C: Bivariate KDE Loss-iPAE Funnel + Marginal Ridges (n = 220) ---
     gs_c = gs_t3[0, 0].subgridspec(2, 2, height_ratios=[0.18, 0.82], width_ratios=[0.84, 0.16], hspace=0.05, wspace=0.05)
@@ -624,104 +607,130 @@ def main() -> None:
     kde_c = gaussian_kde(np.vstack([lx, py]), bw_method=0.38)
     zc = kde_c(np.vstack([xg_c.ravel(), yg_c.ravel()])).reshape(xg_c.shape)
     ax_cm.contourf(xg_c, yg_c, zc, levels=6, cmap="Blues", alpha=0.28, zorder=1)
-    ax_cm.contour(xg_c, yg_c, zc, levels=5, colors="#60A5FA", linewidths=0.7, alpha=0.65, zorder=2)
+    ax_cm.contour(xg_c, yg_c, zc, levels=5, colors="#60A5FA", linewidths=0.75, alpha=0.65, zorder=2)
 
     despine(ax_cm, grid=True)
     cmap_c = LinearSegmentedColormap.from_list("ipsae_b", ["#CBD5E1", "#60A5FA", "#1D4ED8", "#0B2545"])
-    ax_cm.scatter(lx, py, c=ic, cmap=cmap_c, vmin=0.45, vmax=0.92, s=28, alpha=0.88, edgecolors="white", lw=0.4, zorder=3)
-    ax_cm.axhline(5.0, color="#009E73", lw=1.0, ls=(0, (3.0, 1.6)), zorder=4)
-    ax_cm.text(20.8, 5.35, "5.0 Å", fontsize=8.1, fontweight="bold", color="#047857", ha="right", va="bottom")
+    ax_cm.scatter(lx, py, c=ic, cmap=cmap_c, vmin=0.45, vmax=0.92, s=34, alpha=0.88, edgecolors="white", lw=0.45, zorder=3)
+    ax_cm.axhline(5.0, color="#009E73", lw=1.2, ls=(0, (3.0, 1.6)), zorder=4)
+    ax_cm.text(20.8, 5.45, "5.0 Å", fontsize=9.8, fontweight="bold", color="#047857", ha="right", va="bottom")
 
     c1_par = mosaic_df.loc[mosaic_df["design_id"] == "boltz2_core_L96_b011_r0"]
     if len(c1_par):
         r0 = c1_par.iloc[0]
-        ax_cm.scatter([r0["loss"]], [r0["ipae"]], s=165, marker="*", facecolor="#0F4D92", edgecolor="#E69F00", lw=1.3, zorder=6)
+        ax_cm.scatter([r0["loss"]], [r0["ipae"]], s=195, marker="*", facecolor="#0F4D92", edgecolor="#E69F00", lw=1.4, zorder=6)
         ann_c1 = ax_cm.annotate(
             "Lead C1", xy=(float(r0["loss"]), float(r0["ipae"])),
             xytext=(24, 34), textcoords="offset points",
-            fontsize=8.4, fontweight="bold", color="#0F4D92",
-            arrowprops={"arrowstyle": "-", "lw": 0.9, "color": "#0F4D92"}, zorder=7,
+            fontsize=10.0, fontweight="bold", color="#0F4D92",
+            arrowprops={"arrowstyle": "-", "lw": 1.05, "color": "#0F4D92"}, zorder=7,
         )
         ann_c1.set_path_effects(fx_w)
 
     ax_cm.set_xlim(-0.6, 21.5)
     ax_cm.set_ylim(2.6, 25.8)
-    ax_cm.set_xlabel(r"Objective $\mathcal{L}(\mathbf{P}_{19})$", fontsize=9.5)
-    ax_cm.set_ylabel("Inter-chain PAE (Å)", fontsize=9.5)
+    ax_cm.set_xticks([0, 7, 14, 21])
+    ax_cm.set_yticks([5, 15, 25])
+    ax_cm.set_xlabel(r"Objective $\mathcal{L}(\mathbf{P}_{19})$", fontsize=11.0, fontweight="bold")
+    ax_cm.set_ylabel("Inter-chain PAE (Å)", fontsize=11.0, fontweight="bold")
 
     xx_ct = np.linspace(-0.6, 21.5, 140)
     dct = gaussian_kde(lx, bw_method=0.35)(xx_ct)
     ax_ct.fill_between(xx_ct, 0, dct, color="#2563EB", alpha=0.28)
-    ax_ct.plot(xx_ct, dct, color="#0F4D92", lw=1.2)
+    ax_ct.plot(xx_ct, dct, color="#0F4D92", lw=1.25)
     ax_ct.set_axis_off()
-    panel_hdr(ax_ct, "C", "Simplex convergence", x_let=-0.18, x_tit=0.0, y=1.24)
+    panel_hdr(ax_ct, "C", "Simplex convergence", x_let=-0.20, x_tit=0.0, y=1.25)
 
     yy_cr = np.linspace(2.6, 25.8, 140)
     dcr = gaussian_kde(py, bw_method=0.35)(yy_cr)
     ax_cr.fill_betweenx(yy_cr, 0, dcr, color="#009E73", alpha=0.28)
-    ax_cr.plot(dcr, yy_cr, color="#047857", lw=1.2)
+    ax_cr.plot(dcr, yy_cr, color="#047857", lw=1.25)
     ax_cr.set_axis_off()
 
-    # --- Panel D: H1-H4 Helix Spatial Mask Ribbon + Diverging Butterfly 20-AA Tornado ---
-    gs_d = gs_t3[0, 1].subgridspec(2, 1, height_ratios=[0.27, 0.73], hspace=0.22)
+    # --- Panel D: H1-H4 Helix Spatial Mask Ribbon + Spacious 7-Class Diverging Butterfly ---
+    gs_d = gs_t3[0, 1].subgridspec(2, 1, height_ratios=[0.28, 0.72], hspace=0.24)
     ax_dh = fig.add_subplot(gs_d[0, 0])
     ax_db = fig.add_subplot(gs_d[1, 0])
 
-    # Top: Lead C1 (1-96 aa) H1-H4 secondary structure cylinder & spatial core/shell track
     ax_dh.set_xlim(0, 97)
-    ax_dh.set_ylim(-0.55, 1.05)
+    ax_dh.set_ylim(-0.55, 1.08)
     ax_dh.set_axis_off()
-    panel_hdr(ax_dh, "D", "Spatial amino-acid partitioning", x_let=-0.13, x_tit=0.0, y=1.18)
+    panel_hdr(ax_dh, "D", "Spatial residue partitioning", x_let=-0.14, x_tit=0.0, y=1.20)
 
-    ax_dh.plot([1, 96], [0.32, 0.32], color="#94A3B8", lw=2.2, zorder=1)
+    ax_dh.plot([1, 96], [0.32, 0.32], color="#94A3B8", lw=2.4, zorder=1)
     for resi, d_rec, _d_epi, is_mut in c1_prof:
         if d_rec < 8.0:
-            ax_dh.add_patch(Rectangle((resi - 0.5, -0.22), 1.0, 0.18, facecolor="#0F4D92", edgecolor="none", zorder=2))
+            ax_dh.add_patch(Rectangle((resi - 0.5, -0.22), 1.0, 0.19, facecolor="#0F4D92", edgecolor="none", zorder=2))
         else:
-            ax_dh.add_patch(Rectangle((resi - 0.5, -0.22), 1.0, 0.18, facecolor="#BAE6FD", edgecolor="none", zorder=2))
+            ax_dh.add_patch(Rectangle((resi - 0.5, -0.22), 1.0, 0.19, facecolor="#BAE6FD", edgecolor="none", zorder=2))
         if is_mut:
-            ax_dh.scatter([resi], [0.80], s=32, facecolor="#E69F00", edgecolor="#0F172A", lw=0.65, zorder=6)
-            ax_dh.plot([resi, resi], [0.55, 0.74], color="#B45309", lw=0.85, zorder=4)
+            ax_dh.scatter([resi], [0.84], s=42, facecolor="#E69F00", edgecolor="#0F172A", lw=0.75, zorder=6)
+            ax_dh.plot([resi, resi], [0.55, 0.77], color="#B45309", lw=1.0, zorder=4)
 
     h_spans = [(4, 24), (29, 48), (53, 72), (76, 94)]
     for idx_h, (hs, he) in enumerate(h_spans, 1):
         ax_dh.add_patch(
             FancyBboxPatch(
-                (hs, 0.12), he - hs, 0.40,
+                (hs, 0.10), he - hs, 0.44,
                 boxstyle="round,pad=0.0,rounding_size=0.16",
-                facecolor="#1D69A6", edgecolor="#0B2545", linewidth=0.9, zorder=3,
+                facecolor="#1D69A6", edgecolor="#0B2545", linewidth=0.95, zorder=3,
             )
         )
-        ax_dh.text(0.5 * (hs + he), 0.32, f"H{idx_h}", fontsize=8.0, fontweight="bold", color="white", ha="center", va="center", zorder=5)
-    ax_dh.text(1, -0.42, "1", fontsize=7.6, color="#475569", ha="left", va="center")
-    ax_dh.text(96, -0.42, "96 aa", fontsize=7.6, color="#475569", ha="right", va="center")
+        ax_dh.text(0.5 * (hs + he), 0.32, f"H{idx_h}", fontsize=9.6, fontweight="bold", color="white", ha="center", va="center", zorder=5)
+    ax_dh.text(1, -0.45, "1", fontsize=9.2, fontweight="bold", color="#475569", ha="left", va="center")
+    ax_dh.text(96, -0.45, "96 aa", fontsize=9.2, fontweight="bold", color="#475569", ha="right", va="center")
+
+    # Group 20 AAs into 7 crisp, uncrowded physicochemical classes (bold 9.8 pt rows!)
+    aa_idx = {a: idx for idx, a in enumerate(AA20)}
+    class_defs = [
+        ("LIVM", "LAVIM"),
+        ("FYW", "FYW"),
+        ("GP", "GP"),
+        ("STNQ", "STNQ"),
+        ("DE", "DE"),
+        ("KRH", "KRH"),
+        ("Cys", "C"),
+    ]
+    # Note: split A into GP->AGP and LIVM->LIVM so every AA is counted exactly once
+    class_defs = [
+        ("LIVM", "LIVM"),
+        ("AGP", "AGP"),
+        ("FYW", "FYW"),
+        ("STNQ", "STNQ"),
+        ("DE", "DE"),
+        ("KRH", "KRH"),
+        ("Cys", "C"),
+    ]
+    cls_lbls = [c[0] for c in class_defs]
+    c_grp = np.array([sum(core_pct[aa_idx[ch]] for ch in grp) for _nm, grp in class_defs])
+    s_grp = np.array([sum(shell_pct[aa_idx[ch]] for ch in grp) for _nm, grp in class_defs])
 
     despine(ax_db, grid=True)
     ax_db.yaxis.grid(False)
-    y_aa = np.arange(len(AA20))[::-1]
-    ax_db.barh(y_aa, -core_pct, height=0.72, color="#0F4D92", edgecolor="none", label="Core < 8 Å")
-    ax_db.barh(y_aa, shell_pct, height=0.72, color="#38BDF8", edgecolor="none", label="Shell ≥ 8 Å")
-    ax_db.axvline(0.0, color=F4P["ink"], lw=1.0, zorder=4)
+    y_cls = np.arange(len(class_defs))[::-1]
+    ax_db.barh(y_cls, -c_grp, height=0.62, color="#0F4D92", edgecolor="none", label="Core < 8 Å")
+    ax_db.barh(y_cls, s_grp, height=0.62, color="#38BDF8", edgecolor="none", label="Shell ≥ 8 Å")
+    ax_db.axvline(0.0, color=F4P["ink"], lw=1.1, zorder=4)
 
-    ax_db.axhspan(-0.48, 0.48, color="#FFE4E6", alpha=0.85, zorder=0)
-    ax_db.text(15.0, 0.0, "Cys = 0%", fontsize=8.0, fontweight="bold", color="#BE123C", ha="center", va="center", zorder=5)
+    ax_db.axhspan(-0.46, 0.46, color="#FFE4E6", alpha=0.85, zorder=0)
+    ax_db.text(18.0, 0.0, "Cys = 0%", fontsize=9.8, fontweight="bold", color="#BE123C", ha="center", va="center", zorder=5)
 
-    ax_db.set_yticks(y_aa)
-    ax_db.set_yticklabels(AA20, fontsize=7.6, fontweight="bold")
+    ax_db.set_yticks(y_cls)
+    ax_db.set_yticklabels(cls_lbls, fontsize=9.8, fontweight="bold")
     ax_db.get_yticklabels()[-1].set_color("#BE123C")
-    ax_db.set_xlim(-25.0, 34.0)
-    ax_db.set_xticks([-20, -10, 0, 10, 20, 30])
-    ax_db.set_xticklabels(["20%", "10%", "0%", "10%", "20%", "30%"], fontsize=8.2)
-    ax_db.set_xlabel("Residue frequency (%)", fontsize=9.3)
-    ax_db.legend(loc="upper right", bbox_to_anchor=(1.0, 0.98), frameon=False, fontsize=7.8, handlelength=1.0)
+    ax_db.set_xlim(-46.0, 44.0)
+    ax_db.set_xticks([-40, -20, 0, 20, 40])
+    ax_db.set_xticklabels(["40%", "20%", "0%", "20%", "40%"], fontsize=9.8)
+    ax_db.set_xlabel("Class frequency (%)", fontsize=11.0, fontweight="bold")
+    ax_db.legend(loc="upper right", bbox_to_anchor=(1.02, 1.02), frameon=False, fontsize=9.4, handlelength=1.0)
 
     # ==================================================================
-    # Tier 4 (Reversed Asymmetric 56% : 44%): Clustered 53x53 Matrix (E) + Split-Violin (F)
+    # Tier 4 (Reversed Asymmetric 55% : 45%): Clustered 53x53 Matrix (E) + Split-Violin (F)
     # ==================================================================
-    gs_t4 = gs_outer[3].subgridspec(1, 2, width_ratios=[1.16, 0.90], wspace=0.25)
+    gs_t4 = gs_outer[3].subgridspec(1, 2, width_ratios=[1.12, 0.92], wspace=0.28)
 
     # --- Panel E: Hierarchically Clustered 53 x 53 Sequence-Identity Clustermap ---
-    gs_e = gs_t4[0, 0].subgridspec(3, 2, height_ratios=[0.055, 0.055, 0.89], width_ratios=[1.0, 0.038], hspace=0.025, wspace=0.04)
+    gs_e = gs_t4[0, 0].subgridspec(3, 2, height_ratios=[0.060, 0.060, 0.88], width_ratios=[1.0, 0.042], hspace=0.025, wspace=0.045)
     ax_efam = fig.add_subplot(gs_e[0, 0])
     ax_esel = fig.add_subplot(gs_e[1, 0])
     ax_emat = fig.add_subplot(gs_e[2, 0])
@@ -732,22 +741,21 @@ def main() -> None:
     sim_hc = sim[np.ix_(ord_hc, ord_hc)]
     f_hc = funnel.iloc[ord_hc].reset_index(drop=True)
 
-    # Top track 1: Generative family color bar
     fam_rgb_row = np.array([[int(FAM_COLORS[fm][1:3], 16), int(FAM_COLORS[fm][3:5], 16), int(FAM_COLORS[fm][5:7], 16)] for fm in f_hc["family"]], dtype=np.uint8)[None, :, :]
     ax_efam.imshow(fam_rgb_row, aspect="auto")
     ax_efam.set_xticks([])
     ax_efam.set_yticks([0])
-    ax_efam.set_yticklabels(["Family"], fontsize=7.6, fontweight="bold")
+    ax_efam.set_yticklabels(["Family"], fontsize=9.4, fontweight="bold")
     ax_efam.tick_params(length=0)
     for sp in ax_efam.spines.values():
         sp.set_visible(False)
-    panel_hdr(ax_efam, "E", r"Clustered $53 \times 53$ identity", x_let=-0.14, x_tit=0.0, y=1.65)
+    panel_hdr(ax_efam, "E", r"Clustered $53 \times 53$ identity", x_let=-0.16, x_tit=0.0, y=1.68)
 
     sel_rgb_row = np.array([[15, 77, 146] if s else [226, 232, 240] for s in f_hc["selected"]], dtype=np.uint8)[None, :, :]
     ax_esel.imshow(sel_rgb_row, aspect="auto")
     ax_esel.set_xticks([])
     ax_esel.set_yticks([0])
-    ax_esel.set_yticklabels([r"$x_i$"], fontsize=7.8, fontweight="bold")
+    ax_esel.set_yticklabels([r"$x_i$"], fontsize=9.6, fontweight="bold")
     ax_esel.tick_params(length=0)
     for sp in ax_esel.spines.values():
         sp.set_visible(False)
@@ -755,74 +763,75 @@ def main() -> None:
     cmap_e = LinearSegmentedColormap.from_list("seqid_clust", ["#F8FAFC", "#DBEAFE", "#60A5FA", "#1D4ED8", "#F97316", "#B91C1C"])
     im_e = ax_emat.imshow(sim_hc, cmap=cmap_e, vmin=0.12, vmax=1.00, aspect="auto")
     ax_emat.set_xticks([0, 17, 35, 52])
-    ax_emat.set_xticklabels(["1", "18", "36", "53"], fontsize=8.3)
+    ax_emat.set_xticklabels(["1", "18", "36", "53"], fontsize=10.0)
     ax_emat.set_yticks([0, 17, 35, 52])
-    ax_emat.set_yticklabels(["1", "18", "36", "53"], fontsize=8.3)
-    ax_emat.set_xlabel("Candidate index (n = 53)", fontsize=9.3)
-    ax_emat.set_ylabel("Candidate index", fontsize=9.3)
+    ax_emat.set_yticklabels(["1", "18", "36", "53"], fontsize=10.0)
+    ax_emat.set_xlabel("Candidate index (n = 53)", fontsize=11.0, fontweight="bold")
+    ax_emat.set_ylabel("Candidate index", fontsize=11.0, fontweight="bold")
     for sp in ax_emat.spines.values():
         sp.set_edgecolor("#94A3B8")
-        sp.set_linewidth(0.75)
+        sp.set_linewidth(0.85)
 
     cb_e = fig.colorbar(im_e, cax=cax_e)
     cax_e.grid(False)
-    cb_e.outline.set_linewidth(0.7)
+    cb_e.outline.set_linewidth(0.8)
     cb_e.outline.set_edgecolor("#94A3B8")
-    cb_e.ax.tick_params(labelsize=7.6, length=2.0)
-    cb_e.set_label("Sequence identity", fontsize=8.4)
+    cb_e.ax.tick_params(labelsize=9.4, length=2.4)
+    cb_e.set_label("Identity", fontsize=10.2, fontweight="bold")
 
     ax_f = fig.add_subplot(gs_t4[0, 1])
     despine(ax_f, grid=True)
     ax_f.xaxis.grid(False)
-    panel_hdr(ax_f, "F", "Homology exclusion", x_let=-0.17, x_tit=0.0, y=1.055)
+    panel_hdr(ax_f, "F", "Homology exclusion", x_let=-0.19, x_tit=0.0, y=1.065)
 
     ax_f.axhspan(0.50, 1.03, color="#FFF1F2", alpha=0.80, zorder=0)
-    ax_f.axhline(0.50, color="#E11D48", lw=1.2, ls=(0, (3.2, 1.6)), zorder=3)
-    ax_f.text(-0.50, 0.515, "0.50", fontsize=8.2, fontweight="bold", color="#BE123C", ha="left", va="bottom", zorder=5)
+    ax_f.axhline(0.50, color="#E11D48", lw=1.35, ls=(0, (3.2, 1.6)), zorder=3)
+    ax_f.text(-0.51, 0.518, "0.50", fontsize=9.8, fontweight="bold", color="#BE123C", ha="left", va="bottom", zorder=5)
 
     yg_v = np.linspace(0.14, 1.00, 220)
     dg = gaussian_kde(greedy_pairs, bw_method=0.22)(yg_v)
     dg = 0.36 * dg / max(dg.max(), 1e-6)
-    ax_f.fill_betweenx(yg_v, -0.05 - dg, -0.05, color="#94A3B8", alpha=0.45, edgecolor="#475569", lw=1.2, zorder=3)
+    ax_f.fill_betweenx(yg_v, -0.05 - dg, -0.05, color="#94A3B8", alpha=0.45, edgecolor="#475569", lw=1.3, zorder=3)
 
     ym_v = np.linspace(0.14, 0.495, 180)
     dm = gaussian_kde(milp_pairs, bw_method=0.28)(ym_v)
     dm = 0.36 * dm / max(dm.max(), 1e-6)
-    ax_f.fill_betweenx(ym_v, 0.05, 0.05 + dm, color="#1D69A6", alpha=0.45, edgecolor="#0F4D92", lw=1.3, zorder=3)
+    ax_f.fill_betweenx(ym_v, 0.05, 0.05 + dm, color="#1D69A6", alpha=0.45, edgecolor="#0F4D92", lw=1.35, zorder=3)
 
     rng_f = np.random.default_rng(11)
-    ax_f.scatter(-0.06 - rng_f.uniform(0.02, 0.24, len(greedy_pairs)), greedy_pairs, s=11, facecolor="#64748B", alpha=0.48, edgecolor="none", zorder=4)
-    ax_f.scatter(0.06 + rng_f.uniform(0.02, 0.24, len(milp_pairs)), milp_pairs, s=11, facecolor="#0F4D92", alpha=0.48, edgecolor="none", zorder=4)
+    ax_f.scatter(-0.06 - rng_f.uniform(0.02, 0.24, len(greedy_pairs)), greedy_pairs, s=14, facecolor="#64748B", alpha=0.50, edgecolor="none", zorder=4)
+    ax_f.scatter(0.06 + rng_f.uniform(0.02, 0.24, len(milp_pairs)), milp_pairs, s=14, facecolor="#0F4D92", alpha=0.50, edgecolor="none", zorder=4)
 
-    ax_f.text(-0.24, 0.12, f"max {greedy_pairs.max():.2f}", fontsize=8.3, fontweight="bold", color="#475569", ha="center", va="top")
-    ax_f.text(0.24, 0.12, f"max {milp_pairs.max():.2f}", fontsize=8.3, fontweight="bold", color="#0F4D92", ha="center", va="top")
+    ax_f.text(-0.24, 0.125, f"max {greedy_pairs.max():.2f}", fontsize=9.8, fontweight="bold", color="#475569", ha="center", va="top")
+    ax_f.text(0.24, 0.125, f"max {milp_pairs.max():.2f}", fontsize=9.8, fontweight="bold", color="#0F4D92", ha="center", va="top")
 
-    ins_ring = ax_f.inset_axes([0.50, 0.56, 0.48, 0.40], zorder=6)
+    ins_ring = ax_f.inset_axes([0.46, 0.54, 0.53, 0.43], zorder=6)
     ins_ring.set_aspect("equal")
-    ins_ring.set_xlim(-2.3, 2.3)
-    ins_ring.set_ylim(-1.35, 1.45)
+    ins_ring.set_xlim(-2.35, 2.35)
+    ins_ring.set_ylim(-1.35, 1.50)
     ins_ring.set_axis_off()
     fam_list = list(FAM_COLORS.keys())
-    for cx_r, n_act, r_tit in ((-1.15, greedy_nfam, f"{greedy_nfam}/6"), (1.15, milp_nfam, f"{milp_nfam}/6")):
+    for cx_r, n_act, r_tit in ((-1.16, greedy_nfam, f"{greedy_nfam}/6"), (1.16, milp_nfam, f"{milp_nfam}/6")):
         for s_i, fk in enumerate(fam_list):
             th1 = 90.0 - s_i * 60.0 - 54.0
             th2 = 90.0 - s_i * 60.0 - 4.0
             active = s_i < n_act
             ins_ring.add_patch(
                 Wedge(
-                    (cx_r, 0.05), 0.92, th1, th2, width=0.34,
+                    (cx_r, 0.04), 0.94, th1, th2, width=0.35,
                     facecolor=FAM_COLORS[fk] if active else "#E2E8F0",
-                    edgecolor="white", lw=0.8,
+                    edgecolor="white", lw=0.85,
                 )
             )
-        ins_ring.text(cx_r, 0.05, r_tit, fontsize=7.8, fontweight="bold", color="#0F4D92" if n_act == 6 else "#475569", ha="center", va="center")
-    ins_ring.text(0.0, 1.24, r"Families ($\sum y_k$)", fontsize=7.9, fontweight="bold", color=F4P["ink"], ha="center", va="center")
+        ins_ring.text(cx_r, 0.04, r_tit, fontsize=9.4, fontweight="bold", color="#0F4D92" if n_act == 6 else "#475569", ha="center", va="center")
+    ins_ring.text(0.0, 1.28, "Families", fontsize=9.6, fontweight="bold", color=F4P["ink"], ha="center", va="center")
 
     ax_f.set_xlim(-0.55, 0.58)
     ax_f.set_ylim(0.06, 1.03)
     ax_f.set_xticks([-0.24, 0.24])
-    ax_f.set_xticklabels(["Greedy", "0–1 MILP"], fontsize=8.8, fontweight="bold")
-    ax_f.set_ylabel("Pairwise sequence identity", fontsize=9.4)
+    ax_f.set_xticklabels(["Greedy", "0–1 MILP"], fontsize=10.4, fontweight="bold")
+    ax_f.set_yticks([0.2, 0.5, 0.8, 1.0])
+    ax_f.set_ylabel("Pairwise identity", fontsize=11.0, fontweight="bold")
 
     # Cleanliness audit
     texts = [a.get_text() for a in fig.findobj(matplotlib.text.Text) if a.get_text()]

@@ -42,7 +42,7 @@ SUPER = PANEL / "fig0_superposition.pdb"
 RAY = PANEL / "supp_fig1_pymol_ray.png"
 STEM = "supp_fig1_target_pdb_rationale"
 
-FIG_W, FIG_H = 12.2, 8.2
+FIG_W, FIG_H = 10.2, 8.8
 
 CLASS_COLOR = {
     "apo": "#009E73",         # emerald-teal
@@ -68,12 +68,12 @@ def configure() -> None:
     f4p_style.apply_f4p_style("compact")
     plt.rcParams.update(
         {
-            "font.size": 10.2,
-            "axes.labelsize": 11.4,
-            "xtick.labelsize": 9.5,
-            "ytick.labelsize": 9.5,
-            "legend.fontsize": 9.0,
-            "axes.linewidth": 1.15,
+            "font.size": 10.8,
+            "axes.labelsize": 11.8,
+            "xtick.labelsize": 10.2,
+            "ytick.labelsize": 10.2,
+            "legend.fontsize": 9.8,
+            "axes.linewidth": 1.25,
             "grid.color": "#E2E8F0",
             "grid.alpha": 0.65,
             "grid.linewidth": 0.65,
@@ -323,13 +323,14 @@ def draw(metrics: pd.DataFrame) -> tuple[Path, Path]:
     )
 
     # ------------------------------------------------------------------
-    # Panel C — Epitope plasticity matrix vs. apo 3UP1 A
+    # Panel C — De-cluttered 8-state Epitope C-alpha shift matrix vs. 3UP1 A
     # ------------------------------------------------------------------
     heat = metrics[metrics["panel_c"] == 1].copy()
     order = [
-        "3UP1_A", "3UP1_B", "3DI2_B", "3DI2_D", "3DI3_B", "5J11_B",
-        "7OPB_A", "7OPB_B", "7OPB_C", "6P50_C", "6P67_G", "6P67_I", "6P67_J", "6P67_K",
+        "3UP1_A", "3UP1_B", "3DI2_B", "3DI3_B", "5J11_B",
+        "7OPB_A", "6P50_C", "6P67_G",
     ]
+    heat = heat[heat["conformer"].isin(order)].copy()
     heat["conformer"] = pd.Categorical(heat["conformer"], categories=order, ordered=True)
     heat = heat.sort_values("conformer").reset_index(drop=True)
     cols = ["epi_rmsd_vs_3up1_a", "val58_shift", "leu80_shift", "tyr139_shift"]
@@ -349,15 +350,14 @@ def draw(metrics: pd.DataFrame) -> tuple[Path, Path]:
     masked = np.ma.masked_invalid(mat)
     im = ax_c.imshow(masked, aspect="auto", cmap=cmap, vmin=0.0, vmax=4.0, interpolation="nearest")
 
-    # Crisp white cell gridlines
     ax_c.set_xticks(np.arange(-0.5, 4, 1), minor=True)
     ax_c.set_yticks(np.arange(-0.5, len(heat), 1), minor=True)
-    ax_c.grid(which="minor", color="white", linestyle="-", linewidth=1.6)
+    ax_c.grid(which="minor", color="white", linestyle="-", linewidth=1.8)
     ax_c.grid(which="major", visible=False)
     ax_c.tick_params(which="minor", bottom=False, left=False)
 
     ax_c.set_xticks(range(4))
-    ax_c.set_xticklabels(["Epitope", "Val58", "Leu80", "Tyr139"], fontsize=9.4, fontweight="bold")
+    ax_c.set_xticklabels(["Epitope", "Val58", "Leu80", "Tyr139"], fontsize=10.2, fontweight="bold")
     ax_c.set_yticks(range(len(heat)))
 
     ylabels = []
@@ -368,22 +368,20 @@ def draw(metrics: pd.DataFrame) -> tuple[Path, Path]:
             lbl = "3DI3 B *"
             tpl_row_idx = row_i
         ylabels.append(lbl)
-    ax_c.set_yticklabels(ylabels, fontsize=8.9, fontweight="normal")
+    ax_c.set_yticklabels(ylabels, fontsize=10.0, fontweight="bold")
     ax_c.tick_params(axis="y", pad=12, length=0)
-    ax_c.tick_params(axis="x", length=0, pad=5)
+    ax_c.tick_params(axis="x", length=0, pad=6)
 
     for idx_row, r in enumerate(heat.itertuples()):
         is_tpl = (r.conformer == "3DI3_B")
         ax_c.get_yticklabels()[idx_row].set_color("#0F4D92" if is_tpl else F4P["ink"])
-        ax_c.get_yticklabels()[idx_row].set_fontweight("bold" if is_tpl else "normal")
-        # Colored state dot in left margin
         ax_c.scatter(
-            [-0.64], [idx_row], s=36, color=CLASS_COLOR[r.klass],
+            [-0.64], [idx_row], s=46, color=CLASS_COLOR[r.klass],
             edgecolors="none", clip_on=False, zorder=6,
         )
         if is_tpl:
             ax_c.add_patch(
-                Rectangle((-0.5, idx_row - 0.5), 4.0, 1.0, fill=False, edgecolor="#0F4D92", linewidth=1.8, zorder=5)
+                Rectangle((-0.5, idx_row - 0.5), 4.0, 1.0, fill=False, edgecolor="#0F4D92", linewidth=2.0, zorder=5)
             )
 
     for i in range(mat.shape[0]):
@@ -391,8 +389,7 @@ def draw(metrics: pd.DataFrame) -> tuple[Path, Path]:
             val = mat[i, j]
             text = "n.d." if not np.isfinite(val) else f"{val:.2f}"
             tone = "#475569" if not np.isfinite(val) else (F4P["ink"] if val < 1.65 else "white")
-            wt = "bold" if (i == tpl_row_idx or (np.isfinite(val) and val >= 2.0)) else "normal"
-            ax_c.text(j, i, text, ha="center", va="center", fontsize=8.6, fontweight=wt, color=tone, zorder=4)
+            ax_c.text(j, i, text, ha="center", va="center", fontsize=9.8, fontweight="bold", color=tone, zorder=4)
 
     cbar = fig.colorbar(im, ax=ax_c, fraction=0.044, pad=0.026)
     cbar.set_label("Cα shift vs. 3UP1 A (Å)", fontsize=10.2)
