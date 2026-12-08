@@ -1,13 +1,20 @@
 #!/usr/bin/env python3
 """Render all 20 MILP-selected 0-Cys microprotein monomer 3D folds with transparent RGBA backgrounds.
 
-Saves clean, receptor-free folded monomer thumbnails (cartoon helices + subtle translucent surface)
-into runs/portfolio_nov30/pymol_renders/top20_folds/C<cluster_raw>.png without altering thumbs/.
+Publication-grade visual principles (Nature / Science structural biology style):
+1. Pure, razor-sharp 3D alpha-helical ribbons (NO lumpy translucent monomer surface and NO splinter
+   sidechain clutter): smooth fancy helices with light pearl-silver inner-helix highlight
+   (cartoon_highlight_color) + subtle charcoal edge contour (ray_trace_mode=1) + N/C-terminal spheres.
+2. 3/4 oblique isometric camera orientation computed on the helical bundle core (widest cross-bundle
+   SVD plane + diagonal tilt + 3D pitch) so 3H vs 4H bundle packing is unmistakably clear.
+3. Fixed orthoscopic camera distance + uniform physical canvas (scale_meta.json) so true physical size
+   progression from 96 aa down to 62 aa is faithfully preserved across all 20 designs.
 """
 
 from __future__ import annotations
 
 import csv
+import json
 import os
 import subprocess
 from pathlib import Path
@@ -26,7 +33,9 @@ SLATE_TSV = PORT / "slate_proposal_20.tsv"
 INP_DIR = PORT / "p1_md_openmm/inputs"
 OUT_DIR = PORT / "pymol_renders/top20_folds"
 
-RAY = 620
+RAY = 760
+FIXED_DIST = 144.0
+FOV = 24.0
 
 FAM_PALETTE = {
     "PXDesign": "#2563A6",
@@ -63,7 +72,7 @@ def norm(vec: np.ndarray) -> np.ndarray:
     vec = np.asarray(vec, dtype=float)
     length = float(np.linalg.norm(vec))
     if length < 1e-8:
-        raise RuntimeError("Zero-length camera axis")
+        raise RuntimeError("Zero-length axis")
     return vec / length
 
 
@@ -77,88 +86,141 @@ def rot_axis(vec: np.ndarray, axis: np.ndarray, deg: float) -> np.ndarray:
     )
 
 
-def orient_binder_3d(binder_sel: str, iface_center: np.ndarray | None) -> None:
-    coords = np.asarray(cmd.get_coords(f"({binder_sel}) and name CA"), dtype=float)
-    center = coords.mean(axis=0)
-    centered = coords - center
-    _, _, vt = np.linalg.svd(centered, full_matrices=False)
+def orient_monomer_isometric(binder_sel: str, iface_center: np.ndarray | None) -> None:
+    ca_atoms = cmd.get_model(f"({binder_sel}) and name CA").atom
+    all_coords = np.asarray([a.coord for a in ca_atoms], dtype=float)
+    ss_flags = [str(getattr(a, "ss", "")) for a in ca_atoms]
 
-    up = norm(vt[0])
-    if float(np.dot(coords[0] - coords[-1], up)) > 0.0:
-        up = -up
+    # Collect contiguous alpha-helical segments (len >= 5) to find the true longitudinal helix-bundle axis
+    hel_segs: list[np.ndarray] = []
+    cur: list[list[float]] = []
+    for coord, ss in zip(all_coords, ss_flags):
+        if ss == "H":
+            cur.append(coord.tolist())
+        else:
+            if len(cur) >= 5:
+                hel_segs.append(np.asarray(cur, dtype=float))
+            cur = []
+    if len(cur) >= 5:
+        hel_segs.append(np.asarray(cur, dtype=float))
 
-    right = norm(vt[1] - up * float(np.dot(vt[1], up)))
-    toward = norm(np.cross(right, up))
+    if hel_segs:
+        core_coords = np.vstack(hel_segs)
+        core_center = core_coords.mean(axis=0)
+        # Weight each helix axis vector by segment length and align antiparallel signs to longest helix
+        seg_vecs = []
+        for seg in hel_segs:
+            _, _, vt_s = np.linalg.svd(seg - seg.mean(axis=0), full_matrices=False)
+            v = norm(vt_s[0]) * float(len(seg))
+            seg_vecs.append(v)
+        ref_v = norm(seg_vecs[int(np.argmax([np.linalg.norm(v) for v in seg_vecs]))])
+        aligned_vecs = [v if float(np.dot(v, ref_v)) >= 0.0 else -v for v in seg_vecs]
+        ax0 = norm(np.sum(aligned_vecs, axis=0))
+    else:
+        core_coords = all_coords
+        core_center = core_coords.mean(axis=0)
+        _, _, vt0 = np.linalg.svd(core_coords - core_center, full_matrices=False)
+        ax0 = norm(vt0[0])
 
-    if iface_center is not None:
-        if float(np.dot(iface_center - center, toward)) < 0.0:
-            right = -right
-            toward = -toward
+    if float(np.dot(all_coords[0] - all_coords[-1], ax0)) > 0.0:
+        ax0 = -ax0
 
-    right = norm(rot_axis(right, up, 18.0))
-    toward = norm(np.cross(right, up))
+    # Project helical core orthogonal to ax0 so ax1 always captures the widest cross-helix spread
+    centered_core = core_coords - core_center
+    ortho_core = centered_core - np.outer(centered_core @ ax0, ax0)
+    _, _, vt_ortho = np.linalg.svd(ortho_core, full_matrices=False)
+    ax1 = norm(vt_ortho[0] - ax0 * float(np.dot(vt_ortho[0], ax0)))
+    ax2 = norm(np.cross(ax1, ax0))
 
-    matrix = np.column_stack([right, up, toward])
+    if iface_center is not None and float(np.dot(iface_center - core_center, ax2)) < 0.0:
+        ax1 = -ax1
+        ax2 = -ax2
+
+    # Choose yaw around ax0: default 14 deg; if an unstructured terminal tail sticks out laterally (> 44 A span),
+    # foreshorten the tail along depth while preserving cross-helix spread
+    raw_lat = float(np.ptp((all_coords - core_center) @ ax1))
+    yaw_deg = 14.0
+    if raw_lat > 44.0:
+        best_score = 1e9
+        for cand_yaw in range(-75, 80, 5):
+            a1_c = norm(rot_axis(ax1, ax0, float(cand_yaw)))
+            full_sp = float(np.ptp((all_coords - core_center) @ a1_c))
+            core_sp = float(np.ptp((core_coords - core_center) @ a1_c))
+            score = full_sp - 0.55 * core_sp
+            if score < best_score:
+                best_score = score
+                yaw_deg = float(cand_yaw)
+    ax1_y = norm(rot_axis(ax1, ax0, yaw_deg))
+    ax2_y = norm(np.cross(ax1_y, ax0))
+    up_t = norm(rot_axis(ax0, ax2_y, -32.0))
+    right_t = norm(rot_axis(ax1_y, ax2_y, -32.0))
+    up_f = norm(rot_axis(up_t, right_t, 22.0))
+    toward_f = norm(rot_axis(ax2_y, right_t, 22.0))
+    right_f = norm(np.cross(up_f, toward_f))
+
+    # Exact screen-plane bounding-box center so full chain (including tails) never touches viewport edges
+    rel = all_coords - core_center
+    px = rel @ right_f
+    py = rel @ up_f
+    center = (
+        core_center
+        + 0.5 * float(px.min() + px.max()) * right_f
+        + 0.5 * float(py.min() + py.max()) * up_f
+    )
+
+    matrix = np.column_stack([right_f, up_f, toward_f])
     view = list(cmd.get_view())
     view[0:9] = matrix.flatten().tolist()
-    view[9:12] = [0.0, 0.0, -72.0]
+    view[9:12] = [0.0, 0.0, -FIXED_DIST]
     view[12:15] = [float(center[0]), float(center[1]), float(center[2])]
+    view[15] = FIXED_DIST - 58.0
+    view[16] = FIXED_DIST + 58.0
+    view[17] = 0.0
     cmd.set_view(view)
 
-
-def expand_clip(near: float = 45.0, far: float = 45.0) -> None:
-    view = list(cmd.get_view())
-    view[15] = float(view[15]) - near
-    view[16] = float(view[16]) + far
-    cmd.set_view(view)
-
-
-def studio_transparent() -> None:
+def setup_monomer_style() -> None:
     cmd.bg_color("white")
     cmd.set("ray_opaque_background", 0)
     cmd.set("opaque_background", 0)
-    cmd.set("ray_trace_mode", 0)
+    cmd.set("ray_trace_mode", 1)
+    cmd.set("ray_trace_gain", 0.022)
+    cmd.set("ray_trace_disco_factor", 0.0)
+    cmd.set("ray_trace_color", "grey20")
     cmd.set("ambient_occlusion_mode", 1)
-    cmd.set("ambient_occlusion_scale", 12)
+    cmd.set("ambient_occlusion_scale", 13)
     cmd.set("ambient_occlusion_smooth", 10)
     cmd.set("light_count", 4)
-    cmd.set("ambient", 0.42)
-    cmd.set("direct", 0.55)
-    cmd.set("reflect", 0.35)
-    cmd.set("spec_reflect", 0.18)
-    cmd.set("spec_power", 80)
+    cmd.set("ambient", 0.46)
+    cmd.set("direct", 0.54)
+    cmd.set("reflect", 0.30)
+    cmd.set("spec_reflect", 0.15)
+    cmd.set("spec_power", 75)
     cmd.set("shininess", 18)
     cmd.set("ray_shadows", 0)
     cmd.set("depth_cue", 0)
     cmd.set("antialias", 2)
     cmd.set("orthoscopic", 1)
-    cmd.set("surface_quality", 2)
+    cmd.set("field_of_view", FOV)
+    cmd.set("two_sided_lighting", 1)
     cmd.set("sphere_quality", 3)
     cmd.set("cartoon_fancy_helices", 1)
     cmd.set("cartoon_flat_sheets", 1)
-    cmd.set("cartoon_oval_length", 1.24)
-    cmd.set("cartoon_oval_width", 0.28)
-    cmd.set("cartoon_loop_radius", 0.23)
+    cmd.set("cartoon_oval_length", 1.40)
+    cmd.set("cartoon_oval_width", 0.35)
+    cmd.set("cartoon_loop_radius", 0.25)
     cmd.set("cartoon_smooth_loops", 1)
-    cmd.set("transparency_mode", 1)
-    cmd.set("two_sided_lighting", 1)
-    cmd.set("surface_mode", 0)
-    cmd.set("solvent_radius", 1.4)
     cmd.set("cartoon_gap_cutoff", 5.0)
-    cmd.set("label_size", 0)
-    cmd.set("transparency", 0.66)
 
 
-def render_one(cid: int, did: str, fam: str) -> Path:
+def render_monomer(cid: int, did: str, fam: str) -> Path:
     pdb_path = INP_DIR / f"{did}.pdb"
     if not pdb_path.is_file():
         raise FileNotFoundError(f"Missing PDB: {pdb_path}")
 
     cmd.reinitialize()
-    studio_transparent()
+    setup_monomer_style()
     cmd.load(str(pdb_path), "mol")
-    cmd.remove("solvent")
-    cmd.remove("hydro")
+    cmd.remove("solvent or hydro")
     cmd.dss("mol and chain B")
 
     iface_sel = "mol and chain B and name CA within 7.5 of (mol and chain A)"
@@ -166,56 +228,82 @@ def render_one(cid: int, did: str, fam: str) -> Path:
     if cmd.count_atoms(iface_sel) >= 3:
         iface_center = np.asarray(cmd.get_coords(iface_sel), dtype=float).mean(axis=0)
 
-    cmd.remove("mol and not chain B")
-    binder = "mol and chain B and polymer"
-    if cmd.count_atoms(f"{binder} and name CA") < 40:
-        raise RuntimeError(f"C{cid}: chain B too short")
-
     col_hex = LEAD_C1_COLOR if cid == 1 else FAM_PALETTE[fam]
-    cmd.create("bnd_surf", binder)
-    cmd.hide("everything", "mol")
-    cmd.hide("everything", "bnd_surf")
-    cmd.show("cartoon", binder)
-    cmd.show("surface", "bnd_surf")
     cmd.set_color(f"col_c{cid}", hex_rgb(col_hex))
-    cmd.color(f"col_c{cid}", "mol")
-    cmd.color(f"col_c{cid}", "bnd_surf")
-    cmd.set("transparency", 0.66, "bnd_surf")
-    cmd.set("cartoon_transparency", 0.0, "mol")
-    cmd.set("surface_color", f"col_c{cid}", "bnd_surf")
+    cmd.set_color("inner_hi", [0.92, 0.94, 0.97])
 
+    cmd.hide("everything", "mol")
+    binder = "mol and chain B and polymer"
+    cmd.show("cartoon", binder)
+    cmd.color(f"col_c{cid}", binder)
+    cmd.set("cartoon_highlight_color", "inner_hi", "mol")
+
+    # Subtle N- and C-terminal CA spheres
+    ca_atoms = cmd.get_model(f"{binder} and name CA").atom
+    if ca_atoms:
+        cmd.show("spheres", f"{binder} and resi {ca_atoms[0].resi}+{ca_atoms[-1].resi} and name CA")
+        cmd.set("sphere_scale", 0.38)
+
+    cmd.remove("mol and not chain B")
     cmd.viewport(RAY, RAY)
-    orient_binder_3d(binder, iface_center)
-    cmd.zoom("mol or bnd_surf", buffer=3.8)
-    expand_clip()
+    orient_monomer_isometric("mol and chain B", iface_center)
 
     out_path = OUT_DIR / f"C{cid}.png"
     cmd.png(str(out_path), RAY, RAY, 300, ray=1)
-    print(f"  RAYED C{cid:<3d} ({fam:<16s})", flush=True)
+    print(f"  RAYED MONOMER C{cid:<3d} ({fam:<16s})", flush=True)
     return out_path
 
 
-def crop_all_with_pil(out_dir: Path) -> None:
+def crop_uniform_scale(out_dir: Path) -> None:
+    """Place all 20 monomer PNGs on a shared physical-scale RGBA canvas so true size differences hold."""
     crop_code = r"""
-import pathlib, numpy as np
+import json, pathlib, numpy as np
 from PIL import Image
+
 out_dir = pathlib.Path(%r)
-pad, thresh = 10, 10
-for p in sorted(out_dir.glob("C*.png"), key=lambda x: int(x.stem[1:])):
-    im = Image.open(p).convert("RGBA")
-    arr = np.asarray(im)
+thresh, pad = 10, 8
+
+monomer_files = sorted(
+    [p for p in out_dir.glob("C*.png") if p.stem[1:].isdigit()],
+    key=lambda x: int(x.stem[1:]),
+)
+bboxes = {}
+max_h, max_w = 0, 0
+for p in monomer_files:
+    arr = np.asarray(Image.open(p).convert("RGBA"))
     mask = arr[:, :, 3] > thresh
     if not bool(mask.any()):
         raise RuntimeError(f"{p.name}: empty alpha")
-    rows = np.flatnonzero(mask.any(axis=1))
-    cols = np.flatnonzero(mask.any(axis=0))
-    crop = arr[int(rows[0]):int(rows[-1])+1, int(cols[0]):int(cols[-1])+1]
-    h, w = crop.shape[:2]
-    can = np.zeros((h + 2*pad, w + 2*pad, 4), dtype=np.uint8)
-    can[pad:pad+h, pad:pad+w] = crop
+    rs = np.flatnonzero(mask.any(axis=1))
+    cs = np.flatnonzero(mask.any(axis=0))
+    if rs[0] <= 2 or rs[-1] >= arr.shape[0] - 3 or cs[0] <= 2 or cs[-1] >= arr.shape[1] - 3:
+        raise RuntimeError(f"Edge clipping on {p.name}: r=({rs[0]},{rs[-1]}) c=({cs[0]},{cs[-1]})")
+    h = int(rs[-1] - rs[0] + 1)
+    w = int(cs[-1] - cs[0] + 1)
+    bboxes[p.name] = (int(rs[0]), int(rs[-1]) + 1, int(cs[0]), int(cs[-1]) + 1, h, w)
+    max_h = max(max_h, h)
+    max_w = max(max_w, w)
+
+can_h = max_h + 2 * pad
+can_w = max_w + 2 * pad
+meta = {"canvas_w": can_w, "canvas_h": can_h, "items": {}}
+for p in monomer_files:
+    arr = np.asarray(Image.open(p).convert("RGBA"))
+    r0, r1, c0, c1, h, w = bboxes[p.name]
+    crop = arr[r0:r1, c0:c1]
+    can = np.zeros((can_h, can_w, 4), dtype=np.uint8)
+    y0 = (can_h - h) // 2
+    x0 = (can_w - w) // 2
+    can[y0 : y0 + h, x0 : x0 + w] = crop
     Image.fromarray(can).save(p)
-    im.close()
-    print(f"  CROPPED {p.name:<9s} -> {w+2*pad}x{h+2*pad}")
+    meta["items"][p.stem] = {"w": w, "h": h}
+    print(f"  UNIFORM-SCALED {p.name:<9s} bbox={w:3d}x{h:3d} inside {can_w}x{can_h}")
+
+ens_old = out_dir / "top20_ensemble_il7ra.png"
+if ens_old.is_file():
+    ens_old.unlink()
+
+(out_dir / "scale_meta.json").write_text(json.dumps(meta, indent=2), encoding="utf-8")
 """ % str(out_dir)
     subprocess.run(["/root/miniconda3/bin/python", "-c", crop_code], check=True)
 
@@ -238,9 +326,9 @@ def main() -> None:
         cid = int(r["cluster_raw"])
         did = str(r["design_id"])
         fam = map_family(str(r["route"]))
-        render_one(cid, did, fam)
-    crop_all_with_pil(OUT_DIR)
-    print(f"WROTE ALL 20 TRANSPARENT 3D FOLDS TO {OUT_DIR}", flush=True)
+        render_monomer(cid, did, fam)
+    crop_uniform_scale(OUT_DIR)
+    print(f"WROTE ALL 20 UNIFORM-SCALE 3D RIBBONS TO {OUT_DIR}", flush=True)
 
 
 if __name__ == "__main__":

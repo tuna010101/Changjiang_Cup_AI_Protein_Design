@@ -549,10 +549,10 @@ def draw_frameless_workflow(fig, gs_slot) -> None:
 
     # Stage 4: Well-separated top & bottom rows so labels never touch lower structures
     folds_2x2 = [
-        ("C1.png",   "Lead C1", 0.794, 0.505),
-        ("C42.png",  "C42",     0.903, 0.505),
-        ("C26.png",  "C26",     0.794, 0.025),
-        ("C145.png", "C145",    0.903, 0.025),
+        ("C1.png",   "Lead C1", 0.808, 0.505),
+        ("C42.png",  "C42",     0.910, 0.505),
+        ("C26.png",  "C26",     0.808, 0.025),
+        ("C145.png", "C145",    0.910, 0.025),
     ]
     for fn, lbl, qx, qy in folds_2x2:
         insq = ax.inset_axes([qx, qy + 0.078, 0.092, 0.305], zorder=4)
@@ -565,7 +565,7 @@ def draw_frameless_workflow(fig, gs_slot) -> None:
     arrows = [
         (0.214, 0.272, "3,513 → 393"),
         (0.490, 0.542, "393 → 84"),
-        (0.732, 0.788, "84 → 53 → 20"),
+        (0.725, 0.780, "84 → 53 → 20"),
     ]
     for ax0, ax1, atxt in arrows:
         ax.add_patch(
@@ -835,47 +835,84 @@ def draw_top20_divergence_tier(
 
 
 def draw_top20_3d_gallery_tier(fig, gs_slot, slate_ord: pd.DataFrame) -> None:
-    """Tier 4 (Panel E): Full-width 5 x 4 gallery of all 20 ray-traced folded 3D monomers with large fonts."""
+    """Tier 4 (Panel E): Topology-stratified 3D ribbon gallery (Left 5x2: ten 4H; Right 5x2: ten 3H)."""
     ax_e = fig.add_subplot(gs_slot)
     ax_e.set_xlim(0.0, 1.0)
     ax_e.set_ylim(0.0, 1.0)
     ax_e.set_axis_off()
-    panel_hdr(ax_e, "E", "All 20 MILP-selected 0-Cys folded 3D microproteins (62–96 aa; ten 3H & ten 4H bundles)", x_let=-0.042, x_tit=0.0, y=1.045)
+    panel_hdr(
+        ax_e, "E",
+        "All 20 MILP-selected 0-Cys folded 3D microproteins stratified by helical bundle topology",
+        x_let=-0.042, x_tit=0.0, y=1.055,
+    )
 
-    ncols, nrows = 5, 4
-    col_w = 1.0 / ncols
-    top_y = 0.985
-    bot_y = 0.085
+    df_4h = slate_ord.loc[slate_ord["topo"] == "4H"].copy()
+    df_4h["is_not_c1"] = (df_4h["cid"] != 1).astype(int)
+    df_4h = df_4h.sort_values(["is_not_c1", "length", "cid"], ascending=[True, False, True]).reset_index(drop=True)
+
+    df_3h = slate_ord.loc[slate_ord["topo"] == "3H"].copy()
+    df_3h = df_3h.sort_values(["length", "cid"], ascending=[False, True]).reset_index(drop=True)
+
+    if len(df_4h) != 10 or len(df_3h) != 10:
+        raise RuntimeError(f"Expected 10 4H and 10 3H designs, got {len(df_4h)} and {len(df_3h)}")
+
+    blocks = [
+        (0.000, 0.478, "Four-helix bundles (4H · n = 10 · 70–96 aa)", df_4h),
+        (0.522, 1.000, "Three-helix bundles (3H · n = 10 · 62–92 aa)", df_3h),
+    ]
+
+    # Subtle vertical center divider separating 4H and 3H portfolios
+    ax_e.plot([0.500, 0.500], [0.115, 0.945], color="#E4E4E7", lw=0.85, zorder=2)
+
+    ncols, nrows = 5, 2
+    top_y = 0.895
+    bot_y = 0.115
     row_h = (top_y - bot_y) / nrows
 
-    for idx, row_s in slate_ord.iterrows():
-        r_idx, c_idx = divmod(int(idx), ncols)
-        cid_k = int(row_s["cid"])
-        len_k = int(row_s["length"])
-        topo_k = str(row_s["topo"])
-
-        x0 = c_idx * col_w
-        y0 = top_y - (r_idx + 1) * row_h
-
-        # Generous top/bottom white margins so 3D folds never approach neighboring labels
-        ins_p = ax_e.inset_axes([x0 + 0.022, y0 + 0.074, col_w - 0.044, row_h - 0.096], zorder=4)
-        ins_p.patch.set_alpha(0.0)
-        ins_p.set_axis_off()
-        rgba_p = load_protein_rgba(TOP20_FOLDS / f"C{cid_k}.png", pad=3)
-        ins_p.imshow(rgba_p, interpolation="lanczos")
-
-        name_txt = "Lead C1" if cid_k == 1 else f"C{cid_k}"
-        name_col = "#0F4D92" if cid_k == 1 else F4P["ink"]
+    for bx0, bx1, b_title, b_df in blocks:
+        bw = bx1 - bx0
+        col_w = bw / ncols
         ax_e.text(
-            x0 + 0.5 * col_w, y0 + 0.038, name_txt,
-            fontsize=10.2, fontweight="normal", color=name_col,
-            ha="center", va="bottom", zorder=6,
+            bx0 + 0.004, 0.948, b_title,
+            fontsize=10.4, fontweight="normal", color=F4P["ink"],
+            ha="left", va="bottom", zorder=6,
         )
-        ax_e.text(
-            x0 + 0.5 * col_w, y0 + 0.004, f"{len_k} aa · {topo_k}",
-            fontsize=9.4, fontweight="normal", color="#52525B",
-            ha="center", va="bottom", zorder=6,
-        )
+        ax_e.plot([bx0 + 0.004, bx1 - 0.004], [0.922, 0.922], color="#D4D4D8", lw=0.80, zorder=3)
+
+        for idx, row_s in b_df.iterrows():
+            r_idx, c_idx = divmod(int(idx), ncols)
+            cid_k = int(row_s["cid"])
+            len_k = int(row_s["length"])
+
+            x0 = bx0 + c_idx * col_w
+            y0 = top_y - (r_idx + 1) * row_h
+
+            ins_p = ax_e.inset_axes([x0 + 0.002, y0 + 0.108, col_w - 0.004, row_h - 0.116], zorder=4)
+            ins_p.patch.set_alpha(0.0)
+            ins_p.set_axis_off()
+
+            rgba_p = load_protein_rgba(TOP20_FOLDS / f"C{cid_k}.png", pad=3)
+            ph, pw = rgba_p.shape[:2]
+            # Constant physical pixel window across designs (gently expanding only if an extended tail exceeds 516 px)
+            half_x = max(258.0, 0.515 * float(pw))
+            half_y = 282.0 * (half_x / 258.0)
+            ins_p.imshow(rgba_p, interpolation="lanczos")
+            ins_p.set_xlim(0.5 * pw - half_x, 0.5 * pw + half_x)
+            ins_p.set_ylim(0.5 * ph + half_y, 0.5 * ph - half_y)
+            ins_p.set_aspect("equal")
+
+            name_txt = "Lead C1" if cid_k == 1 else f"C{cid_k}"
+            name_col = "#0F4D92" if cid_k == 1 else F4P["ink"]
+            ax_e.text(
+                x0 + 0.5 * col_w, y0 + 0.056, name_txt,
+                fontsize=9.8, fontweight="normal", color=name_col,
+                ha="center", va="bottom", zorder=6,
+            )
+            ax_e.text(
+                x0 + 0.5 * col_w, y0 + 0.008, f"{len_k} aa",
+                fontsize=9.2, fontweight="normal", color="#52525B",
+                ha="center", va="bottom", zorder=6,
+            )
 
     fam_legend_items = [
         ("Surface redesign (7)", FAM_COLORS["Surface redesign"]),
@@ -891,11 +928,10 @@ def draw_top20_3d_gallery_tier(fig, gs_slot, slate_ord: pd.DataFrame) -> None:
     ]
     ax_e.legend(
         handles=handles_fam,
-        loc="lower center", bbox_to_anchor=(0.50, -0.015),
+        loc="lower center", bbox_to_anchor=(0.50, -0.012),
         ncol=6, frameon=False, fontsize=9.8,
         columnspacing=1.05, handletextpad=0.28, borderaxespad=0.0,
     )
-
 
 def build() -> None:
     f4p_style.apply_f4p_style("compact")
@@ -926,10 +962,10 @@ def build() -> None:
     x_triad, y_clamp = load_c1_md_reaction_coords()
 
     # Flagship 10.2 x 25.8 in 6-tier spacious portrait mosaic (9 panels A-I)
-    fig = plt.figure(figsize=(10.2, 25.8), dpi=300, facecolor="white")
+    fig = plt.figure(figsize=(10.2, 23.6), dpi=300, facecolor="white")
     gs_outer = fig.add_gridspec(
         6, 1,
-        height_ratios=[1.12, 1.00, 1.24, 1.54, 1.05, 0.97],
+        height_ratios=[1.12, 1.00, 1.24, 1.02, 1.05, 0.97],
         left=0.078, right=0.972, top=0.976, bottom=0.028,
         hspace=0.33,
     )
