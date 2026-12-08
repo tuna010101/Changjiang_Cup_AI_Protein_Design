@@ -42,7 +42,7 @@ SUPER = PANEL / "fig0_superposition.pdb"
 RAY = PANEL / "supp_fig1_pymol_ray.png"
 STEM = "supp_fig1_target_pdb_rationale"
 
-FIG_W, FIG_H = 10.2, 8.8
+FIG_W, FIG_H = 10.2, 9.4
 
 CLASS_COLOR = {
     "apo": "#009E73",         # emerald-teal
@@ -68,11 +68,11 @@ def configure() -> None:
     f4p_style.apply_f4p_style("compact")
     plt.rcParams.update(
         {
-            "font.size": 10.2,
-            "axes.labelsize": 10.8,
-            "xtick.labelsize": 9.6,
-            "ytick.labelsize": 9.6,
-            "legend.fontsize": 9.2,
+            "font.size": 10.6,
+            "axes.labelsize": 11.4,
+            "xtick.labelsize": 10.2,
+            "ytick.labelsize": 10.2,
+            "legend.fontsize": 9.8,
             "axes.linewidth": 0.85,
             "axes.grid": False,
         }
@@ -86,19 +86,19 @@ def despine(ax, grid: bool = False) -> None:
     ax.spines["bottom"].set_linewidth(0.85)
     ax.spines["left"].set_color(F4P["ink"])
     ax.spines["bottom"].set_color(F4P["ink"])
-    ax.tick_params(direction="out", length=3.0, width=0.80, colors=F4P["ink"])
+    ax.tick_params(direction="out", length=3.2, width=0.80, colors=F4P["ink"])
     ax.grid(False)
 
 
 def panel_head(ax, letter: str, title: str, y: float = 1.08) -> None:
     ax.text(
         -0.085, y, letter,
-        transform=ax.transAxes, fontsize=15.5, fontweight="bold",
+        transform=ax.transAxes, fontsize=16.5, fontweight="bold",
         color=F4P["ink"], ha="left", va="baseline", clip_on=False,
     )
     ax.text(
         -0.015, y, title,
-        transform=ax.transAxes, fontsize=11.2, fontweight="normal",
+        transform=ax.transAxes, fontsize=12.2, fontweight="normal",
         color="#262626", ha="left", va="baseline", clip_on=False,
     )
 
@@ -189,9 +189,9 @@ def draw(metrics: pd.DataFrame) -> tuple[Path, Path]:
     gs = fig.add_gridspec(
         2, 2,
         width_ratios=[1.02, 1.08],
-        height_ratios=[1.0, 1.06],
-        left=0.072, right=0.982, top=0.915, bottom=0.088,
-        wspace=0.29, hspace=0.42,
+        height_ratios=[1.0, 1.08],
+        left=0.075, right=0.980, top=0.915, bottom=0.092,
+        wspace=0.33, hspace=0.45,
     )
     ax_a = fig.add_subplot(gs[0, 0])
     ax_b = fig.add_subplot(gs[0, 1])
@@ -228,7 +228,7 @@ def draw(metrics: pd.DataFrame) -> tuple[Path, Path]:
     ax_a.plot([2.185, 2.185], [46.5, 64.5], color="#71717A", lw=0.80, zorder=2)
     ax_a.plot([2.170, 2.185], [46.5, 46.5], color="#71717A", lw=0.80, zorder=2)
     ax_a.plot([2.170, 2.185], [64.5, 64.5], color="#71717A", lw=0.80, zorder=2)
-    ax_a.text(2.202, 55.5, "7OPB A–C /\n3UP1 B", fontsize=8.8, color=F4P["ink"], ha="left", va="center", linespacing=1.08)
+    ax_a.text(2.202, 55.5, "7OPB A–C /\n3UP1 B", fontsize=9.5, color=F4P["ink"], ha="left", va="center", linespacing=1.10)
 
     callouts = [
         ("3UP1", "A", "3UP1 A", 2.28, 25.0, F4P["ink"]),
@@ -247,7 +247,7 @@ def draw(metrics: pd.DataFrame) -> tuple[Path, Path]:
             text,
             (float(row["resolution_A"]), float(row["mean_bfactor_epitope16"])),
             xytext=(tx, ty), textcoords="data",
-            fontsize=8.9, fontweight="normal", color=col,
+            fontsize=9.6, fontweight="normal", color=col,
             ha="left" if tx >= float(row["resolution_A"]) else "center", va="center",
             arrowprops=dict(arrowstyle="-", color="#52525B", lw=0.75, shrinkA=3, shrinkB=4),
             zorder=6,
@@ -260,18 +260,18 @@ def draw(metrics: pd.DataFrame) -> tuple[Path, Path]:
 
     class_handles = [
         Line2D([0], [0], marker="o", color="none", markerfacecolor=CLASS_COLOR[k],
-               markeredgecolor="white", markersize=7.4, label=CLASS_LABEL[k])
+               markeredgecolor="white", markersize=7.6, label=CLASS_LABEL[k])
         for k in ("il7_holo", "apo", "tslp", "antagonist", "mab")
     ]
     class_handles.extend([
         Line2D([0], [0], marker="o", color="none", markerfacecolor="#94A3B8",
-               markeredgecolor="white", markersize=5.2, label="D1"),
+               markeredgecolor="white", markersize=5.4, label="D1"),
         Line2D([0], [0], marker="o", color="none", markerfacecolor="#94A3B8",
-               markeredgecolor="white", markersize=8.4, label="D1+D2"),
+               markeredgecolor="white", markersize=8.6, label="D1+D2"),
     ])
     ax_a.legend(
         handles=class_handles, loc="upper left", frameon=False,
-        borderaxespad=0.15, labelspacing=0.24, handletextpad=0.35, fontsize=8.4,
+        borderaxespad=0.15, labelspacing=0.25, handletextpad=0.35, fontsize=9.3,
     )
     panel_head(ax_a, "A", "Template resolution & B-factor")
 
@@ -301,17 +301,17 @@ def draw(metrics: pd.DataFrame) -> tuple[Path, Path]:
     ]
     ax_b.legend(
         handles=proxy, loc="upper center", bbox_to_anchor=(0.50, 1.02),
-        frameon=False, ncol=3, fontsize=8.5, handlelength=1.1,
+        frameon=False, ncol=3, fontsize=9.4, handlelength=1.1,
         labelspacing=0.30, columnspacing=0.85, handletextpad=0.38, borderaxespad=0.0,
     )
     # Clean anatomical callouts below the structure
     ax_b.text(
         iw * 0.18, ih * 1.04, "Ligand",
-        fontsize=9.4, fontweight="normal", color="#52525B", ha="center", va="top",
+        fontsize=10.2, fontweight="normal", color="#52525B", ha="center", va="top",
     )
     ax_b.text(
         iw * 0.73, ih * 1.04, "D1–D2",
-        fontsize=9.4, fontweight="normal", color=F4P["ink"], ha="center", va="top",
+        fontsize=10.2, fontweight="normal", color=F4P["ink"], ha="center", va="top",
     )
 
     # ------------------------------------------------------------------
@@ -349,7 +349,7 @@ def draw(metrics: pd.DataFrame) -> tuple[Path, Path]:
     ax_c.tick_params(which="minor", bottom=False, left=False)
 
     ax_c.set_xticks(range(4))
-    ax_c.set_xticklabels(["Epitope", "Val58", "Leu80", "Tyr139"], fontsize=9.6, fontweight="normal")
+    ax_c.set_xticklabels(["Epitope", "Val58", "Leu80", "Tyr139"], fontsize=10.2, fontweight="normal")
     ax_c.set_yticks(range(len(heat)))
 
     ylabels = []
@@ -360,7 +360,7 @@ def draw(metrics: pd.DataFrame) -> tuple[Path, Path]:
             lbl = "3DI3 B *"
             tpl_row_idx = row_i
         ylabels.append(lbl)
-    ax_c.set_yticklabels(ylabels, fontsize=9.5, fontweight="normal")
+    ax_c.set_yticklabels(ylabels, fontsize=10.0, fontweight="normal")
     ax_c.tick_params(axis="y", pad=12, length=0)
     ax_c.tick_params(axis="x", length=0, pad=6)
 
@@ -381,11 +381,11 @@ def draw(metrics: pd.DataFrame) -> tuple[Path, Path]:
             val = mat[i, j]
             text = "n.d." if not np.isfinite(val) else f"{val:.2f}"
             tone = "#71717A" if not np.isfinite(val) else (F4P["ink"] if val < 1.65 else "white")
-            ax_c.text(j, i, text, ha="center", va="center", fontsize=9.2, fontweight="normal", color=tone, zorder=4)
+            ax_c.text(j, i, text, ha="center", va="center", fontsize=9.8, fontweight="normal", color=tone, zorder=4)
 
-    cbar = fig.colorbar(im, ax=ax_c, fraction=0.044, pad=0.026)
-    cbar.set_label("Cα shift vs. 3UP1 A (Å)", fontsize=9.8)
-    cbar.ax.tick_params(labelsize=8.6, width=0.75, length=2.2, colors=F4P["ink"])
+    cbar = fig.colorbar(im, ax=ax_c, fraction=0.044, pad=0.028)
+    cbar.set_label("Cα shift vs. 3UP1 A (Å)", fontsize=10.4)
+    cbar.ax.tick_params(labelsize=9.4, width=0.75, length=2.2, colors=F4P["ink"])
     cbar.outline.set_linewidth(0.65)
     cbar.outline.set_edgecolor("#A1A1AA")
     for spine in ax_c.spines.values():
@@ -428,12 +428,13 @@ def draw(metrics: pd.DataFrame) -> tuple[Path, Path]:
     for row in show.itertuples():
         prefix = "3DI3 B *" if row.conformer == "3DI3_B" else f"{row.pdb_id} {row.il7ra_chain}"
         xt.append(prefix)
-    ax_d.set_xticklabels(xt, fontsize=8.6, rotation=24, ha="right")
+    ax_d.set_xticklabels(xt, fontsize=9.6, rotation=24, ha="right")
     for idx_lbl, row in enumerate(show.itertuples()):
         if row.conformer == "3DI3_B":
             ax_d.get_xticklabels()[idx_lbl].set_color("#0F4D92")
 
-    ax_d.set_ylim(0.0, 1.18)
+    # Raise ylim to 1.29 so 2-row legend sits cleanly in white air above y = 1.00 bars
+    ax_d.set_ylim(0.0, 1.29)
     ax_d.set_yticks([0.0, 0.25, 0.50, 0.75, 1.00])
     ax_d.set_ylabel("Portfolio pass fraction")
     ax_d.axhline(1.0, color="#A1A1AA", lw=0.75, ls=(0, (3.0, 2.0)), zorder=1)
@@ -441,9 +442,9 @@ def draw(metrics: pd.DataFrame) -> tuple[Path, Path]:
     handles = [Patch(facecolor=color, edgecolor="white", label=lab) for _c, color, lab in series]
     handles.append(Patch(facecolor="#2E7D6B", edgecolor="#134E4A", hatch="///", label="Mapped glycan"))
     ax_d.legend(
-        handles=handles, loc="upper center", bbox_to_anchor=(0.50, 1.03),
-        frameon=False, ncol=3, fontsize=8.2, handlelength=1.15,
-        labelspacing=0.22, columnspacing=0.75, handletextpad=0.35, borderaxespad=0.0,
+        handles=handles, loc="upper center", bbox_to_anchor=(0.50, 1.02),
+        frameon=False, ncol=3, fontsize=9.2, handlelength=1.10,
+        labelspacing=0.24, columnspacing=0.68, handletextpad=0.32, borderaxespad=0.0,
     )
     panel_head(ax_d, "D", "State compatibility")
 

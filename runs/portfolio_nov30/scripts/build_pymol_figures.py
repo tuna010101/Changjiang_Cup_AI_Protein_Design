@@ -1299,28 +1299,28 @@ V2_RESIDUE_CALLOUTS = {
         "Glu59":  (1495.0, 355.0, "left",  1082.0, 485.0),
         "Asp4":   (1595.0, 685.0, "left",  1152.0, 686.0),
         "Asn7":   (1525.0, 935.0, "left",  1006.0, 890.0),
-        "Leu57":  (1045.0, 1155.0, "center", 916.0, 814.0),
-        "Asn42":  (665.0, 1155.0, "center", 826.0, 731.0),
+        "Leu57":  (1065.0, 1215.0, "center", 916.0, 814.0),
+        "Asn42":  (655.0, 1215.0, "center", 826.0, 731.0),
         "Leu80":  (215.0, 845.0, "right",  694.0, 795.0),
     },
 }
 
-# Curated polar contact distance callouts: bond name -> (label_x, label_y)
+# Curated polar contact distance callouts: bond name -> (label_x, label_y) placed in pure white margins
 V2_BOND_CALLOUTS = {
     "B": {
-        "A:102:OD2-B:93:NZ": (1005.0, 780.0),
-        "A:104:OG1-B:93:NZ": (675.0, 800.0),
-        "A:55:O-B:65:NE2":   (1498.0, 365.0),
+        "A:102:OD2-B:93:NZ": (1085.0, 805.0),
+        "A:104:OG1-B:93:NZ": (595.0, 805.0),
+        "A:55:O-B:65:NE2":   (1355.0, 425.0),
     },
     "C": {
-        "A:81:N-B:16:OD1":   (1175.0, 225.0),
-        "A:79:O-B:16:ND2":   (1035.0, 655.0),
+        "A:81:N-B:16:OD1":   (1055.0, 95.0),
+        "A:79:O-B:16:ND2":   (495.0, 468.0),
     },
     "C42": {
-        "A:138:NZ-B:44:OE1": (685.0, 155.0),
-        "A:59:N-B:4:OD1":    (1315.0, 560.0),
-        "A:80:O-B:42:ND2":   (435.0, 985.0),
-        "A:57:O-B:7:ND2":    (1285.0, 1055.0),
+        "A:138:NZ-B:44:OE1": (670.0, 140.0),
+        "A:59:N-B:4:OD1":    (1650.0, 520.0),
+        "A:80:O-B:42:ND2":   (135.0, 1025.0),
+        "A:57:O-B:7:ND2":    (1435.0, 1105.0),
     },
 }
 
@@ -1705,7 +1705,7 @@ def draw_zoom_boxes(ax, boxes: list[dict], img_w: int, img_h: int) -> None:
 
 
 def draw_margin_marks(ax, marks: list[dict], mask: np.ndarray, img_w: int, img_h: int, gutter: dict) -> None:
-    fontsize = 13.8
+    fontsize = 15.2
     left = [row for row in marks if row["x"] <= img_w * 0.5]
     right = [row for row in marks if row["x"] > img_w * 0.5]
     if not left or not right:
@@ -1750,8 +1750,8 @@ def legend_bar(fig, ax) -> None:
         ("dash", "#3F3F46", "#3F3F46", "H-bond / salt bridge"),
         ("swatch", GLYCAN, "#4C1D95", "N-glycan"),
     ]
-    x = 0.026
-    y = 0.500
+    x = 0.022
+    y = 0.506
     for kind, color, edge_col, text in items:
         if kind == "swatch":
             fig.patches.append(
@@ -1761,20 +1761,20 @@ def legend_bar(fig, ax) -> None:
                     facecolor=color, edgecolor=edge_col, linewidth=0.65, zorder=5, clip_on=False,
                 )
             )
-            x += 0.019
+            x += 0.018
         else:
             fig.add_artist(
                 Line2D(
-                    [x, x + 0.020], [y + 0.0055, y + 0.0055],
+                    [x, x + 0.019], [y + 0.0055, y + 0.0055],
                     transform=fig.transFigure, color=color, linewidth=1.35,
                     linestyle=(0, (2.6, 1.5)), solid_capstyle="butt", zorder=5,
                 )
             )
-            x += 0.025
-        txt = fig.text(x, y + 0.0055, text, fontproperties=fp(10.2, bold=False), color=INK, ha="left", va="center", zorder=5)
+            x += 0.023
+        txt = fig.text(x, y + 0.0055, text, fontproperties=fp(11.6, bold=False), color=INK, ha="left", va="center", zorder=5)
         fig.canvas.draw()
         ext = txt.get_window_extent(fig.canvas.get_renderer()).transformed(fig.transFigure.inverted())
-        x = float(ext.x1) + 0.017
+        x = float(ext.x1) + 0.015
 
 
 def _read_dcd_heavy(dcd_path: Path) -> np.ndarray:
@@ -1811,22 +1811,22 @@ def _despine_q(ax, grid: bool = False) -> None:
     ax.spines["right"].set_visible(False)
     ax.spines["left"].set_color(INK)
     ax.spines["bottom"].set_color(INK)
-    ax.spines["left"].set_linewidth(0.85)
-    ax.spines["bottom"].set_linewidth(0.85)
-    ax.tick_params(direction="out", length=3.2, width=0.80, colors=INK, labelsize=10.6)
+    ax.spines["left"].set_linewidth(0.90)
+    ax.spines["bottom"].set_linewidth(0.90)
+    ax.tick_params(direction="out", length=3.4, width=0.85, colors=INK, labelsize=12.0)
     ax.grid(False)
     ax.set_axisbelow(True)
 
 
-def _qheading(ax, letter: str, title: str, x_let: float = -0.14, y: float = 1.07) -> None:
+def _qheading(ax, letter: str, title: str, x_let: float = -0.14, y: float = 1.075) -> None:
     ax.text(
         x_let, y, letter,
-        transform=ax.transAxes, fontproperties=fp(18.5, bold=True),
+        transform=ax.transAxes, fontproperties=fp(19.5, bold=True),
         color=INK, ha="left", va="baseline", clip_on=False,
     )
     ax.text(
         0.0, y, title,
-        transform=ax.transAxes, fontproperties=fp(13.6, bold=False),
+        transform=ax.transAxes, fontproperties=fp(14.8, bold=False),
         color="#262626", ha="left", va="baseline", clip_on=False,
     )
 
@@ -1841,9 +1841,9 @@ def _draw_bottom_quant_panels(fig, meta: dict) -> None:
     # ------------------------------------------------------------------
     gs_t2 = fig.add_gridspec(
         1, 2,
-        width_ratios=[1.14, 1.00],
-        left=0.072, right=0.975, top=0.452, bottom=0.258,
-        wspace=0.26,
+        width_ratios=[1.12, 1.00],
+        left=0.082, right=0.975, top=0.456, bottom=0.274,
+        wspace=0.29,
     )
 
     # Load 500-frame explicit-solvent MD trajectory of Lead C1 once for both D and E
@@ -1948,28 +1948,28 @@ def _draw_bottom_quant_panels(fig, meta: dict) -> None:
     for xb, yb, val_c, is_p in zip(xs_b, ys_b, col_b, pol_b):
         if val_c <= 3.95:
             tag = f"{val_c:.1f}" + ("*" if is_p else "")
-            ax_d.text(xb, yb, tag, fontproperties=fp(9.2, bold=False), color="white" if val_c < 3.6 else INK, ha="center", va="center", zorder=5)
+            ax_d.text(xb, yb, tag, fontproperties=fp(10.6, bold=False), color="white" if val_c < 3.6 else INK, ha="center", va="center", zorder=5)
 
     ax_d.set_xlim(-0.5, 7.5)
     ax_d.set_ylim(7.5, -0.5)
     ax_d.set_xticks(np.arange(len(bin_names)))
-    ax_d.set_xticklabels(bin_names, rotation=28, ha="right", fontproperties=fp(10.4, bold=False), color=INK)
+    ax_d.set_xticklabels(bin_names, rotation=28, ha="right", fontproperties=fp(11.8, bold=False), color=INK)
     ax_d.set_yticks(np.arange(len(rec_names)))
-    ax_d.set_yticklabels(rec_names, fontproperties=fp(10.4, bold=False), color=INK)
-    ax_d.set_xlabel("Lead C1 residue", fontproperties=fp(11.4, bold=False), color=INK)
-    ax_d.set_ylabel("IL-7R\u03b1 residue", fontproperties=fp(11.4, bold=False), color=INK)
+    ax_d.set_yticklabels(rec_names, fontproperties=fp(11.8, bold=False), color=INK)
+    ax_d.set_xlabel("Lead C1 residue", fontproperties=fp(13.2, bold=False), color=INK)
+    ax_d.set_ylabel("IL-7R\u03b1 residue", fontproperties=fp(13.2, bold=False), color=INK)
     for sp in ax_d.spines.values():
         sp.set_visible(True)
         sp.set_edgecolor("#A1A1AA")
         sp.set_linewidth(0.70)
-    _qheading(ax_d, "D", "Contact & MD occupancy", x_let=-0.20, y=1.06)
+    _qheading(ax_d, "D", "Contact & MD occupancy", x_let=-0.22, y=1.065)
 
     cb_d = fig.colorbar(sc_d, cax=cax_d)
     cax_d.grid(False)
     cb_d.outline.set_linewidth(0.65)
     cb_d.outline.set_edgecolor("#A1A1AA")
-    cb_d.ax.tick_params(labelsize=9.8, length=2.0)
-    cb_d.set_label("Distance (\u00c5)", fontproperties=fp(10.8, bold=False))
+    cb_d.ax.tick_params(labelsize=11.2, length=2.2)
+    cb_d.set_label("Distance (\u00c5)", fontproperties=fp(12.4, bold=False))
 
     # --- Panel E: Pure-White-Fade 2D Boltzmann Free-Energy Landscape DeltaG (k_B T) ---
     gs_e = gs_t2[0, 1].subgridspec(2, 2, height_ratios=[0.18, 0.82], width_ratios=[0.83, 0.17], hspace=0.05, wspace=0.05)
@@ -2010,32 +2010,32 @@ def _draw_bottom_quant_panels(fig, meta: dict) -> None:
 
     min_idx = np.unravel_index(np.argmin(dg_kbt), dg_kbt.shape)
     mx_fe, my_fe = float(gx_e[min_idx]), float(gy_e[min_idx])
-    ax_em.scatter([mx_fe], [my_fe], s=56, marker="D", facecolor="#E69F00", edgecolor=INK, lw=0.85, zorder=6)
+    ax_em.scatter([mx_fe], [my_fe], s=58, marker="D", facecolor="#E69F00", edgecolor=INK, lw=0.85, zorder=6)
     t_well = ax_em.annotate(
         r"$<1\ k_{\mathrm{B}}T$",
-        xy=(mx_fe, my_fe), xytext=(18, 18), textcoords="offset points",
-        fontsize=10.6, fontweight="normal", color=INK,
-        arrowprops={"arrowstyle": "-", "lw": 0.80, "color": INK}, zorder=7,
+        xy=(mx_fe, my_fe), xytext=(48, 42), textcoords="offset points",
+        fontsize=12.2, fontweight="normal", color=INK,
+        arrowprops={"arrowstyle": "-", "lw": 0.85, "color": INK}, zorder=7,
     )
     t_well.set_path_effects([pe.withStroke(linewidth=2.6, foreground="white")])
 
-    cax_fe = ax_em.inset_axes([0.55, 0.90, 0.41, 0.046], zorder=8)
+    cax_fe = ax_em.inset_axes([0.52, 0.90, 0.44, 0.050], zorder=8)
     cb_fe = fig.colorbar(plt.cm.ScalarMappable(norm=norm_fe, cmap=cmap_fe), cax=cax_fe, orientation="horizontal")
     cax_fe.grid(False)
     cb_fe.outline.set_linewidth(0.65)
     cb_fe.outline.set_edgecolor("#A1A1AA")
     cb_fe.set_ticks([0, 2, 4])
-    cb_fe.ax.tick_params(labelsize=9.0, length=1.8, pad=1.5)
-    cax_fe.text(-0.08, 0.5, r"$\Delta G$ ($k_{\mathrm{B}}T$)", transform=cax_fe.transAxes, fontsize=9.4, fontweight="normal", color=INK, ha="right", va="center")
+    cb_fe.ax.tick_params(labelsize=10.8, length=2.0, pad=1.8)
+    cax_fe.text(-0.08, 0.5, r"$\Delta G$ ($k_{\mathrm{B}}T$)", transform=cax_fe.transAxes, fontsize=11.4, fontweight="normal", color=INK, ha="right", va="center")
 
     _despine_q(ax_em, grid=False)
-    ax_em.tick_params(labelsize=10.6)
+    ax_em.tick_params(labelsize=12.0)
     ax_em.set_xlim(x_lo, x_hi)
     ax_em.set_ylim(y_lo, y_hi)
     ax_em.set_xticks([2.8, 3.2, 3.6, 4.0])
     ax_em.set_yticks([2.5, 3.0, 3.5])
-    ax_em.set_xlabel("Triad distance (\u00c5)", fontproperties=fp(11.4, bold=False), color=INK)
-    ax_em.set_ylabel("Clamp distance (\u00c5)", fontproperties=fp(11.4, bold=False), color=INK)
+    ax_em.set_xlabel("Triad distance (\u00c5)", fontproperties=fp(13.2, bold=False), color=INK)
+    ax_em.set_ylabel("Clamp distance (\u00c5)", fontproperties=fp(13.2, bold=False), color=INK)
 
     xx_et = np.linspace(x_lo, x_hi, 120)
     det = gaussian_kde(x_triad, bw_method=0.32)(xx_et)
@@ -2056,8 +2056,8 @@ def _draw_bottom_quant_panels(fig, meta: dict) -> None:
     gs_t3 = fig.add_gridspec(
         1, 2,
         width_ratios=[0.74, 1.20],
-        left=0.055, right=0.975, top=0.205, bottom=0.038,
-        wspace=0.14,
+        left=0.055, right=0.975, top=0.185, bottom=0.036,
+        wspace=0.15,
     )
     ax_fm = fig.add_subplot(gs_t3[0, 0])
     ax_fq = fig.add_subplot(gs_t3[0, 1])
@@ -2077,9 +2077,9 @@ def _draw_bottom_quant_panels(fig, meta: dict) -> None:
     ax_fm.plot([slab_x0, slab_x1], [y_z0, y_z0], color=SAND_DEEP, lw=1.1, ls=(0, (3.2, 1.6)), zorder=4)
     ax_fm.plot([slab_x0, slab_x1], [y_in, y_in], color="#C4A882", lw=0.85, ls=(0, (2.2, 1.8)), zorder=3)
 
-    t_m1 = ax_fm.text(-pad_l * 0.94, mh * 0.22, "Lead C1", fontproperties=fp(11.0, bold=False), color=INK, ha="left", va="center", zorder=6)
+    t_m1 = ax_fm.text(-pad_l * 0.94, mh * 0.22, "Lead C1", fontproperties=fp(12.6, bold=False), color=INK, ha="left", va="center", zorder=6)
     t_m1.set_path_effects([pe.withStroke(linewidth=2.6, foreground="white")])
-    t_m2 = ax_fm.text(-pad_l * 0.94, mh * 0.82, "9XEA", fontproperties=fp(11.0, bold=False), color="#57534E", ha="left", va="center", zorder=6)
+    t_m2 = ax_fm.text(-pad_l * 0.94, mh * 0.82, "9XEA", fontproperties=fp(12.6, bold=False), color="#57534E", ha="left", va="center", zorder=6)
     t_m2.set_path_effects([pe.withStroke(linewidth=2.6, foreground="white")])
 
     b_mask = (mem_rgba[:, :, 3] > 30) & ((mem_rgba[:, :, 2].astype(int) - mem_rgba[:, :, 0].astype(int)) > 35)
@@ -2087,11 +2087,11 @@ def _draw_bottom_quant_panels(fig, meta: dict) -> None:
     y_c1_low = float(ys_bm[-1]) if len(ys_bm) else mh * 0.36
     x_br = mw + pad_r * 0.14
     ax_fm.add_patch(FancyArrowPatch((x_br, y_z0 - 2.0), (x_br, y_c1_low + 2.0), arrowstyle="<->", mutation_scale=9.5, lw=1.05, color="#334155", zorder=6))
-    ax_fm.text(x_br + 14.0, 0.5 * (y_z0 + y_c1_low), "+55.4 \u00c5", fontproperties=fp(11.0, bold=False), color=INK, ha="left", va="center", zorder=6)
-    _qheading(ax_fm, "F", "9XEA membrane clearance", x_let=-0.11, y=1.06)
+    ax_fm.text(x_br + 14.0, 0.5 * (y_z0 + y_c1_low), "+55.4 \u00c5", fontproperties=fp(12.6, bold=False), color=INK, ha="left", va="center", zorder=6)
+    _qheading(ax_fm, "F", "9XEA membrane clearance", x_let=-0.11, y=1.09)
 
     _despine_q(ax_fq, grid=False)
-    ax_fq.tick_params(labelsize=10.6)
+    ax_fq.tick_params(labelsize=12.0)
 
     mem_tsv = PORT / "exp_9xea_tmd/9xea_membrane_summary_20.tsv"
     mem_rows = list(csv.DictReader(mem_tsv.open(), delimiter="\t"))
@@ -2104,7 +2104,7 @@ def _draw_bottom_quant_panels(fig, meta: dict) -> None:
 
     ax_fq.axvspan(-4.0, 0.0, color="#F3ECE1", alpha=0.72, zorder=0)
     ax_fq.axvline(0.0, color=SAND_DEEP, lw=1.05, ls=(0, (3.2, 1.6)), zorder=2)
-    ax_fq.text(1.5, 1.2, "z = 0 \u00c5", rotation=90, fontproperties=fp(10.0, bold=False), color=SAND_DEEP, ha="left", va="bottom")
+    ax_fq.text(1.5, 1.2, "z = 0 \u00c5", rotation=90, fontproperties=fp(11.6, bold=False), color=SAND_DEEP, ha="left", va="bottom")
 
     ax_fq.fill_betweenx(yf, mins, maxs, color="#E3EEF8", alpha=0.55, zorder=1)
 
@@ -2114,7 +2114,7 @@ def _draw_bottom_quant_panels(fig, meta: dict) -> None:
         ax_fq.plot([mins[i_m], maxs[i_m]], [yf[i_m], yf[i_m]], color=col_m, lw=1.4 if is_c1 else 0.95, zorder=3)
         ax_fq.scatter(
             [meds[i_m]], [yf[i_m]],
-            s=54 if is_c1 else 32,
+            s=56 if is_c1 else 34,
             marker="D" if is_c1 else "o",
             facecolor="#0F4D92" if is_c1 else "#2B5B84",
             edgecolor=INK if is_c1 else "white",
@@ -2124,8 +2124,8 @@ def _draw_bottom_quant_panels(fig, meta: dict) -> None:
         if is_c1:
             ann_m = ax_fq.annotate(
                 "Lead C1",
-                xy=(meds[i_m], yf[i_m]), xytext=(-16, -12), textcoords="offset points",
-                fontproperties=fp(10.4, bold=False), color=INK, ha="right", va="top",
+                xy=(meds[i_m], yf[i_m]), xytext=(-18, -14), textcoords="offset points",
+                fontproperties=fp(12.0, bold=False), color=INK, ha="right", va="top",
                 arrowprops={"arrowstyle": "-", "lw": 0.80, "color": "#52525B"}, zorder=6,
             )
             ann_m.set_path_effects([pe.withStroke(linewidth=2.6, foreground="white")])
@@ -2134,9 +2134,9 @@ def _draw_bottom_quant_panels(fig, meta: dict) -> None:
     ax_fq.set_xticks([0, 20, 40, 60])
     ax_fq.set_ylim(-1.0, len(mem_rows))
     ax_fq.set_yticks([0, 9, 19])
-    ax_fq.set_yticklabels(["1", "10", "20"], fontproperties=fp(10.4, bold=False))
-    ax_fq.set_xlabel("Elevation above outer leaflet (\u00c5)", fontproperties=fp(11.4, bold=False), color=INK)
-    ax_fq.set_ylabel("Portfolio lead", fontproperties=fp(11.4, bold=False), color=INK)
+    ax_fq.set_yticklabels(["1", "10", "20"], fontproperties=fp(11.8, bold=False))
+    ax_fq.set_xlabel("Elevation above outer leaflet (\u00c5)", fontproperties=fp(13.2, bold=False), color=INK)
+    ax_fq.set_ylabel("Portfolio lead", fontproperties=fp(13.2, bold=False), color=INK)
 
 
 def compose_main(meta: dict, out_png: Path, out_pdf: Path, dpi: int) -> None:
@@ -2171,11 +2171,11 @@ def compose_main(meta: dict, out_png: Path, out_pdf: Path, dpi: int) -> None:
 
     for ax, key in ((ax_b, "B"), (ax_c, "C")):
         image = _open_image(meta[key]["image"])
-        pad = image.shape[1] * 0.068
-        show_molecule(ax, image, pad_left=pad, pad_right=pad, band=92)
+        pad = image.shape[1] * 0.075
+        show_molecule(ax, image, pad_left=pad, pad_right=pad, band=96)
         draw_v2_pocket_annotations(
             ax, key, meta[key]["residues"], meta[key]["bonds"],
-            res_fontsize=13.8, dist_fontsize=12.8,
+            res_fontsize=15.0, dist_fontsize=14.0,
         )
         draw_scale_bar(ax, meta[key]["px_per_A"], image.shape[1], image.shape[0])
 
@@ -2205,7 +2205,7 @@ def _draw_aligned_fig_scale_bar(fig, ax, px_per_A: float, img_w: int, y_fig: flo
     )
     fig.text(
         xc_fig, y_fig - 0.010, "10 \u00c5",
-        fontproperties=fp(13.2, bold=False), color=INK, ha="center", va="top", zorder=6,
+        fontproperties=fp(14.8, bold=False), color=INK, ha="center", va="top", zorder=6,
     )
 
 
@@ -2240,7 +2240,7 @@ def supp_legend_bar(fig) -> None:
                 )
             )
             x += 0.024
-        txt = fig.text(x, y + 0.010, text, fontproperties=fp(12.8, bold=False), color=INK, ha="left", va="center", zorder=5)
+        txt = fig.text(x, y + 0.010, text, fontproperties=fp(14.4, bold=False), color=INK, ha="left", va="center", zorder=5)
         fig.canvas.draw()
         ext = txt.get_window_extent(fig.canvas.get_renderer()).transformed(fig.transFigure.inverted())
         x = float(ext.x1) + 0.022
@@ -2296,7 +2296,7 @@ def compose_supp(meta: dict, out_png: Path, out_pdf: Path, dpi: int) -> None:
     ax_a.plot([slab_x0, slab_x1], [y_in, y_in], color="#C4A882", lw=0.9, ls=(0, (2.2, 2.0)), zorder=3)
     ax_a.text(
         slab_x0 + 6.0, y_z0 - 10.0, "z = 0 \u00c5",
-        fontproperties=fp(13.6, bold=False), color=SAND_DEEP, ha="left", va="bottom", zorder=6,
+        fontproperties=fp(15.0, bold=False), color=SAND_DEEP, ha="left", va="bottom", zorder=6,
     )
 
     anat = [
@@ -2305,14 +2305,14 @@ def compose_supp(meta: dict, out_png: Path, out_pdf: Path, dpi: int) -> None:
         (mh * 0.82, "9XEA", "#57534E"),
     ]
     for y_at, label, col in anat:
-        w_lbl = text_width_data(ax_a, label, 14.8)
-        x_left = -pad_l + 14.0
+        w_lbl = text_width_data(ax_a, label, 16.0)
+        x_left = -pad_l + 12.0
         x_line_start = x_left + w_lbl + 14.0
         edge_x = content_edge(mask_m, y_at, "left")
         ax_a.plot([x_line_start, edge_x - 8.0], [y_at, y_at], color="#71717A", lw=1.0, solid_capstyle="round", zorder=5)
         ax_a.text(
             x_left, y_at, label,
-            fontproperties=fp(14.8, bold=False), color=col, ha="left", va="center", zorder=6, clip_on=False,
+            fontproperties=fp(16.0, bold=False), color=col, ha="left", va="center", zorder=6, clip_on=False,
         )
 
     b_mask = (membrane[:, :, 3] > 30) & ((membrane[:, :, 2].astype(int) - membrane[:, :, 0].astype(int)) > 35)
@@ -2330,15 +2330,15 @@ def compose_supp(meta: dict, out_png: Path, out_pdf: Path, dpi: int) -> None:
     y_mid_br = 0.5 * (y_z0 + y_c1_low)
     ax_a.text(
         x_br + 18.0, y_mid_br, "+55.4 \u00c5",
-        fontproperties=fp(15.2, bold=False), color=INK, ha="left", va="center", zorder=6, clip_on=False,
+        fontproperties=fp(16.2, bold=False), color=INK, ha="left", va="center", zorder=6, clip_on=False,
     )
 
     pocket = _open_image(meta["C42"]["image"])
-    pad = pocket.shape[1] * 0.115
-    show_molecule(ax_b, pocket, pad_left=pad, pad_right=pad, band=24)
+    pad = pocket.shape[1] * 0.185
+    show_molecule(ax_b, pocket, pad_left=pad, pad_right=pad, band=86)
     draw_v2_pocket_annotations(
         ax_b, "C42", meta["C42"]["residues"], meta["C42"]["bonds"],
-        res_fontsize=17.0, dist_fontsize=16.0,
+        res_fontsize=17.8, dist_fontsize=16.8,
     )
 
     _draw_aligned_fig_scale_bar(fig, ax_a, px_a, mw, y_fig=0.095)

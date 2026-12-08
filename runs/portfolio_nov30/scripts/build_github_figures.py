@@ -60,7 +60,7 @@ def _add_3d_card(ax, path: Path, box_ax: tuple[float, float, float, float], labe
     ins.axis("off")
     lbl_art = ax.text(
         x0 + 0.5 * w, y0 + 0.008, label,
-        transform=ax.transAxes, fontsize=9.4, fontweight="normal",
+        transform=ax.transAxes, fontsize=10.1, fontweight="normal",
         color=F4P["ink"], ha="center", va="bottom", zorder=9, clip_on=False,
     )
     lbl_art.set_path_effects([pe.withStroke(linewidth=2.6, foreground="white")])
@@ -150,11 +150,11 @@ AA3 = {
 def configure_style() -> None:
     f4p_style.apply_f4p_style("compact")
     plt.rcParams["axes.titleweight"] = "normal"
-    plt.rcParams["axes.titlesize"] = 11.4
-    plt.rcParams["axes.labelsize"] = 10.8
-    plt.rcParams["xtick.labelsize"] = 9.6
-    plt.rcParams["ytick.labelsize"] = 9.6
-    plt.rcParams["legend.fontsize"] = 9.3
+    plt.rcParams["axes.titlesize"] = 12.2
+    plt.rcParams["axes.labelsize"] = 11.4
+    plt.rcParams["xtick.labelsize"] = 10.2
+    plt.rcParams["ytick.labelsize"] = 10.2
+    plt.rcParams["legend.fontsize"] = 9.9
     plt.rcParams["figure.dpi"] = 120
 
 
@@ -167,7 +167,7 @@ def despine(ax, grid: bool = False) -> None:
     ax.spines["bottom"].set_linewidth(0.85)
     ax.spines["left"].set_color(F4P["ink"])
     ax.spines["bottom"].set_color(F4P["ink"])
-    ax.tick_params(direction="out", length=3.0, width=0.80, colors=F4P["ink"])
+    ax.tick_params(direction="out", length=3.2, width=0.80, colors=F4P["ink"])
     ax.set_axisbelow(True)
     ax.grid(False)
 
@@ -210,13 +210,13 @@ def assert_figure_clean(fig, where: str) -> None:
 def panel_label(ax, letter: str, title: str | None = None, x_let: float = -0.095, x_tit: float = -0.015, y: float = 1.075) -> None:
     ax.text(
         x_let, y, letter,
-        transform=ax.transAxes, fontsize=15.5, fontweight="bold",
+        transform=ax.transAxes, fontsize=16.5, fontweight="bold",
         color=F4P["ink"], ha="left", va="baseline", clip_on=False, zorder=10,
     )
     if title:
         ax.text(
             x_tit, y, title,
-            transform=ax.transAxes, fontsize=11.2, fontweight="normal",
+            transform=ax.transAxes, fontsize=12.2, fontweight="normal",
             color="#262626", ha="left", va="baseline", clip_on=False, zorder=10,
         )
 
@@ -473,17 +473,17 @@ def load_gate_cascade() -> dict:
 
 def fig1(funnel: pd.DataFrame, af2: pd.DataFrame) -> dict:
     df = funnel.copy()
-    fig = plt.figure(figsize=(10.0, 8.6))
+    fig = plt.figure(figsize=(10.2, 9.4))
     outer = fig.add_gridspec(
         2, 2,
-        width_ratios=[1.12, 1.0],
-        height_ratios=[1.02, 0.98],
-        wspace=0.44,
-        hspace=0.46,
+        width_ratios=[1.05, 1.0],
+        height_ratios=[1.04, 0.96],
+        wspace=0.66,
+        hspace=0.48,
         left=0.078,
-        right=0.968,
+        right=0.970,
         bottom=0.092,
-        top=0.915,
+        top=0.918,
     )
     gs_a = outer[0, 0].subgridspec(1, 2, width_ratios=[1.0, 0.044], wspace=0.055)
     ax = fig.add_subplot(gs_a[0, 0])
@@ -539,10 +539,10 @@ def fig1(funnel: pd.DataFrame, af2: pd.DataFrame) -> dict:
     for val, dash in ((0.75, (0, (3.2, 1.6))), (0.80, (0, (1.2, 1.3)))):
         ax.axvline(val, color="#737373", lw=0.75, ls=dash, zorder=1)
         ax.axhline(val, color="#737373", lw=0.75, ls=dash, zorder=1)
-    ax.text(0.623, 0.7525, "0.75", fontsize=8.6, color="#52525B", ha="left", va="bottom", zorder=2)
-    ax.text(0.706, 0.8025, "0.80", fontsize=8.6, color="#52525B", ha="left", va="bottom", zorder=2)
-    ax.text(0.75, 0.873, "0.75", fontsize=8.6, color="#52525B", ha="center", va="top", zorder=2)
-    ax.text(0.80, 0.873, "0.80", fontsize=8.6, color="#52525B", ha="center", va="top", zorder=2)
+    ax.text(0.623, 0.7525, "0.75", fontsize=9.4, color="#52525B", ha="left", va="bottom", zorder=2)
+    ax.text(0.688, 0.8030, "0.80", fontsize=9.4, color="#52525B", ha="right", va="bottom", zorder=2)
+    ax.text(0.75, 0.875, "0.75", fontsize=9.4, color="#52525B", ha="center", va="top", zorder=2)
+    ax.text(0.80, 0.875, "0.80", fontsize=9.4, color="#52525B", ha="center", va="top", zorder=2)
     _add_3d_card(ax, V2_ASSETS / "cpx_C1.png", (0.018, 0.565, 0.255, 0.410), "Lead C1", "#52525B")
 
     offsets = {
@@ -564,27 +564,27 @@ def fig1(funnel: pd.DataFrame, af2: pd.DataFrame) -> dict:
             textcoords="offset points",
             ha=ha,
             va=va,
-            fontsize=9.1,
+            fontsize=9.8,
             fontweight="normal",
             color=F4P["ink"],
-            arrowprops={"arrowstyle": "-", "lw": 0.70, "color": "#52525B", "shrinkA": 1, "shrinkB": 3},
+            arrowprops={"arrowstyle": "-", "lw": 0.75, "color": "#52525B", "shrinkA": 1, "shrinkB": 3},
             zorder=6,
         )
 
-    ax.set_xlim(0.618, 0.932)
+    ax.set_xlim(0.618, 0.935)
     ax.set_xticks([0.65, 0.75, 0.85, 0.92])
-    ax.set_ylim(0.732, 0.878)
+    ax.set_ylim(0.732, 0.880)
     ax.set_yticks([0.75, 0.80, 0.85])
     ax.set_xlabel("ESMFold2 ipSAE")
     ax.set_ylabel("min(Protenix, Boltz-2) ipSAE")
-    panel_label(ax, "A", "4-predictor consensus", x_let=-0.145, x_tit=-0.030, y=1.065)
+    panel_label(ax, "A", "4-predictor consensus", x_let=-0.165, x_tit=-0.030, y=1.065)
 
     cbar = fig.colorbar(plt.cm.ScalarMappable(norm=norm, cmap=cmap), cax=cax)
     cax.grid(False)
     cbar.outline.set_linewidth(0.65)
     cbar.outline.set_edgecolor("#A1A1AA")
-    cbar.ax.tick_params(length=2.2, width=0.75, labelsize=8.6, colors=F4P["ink"])
-    cbar.set_label("Chai-1 ipTM", fontsize=9.8)
+    cbar.ax.tick_params(length=2.2, width=0.75, labelsize=9.6, colors=F4P["ink"])
+    cbar.set_label("Chai-1 ipTM", fontsize=10.4)
 
     # Panel B — Generative origin & chain length
     despine(axb, grid=False)
@@ -611,28 +611,28 @@ def fig1(funnel: pd.DataFrame, af2: pd.DataFrame) -> dict:
     for i, total in enumerate(left):
         pct = int(round(100.0 * total / n_tot))
         txt = f"{int(total)} ({pct}%)" if total >= 4 else f"{int(total)}"
-        axb.text(total + 0.75, i, txt, va="center", ha="left", fontsize=9.0, fontweight="normal", color=F4P["ink"])
+        axb.text(total + 0.75, i, txt, va="center", ha="left", fontsize=9.6, fontweight="normal", color=F4P["ink"])
     route_display = ["Surface" if r == "Directed Evo" else r for r in ROUTE_ORDER]
     axb.set_yticks(y)
-    axb.set_yticklabels(route_display, fontsize=9.4, fontweight="normal")
+    axb.set_yticklabels(route_display, fontsize=10.0, fontweight="normal")
     axb.invert_yaxis()
     axb.set_xlabel("Cluster representatives (n = 53)")
-    axb.set_xlim(0, 45)
+    axb.set_xlim(0, 47)
     axb.set_xticks([0, 10, 20, 30, 40])
-    axb.set_ylim(len(ROUTE_ORDER) - 0.48, -0.52)
-    panel_label(axb, "B", "Origin & chain length", x_let=-0.18, x_tit=-0.06, y=1.065)
-    _add_3d_card(axb, THUMBS_DIR / "C42.png", (0.395, 0.365, 0.190, 0.425), "PXDesign", "#52525B")
-    _add_3d_card(axb, THUMBS_DIR / "C1.png",  (0.597, 0.365, 0.190, 0.425), "Boltz-2",  "#52525B")
-    _add_3d_card(axb, THUMBS_DIR / "C26.png", (0.799, 0.365, 0.190, 0.425), "BindCraft", "#52525B")
+    axb.set_ylim(len(ROUTE_ORDER) - 0.45, -0.55)
+    panel_label(axb, "B", "Origin & chain length", x_let=-0.20, x_tit=-0.06, y=1.065)
+    _add_3d_card(axb, THUMBS_DIR / "C42.png", (0.425, 0.310, 0.182, 0.405), "PXDesign", "#52525B")
+    _add_3d_card(axb, THUMBS_DIR / "C1.png",  (0.615, 0.310, 0.182, 0.405), "Boltz-2",  "#52525B")
+    _add_3d_card(axb, THUMBS_DIR / "C26.png", (0.805, 0.310, 0.182, 0.405), "BindCraft", "#52525B")
     axb.legend(
         loc="lower right",
         frameon=False,
         ncol=2,
-        fontsize=9.2,
-        title_fontsize=9.4,
+        fontsize=9.8,
+        title_fontsize=10.0,
         handlelength=1.15,
         columnspacing=0.85,
-        borderaxespad=0.2,
+        borderaxespad=0.15,
         title="Length (aa)",
     )
 
@@ -694,7 +694,7 @@ def fig1(funnel: pd.DataFrame, af2: pd.DataFrame) -> dict:
             xy=(float(row.true_ig_ipae_A_mean), float(row.true_ig_binder_plddt_mean)),
             xytext=(dx, dy),
             textcoords="offset points",
-            fontsize=9.1,
+            fontsize=9.8,
             fontweight="normal",
             ha="right" if dx < 0 else "left",
             va="center",
@@ -703,9 +703,9 @@ def fig1(funnel: pd.DataFrame, af2: pd.DataFrame) -> dict:
         )
     axc.text(
         6.92, 0.957, "50/53 pass",
-        fontsize=9.4, fontweight="normal", color="#52525B", ha="right", va="center",
+        fontsize=10.0, fontweight="normal", color="#52525B", ha="right", va="center",
     )
-    axc.text(7.02, 0.866, "7.0 Å", fontsize=8.6, color="#52525B", ha="left", va="bottom", rotation=90)
+    axc.text(7.02, 0.866, "7.0 Å", fontsize=9.6, color="#52525B", ha="left", va="bottom", rotation=90)
     axc.set_xlim(4.42, 7.28)
     axc.set_xticks([4.5, 5.5, 6.5, 7.0])
     axc.set_ylim(0.860, 0.966)
@@ -721,7 +721,7 @@ def fig1(funnel: pd.DataFrame, af2: pd.DataFrame) -> dict:
         ],
         loc="lower left",
         frameon=False,
-        fontsize=9.0,
+        fontsize=9.8,
         borderaxespad=0.25,
         handletextpad=0.38,
         labelspacing=0.28,
@@ -730,8 +730,8 @@ def fig1(funnel: pd.DataFrame, af2: pd.DataFrame) -> dict:
     caxc.grid(False)
     cbar_r.outline.set_linewidth(0.65)
     cbar_r.outline.set_edgecolor("#A1A1AA")
-    cbar_r.ax.tick_params(length=2.2, width=0.75, labelsize=8.6, colors=F4P["ink"])
-    cbar_r.set_label("Fold RMSD (Å)", fontsize=9.8)
+    cbar_r.ax.tick_params(length=2.2, width=0.75, labelsize=9.6, colors=F4P["ink"])
+    cbar_r.set_label("Fold RMSD (Å)", fontsize=10.4)
 
     assert_figure_clean(fig, "fig1")
     written = save_fig(fig, "supp_fig2_four_model_landscape")
@@ -1111,18 +1111,18 @@ def receptor_landscape() -> tuple[pd.DataFrame, dict[str, dict[int, float]]]:
 def fig3(landscape: pd.DataFrame, curves: dict[str, dict[int, float]]) -> dict:
     show = landscape[landscape["conformer"] != "3DI3_B_WT_I66"].reset_index(drop=True)
     # 2-tier 10.0 x 8.8 in layout -> ~2x larger rendered height & typography on GitHub!
-    fig = plt.figure(figsize=(10.0, 8.8))
+    fig = plt.figure(figsize=(10.2, 9.4))
     gs_outer = fig.add_gridspec(
         2, 1,
         height_ratios=[1.05, 1.00],
-        hspace=0.36,
+        hspace=0.40,
         left=0.075,
         right=0.975,
-        bottom=0.088,
-        top=0.925,
+        bottom=0.090,
+        top=0.922,
     )
     ax = fig.add_subplot(gs_outer[0])
-    gs_bot = gs_outer[1].subgridspec(1, 2, width_ratios=[0.96, 1.04], wspace=0.26)
+    gs_bot = gs_outer[1].subgridspec(1, 2, width_ratios=[0.96, 1.04], wspace=0.30)
     axm = fig.add_subplot(gs_bot[0, 0])
     axb = fig.add_subplot(gs_bot[0, 1])
 
@@ -1131,8 +1131,8 @@ def fig3(landscape: pd.DataFrame, curves: dict[str, dict[int, float]]) -> dict:
     ax.axvline(109.5, color="#D4D4D8", lw=0.80, ls=(0, (3.0, 2.0)), zorder=1)
     ax.add_patch(Rectangle((D1_LO, 8.70), D1_HI - D1_LO, 0.62, facecolor="#F4F4F5", edgecolor="#71717A", linewidth=0.70, zorder=5))
     ax.add_patch(Rectangle((D2_LO, 8.70), D2_HI - D2_LO, 0.62, facecolor="white", edgecolor="#71717A", linewidth=0.70, zorder=5))
-    ax.text(0.5 * (D1_LO + D1_HI), 9.01, "D1 (17–109)", fontsize=9.4, fontweight="normal", ha="center", va="center", color=F4P["ink"], zorder=6)
-    ax.text(0.5 * (D2_LO + D2_HI), 9.01, "D2 (110–209)", fontsize=9.4, fontweight="normal", ha="center", va="center", color=F4P["ink"], zorder=6)
+    ax.text(0.5 * (D1_LO + D1_HI), 9.01, "D1 (17–109)", fontsize=10.0, fontweight="normal", ha="center", va="center", color=F4P["ink"], zorder=6)
+    ax.text(0.5 * (D2_LO + D2_HI), 9.01, "D2 (110–209)", fontsize=10.0, fontweight="normal", ha="center", va="center", color=F4P["ink"], zorder=6)
 
     residues = np.arange(FULL_LO, FULL_HI + 1)
     heroes = {
@@ -1164,20 +1164,20 @@ def fig3(landscape: pd.DataFrame, curves: dict[str, dict[int, float]]) -> dict:
         ax.plot(residues, hero_curves[name], color=color, lw=width, solid_capstyle="round", zorder=4)
 
     guides = [
-        (29, "N29", 26, 7.80, "center", "#6D28D9", (0, (2.2, 1.6))),
-        (45, "N45", 43, 8.22, "right", "#6D28D9", (0, (2.2, 1.6))),
-        (46, "Ile66", 48, 7.80, "left", F4P["ink"], (0, (1.2, 1.0))),
-        (58, "Val58", 61, 8.22, "center", "#8C2D19", "-"),
-        (80, "Leu80", 82, 7.80, "center", "#8C2D19", "-"),
-        (131, "N131", 128, 7.80, "right", "#6D28D9", (0, (2.2, 1.6))),
-        (139, "Tyr139", 142, 8.22, "left", "#8C2D19", "-"),
-        (162, "N162", 165, 7.80, "left", "#6D28D9", (0, (2.2, 1.6))),
+        (29, "N29", 26, 7.78, "center", "#6D28D9", (0, (2.2, 1.6)), 7.62),
+        (45, "N45", 42.2, 8.15, "right", "#6D28D9", (0, (2.2, 1.6)), 7.72),
+        (46, "Ile66", 48.8, 7.68, "left", F4P["ink"], (0, (1.2, 1.0)), 7.42),
+        (58, "Val58", 61, 8.18, "center", "#8C2D19", "-", 7.62),
+        (80, "Leu80", 82, 7.78, "center", "#8C2D19", "-", 7.62),
+        (131, "N131", 128, 7.78, "right", "#6D28D9", (0, (2.2, 1.6)), 7.62),
+        (139, "Tyr139", 142, 8.18, "left", "#8C2D19", "-", 7.62),
+        (162, "N162", 165, 7.78, "left", "#6D28D9", (0, (2.2, 1.6)), 7.62),
     ]
-    for res, text, tx, ty, ha, color, ls in guides:
-        y_lo = 0.0 if res in HOT else 7.22
-        ax.plot([res, res], [y_lo, 7.62], color=color, lw=0.65 if res in HOT else 0.80, ls=ls, zorder=1, alpha=0.35 if res in HOT else 0.65)
-        ax.scatter([res], [7.62], s=16, color=color, zorder=5)
-        ax.text(tx, ty, text, ha=ha, va="bottom", fontsize=9.1, fontweight="normal", color=color, zorder=6)
+    for res, text, tx, ty, ha, color, ls, dot_y in guides:
+        y_lo = 0.0 if res in HOT else 7.12
+        ax.plot([res, res], [y_lo, dot_y], color=color, lw=0.65 if res in HOT else 0.80, ls=ls, zorder=1, alpha=0.35 if res in HOT else 0.65)
+        ax.scatter([res], [dot_y], s=18, color=color, zorder=5)
+        ax.text(tx, ty, text, ha=ha, va="bottom", fontsize=9.7, fontweight="normal", color=color, zorder=6)
 
     y139 = float(show.loc[show["conformer"].eq("3UP1_B"), "Y139"].iloc[0])
     if not (4.50 <= y139 <= 4.60):
@@ -1197,7 +1197,7 @@ def fig3(landscape: pd.DataFrame, curves: dict[str, dict[int, float]]) -> dict:
             xytext=(tx, ty),
             textcoords="data",
             color=color,
-            fontsize=9.4,
+            fontsize=10.0,
             fontweight="normal",
             ha=ha,
             va="center",
@@ -1238,14 +1238,14 @@ def fig3(landscape: pd.DataFrame, curves: dict[str, dict[int, float]]) -> dict:
         ins_m.imshow(_crop_rgb(V2_ASSETS / "s3_plasticity_zoom.png", pad=6), interpolation="lanczos")
         ins_m.axis("off")
     fx_w = [pe.withStroke(linewidth=2.6, foreground="white")]
-    t_y139 = axm.text(0.35, 0.920, "Tyr139 (4.55 Å)", fontsize=9.5, fontweight="normal", color=F4P["ink"], ha="center", va="center", zorder=6)
+    t_y139 = axm.text(0.34, 0.930, "Tyr139 (4.55 Å)", fontsize=10.2, fontweight="normal", color=F4P["ink"], ha="center", va="center", zorder=6)
     t_y139.set_path_effects(fx_w)
-    axm.plot([0.42, 0.52], [0.89, 0.80], color="#52525B", lw=0.85, zorder=5)
-    t_vl = axm.text(0.84, 0.925, "Val58 / Leu80", fontsize=9.5, fontweight="normal", color=F4P["ink"], ha="center", va="center", zorder=6)
+    axm.plot([0.42, 0.52], [0.90, 0.80], color="#52525B", lw=0.85, zorder=5)
+    t_vl = axm.text(0.84, 0.935, "Val58 / Leu80", fontsize=10.2, fontweight="normal", color=F4P["ink"], ha="center", va="center", zorder=6)
     t_vl.set_path_effects(fx_w)
     axm.plot([0.78, 0.72], [0.90, 0.83], color="#52525B", lw=0.85, zorder=5)
-    axm.text(0.18, 0.125, "D2", fontsize=9.6, fontweight="normal", color="#52525B", ha="center", va="bottom", zorder=6)
-    axm.text(0.82, 0.125, "D1", fontsize=9.6, fontweight="normal", color="#52525B", ha="center", va="bottom", zorder=6)
+    axm.text(0.18, 0.125, "D2", fontsize=10.2, fontweight="normal", color="#52525B", ha="center", va="bottom", zorder=6)
+    axm.text(0.82, 0.125, "D1", fontsize=10.2, fontweight="normal", color="#52525B", ha="center", va="bottom", zorder=6)
     axm.legend(
         handles=[
             Patch(facecolor="#5B7088", edgecolor="none", label="3DI3"),
@@ -1256,10 +1256,10 @@ def fig3(landscape: pd.DataFrame, curves: dict[str, dict[int, float]]) -> dict:
         bbox_to_anchor=(0.50, 0.015),
         ncol=3,
         frameon=False,
-        fontsize=9.2,
+        fontsize=9.9,
         handlelength=1.0,
         handletextpad=0.35,
-        columnspacing=0.75,
+        columnspacing=0.80,
     )
     panel_label(axm, "B", "Tyr139 loop swing", x_let=-0.08, x_tit=0.02, y=1.065)
 
@@ -1294,7 +1294,7 @@ def fig3(landscape: pd.DataFrame, curves: dict[str, dict[int, float]]) -> dict:
             xy=(px, py),
             xytext=(tx, ty),
             textcoords="data",
-            fontsize=9.3,
+            fontsize=10.0,
             fontweight="normal",
             ha=ha,
             va="center",
@@ -1362,14 +1362,14 @@ def fig4(lit: pd.DataFrame, funnel: pd.DataFrame, cascade: dict) -> dict:
     if abs(c1 - 0.89844) > 5e-4:
         raise RuntimeError(f"C1 5-seed mean is {c1}, not 0.898")
 
-    fig = plt.figure(figsize=(10.2, 5.4))
+    fig = plt.figure(figsize=(10.2, 5.8))
     gs = fig.add_gridspec(
         1, 2,
         width_ratios=[1.10, 1.0],
-        wspace=0.46,
+        wspace=0.48,
         left=0.068,
         right=0.982,
-        bottom=0.175,
+        bottom=0.185,
         top=0.845,
     )
     ax = fig.add_subplot(gs[0, 0])
@@ -1434,7 +1434,7 @@ def fig4(lit: pd.DataFrame, funnel: pd.DataFrame, cascade: dict) -> dict:
         off_y = 0.005 if va == "bottom" else -0.006
         ax.text(
             xpos, ypos + off_y, lab,
-            fontsize=9.0, fontweight="normal", color="#52525B", ha="center", va=va,
+            fontsize=9.6, fontweight="normal", color="#52525B", ha="center", va=va,
             bbox={"boxstyle": "round,pad=0.08", "facecolor": "white", "edgecolor": "none", "alpha": 0.90},
             zorder=2,
         )
@@ -1447,16 +1447,17 @@ def fig4(lit: pd.DataFrame, funnel: pd.DataFrame, cascade: dict) -> dict:
         "Selected\n(20)",
     ]
     ax.set_xticks(positions)
-    ax.set_xticklabels(tick_labels, fontsize=9.4, fontweight="normal")
+    ax.set_xticklabels(tick_labels, fontsize=9.9, fontweight="normal")
     ax.set_ylabel("ESMFold2 ipSAE")
     ax.set_yticks([0.5, 0.6, 0.7, 0.8, 0.9])
-    ax.set_ylim(0.465, 1.115)
+    ax.set_ylim(0.465, 1.155)
     ax.set_xlim(-0.55, len(order) - 0.42)
-    _add_3d_card(ax, V2_ASSETS / "lit_alphaproteo.png", (0.010, 0.750, 0.195, 0.240), "AlphaProteo", "#52525B")
-    _add_3d_card(ax, V2_ASSETS / "lit_cao2022.png",     (0.402, 0.750, 0.195, 0.240), "Cao 2022",    "#52525B")
-    _add_3d_card(ax, V2_ASSETS / "lit_rfd.png",         (0.600, 0.750, 0.195, 0.240), "RFdiffusion", "#52525B")
-    _add_3d_card(ax, THUMBS_DIR / "C1.png",             (0.798, 0.750, 0.195, 0.240), "Lead C1",     "#52525B")
-    panel_label(ax, "A", "ESMFold2 benchmark", x_let=-0.120, x_tit=-0.020, y=1.065)
+    # Evenly distribute the 4 3D thumbnails across the full width with ample clearance above 0.90
+    _add_3d_card(ax, V2_ASSETS / "lit_alphaproteo.png", (0.005, 0.760, 0.200, 0.235), "AlphaProteo", "#52525B")
+    _add_3d_card(ax, V2_ASSETS / "lit_cao2022.png",     (0.265, 0.760, 0.200, 0.235), "Cao 2022",    "#52525B")
+    _add_3d_card(ax, V2_ASSETS / "lit_rfd.png",         (0.525, 0.760, 0.200, 0.235), "RFdiffusion", "#52525B")
+    _add_3d_card(ax, THUMBS_DIR / "C1.png",             (0.785, 0.760, 0.200, 0.235), "Lead C1",     "#52525B")
+    panel_label(ax, "A", "ESMFold2 benchmark", x_let=-0.125, x_tit=-0.020, y=1.065)
 
     # Panel B — Candidate filtering progression (Pure White Canvas)
     despine(axb, grid=False)
@@ -1476,11 +1477,11 @@ def fig4(lit: pd.DataFrame, funnel: pd.DataFrame, cascade: dict) -> dict:
     for idx_s, ((_name, value, label), yi) in enumerate(zip(stages, y)):
         axb.text(
             value + 12, yi, label,
-            va="center", ha="left", fontsize=9.4, fontweight="normal",
+            va="center", ha="left", fontsize=10.0, fontweight="normal",
             color=F4P["ink"],
         )
     axb.set_yticks(y)
-    axb.set_yticklabels([item[0] for item in stages], fontsize=9.6, fontweight="normal")
+    axb.set_yticklabels([item[0] for item in stages], fontsize=10.2, fontweight="normal")
     axb.set_xlabel("Candidates")
     axb.set_xlim(0, 675)
     axb.set_xticks([0, 200, 400, 600])
