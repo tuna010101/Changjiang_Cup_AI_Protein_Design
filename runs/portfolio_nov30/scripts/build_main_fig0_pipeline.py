@@ -1,15 +1,29 @@
 #!/usr/bin/env python3
-"""Main Figure 1: Tall Portrait (10.0 x 16.4 in) Frameless & Spacious 7-Panel Nature Mosaic.
+"""Main Figure 1: Flagship Nature/Cell Tall-Portrait (10.2 x 16.6 in) 7-Panel Mosaic (v7).
 
-Upgrades over v5:
-- Panel A is 100% FRAMELESS (zero outer gray boxes/cards, zero Z-wire clutter):
-  4 large portrait transparent-RGBA 3D molecular stages flow naturally left-to-right
-  on pure white paper with bold circular step badges and clean curved flow arrows.
-- De-densified 4-tier, 7-panel layout (A-G) on a 10.0 x 16.4 in canvas so EVERY text
-  label renders 35-50% larger on GitHub (>= 9.8-14.8 pt, max 4-5 clean ticks/axis).
-- Integrates adapted Method Fig B (0-1 MILP conflict network, frameless), adapted
-  Fig 4F (3-model consensus peak + 4 diverse 3D complexes), polar < 8.0 A spatial
-  core-lock mask, 5-predictor radar, 10 ns MD raincloud, and 2D Boltzmann free energy.
+Key craft upgrades over v6:
+1. Panel A (Frameless 4-stage 3D workflow):
+   - Unified top architectural timeline spine (1 --- 2 --- 3 --- 4)
+   - Generous inter-stage spacing so flow arrows sit in open white space (zero collisions)
+   - Crisp leader lines for all 3D structural callouts placed in protein-free margins
+   - Stage 4 showcases a 2x2 gallery of 4 diverse standalone 3D miniprotein folds
+     (Lead C1, C42, C26, C16 from thumbs/), avoiding duplication with Panel D's complexes!
+2. Panel B (Circos-Polar Core-Lock Spatial Mask):
+   - Outer H1-H4 alpha-helix curved architecture ring (1-96 aa) wrapping the polar
+     < 8.0 A core-lock disk & >= 8.0 A redesigned shell ring with radial mutation spokes.
+3. Panel C (Community-Halo 0-1 MILP Conflict Graph G = (P, E_sim)):
+   - Expanded intra-family phyllotaxis spacing + soft translucent convex-hull family
+     territory clouds so the 143 homology conflict edges form a rich, legible network.
+4. Panel D (3-Model Empirical Consensus Peak & 4 Diverse 3D Bound Complexes):
+   - Spacious 4-tick axes, crisp curved pointers, and wet-lab binder/non-binder overlay.
+5. Panel E (Shaded 5-Predictor Polar Pentagon Radar):
+   - Alternating soft pentagon bands and collision-free radial scale pills.
+6. Panel F (10 ns MD Stability Raincloud + 3D Lead C1):
+   - Smoothly truncated KDE tails so zero baselines cut behind the floating 3D protein,
+     paired with explicit Lead C1 / C42 marker key.
+7. Panel G (Pure-White-Fade 2D Boltzmann Free-Energy Basin Delta G):
+   - High-energy periphery fades seamlessly into pure white (#FFFFFF) instead of a flat
+     cyan box, complete with a sleek horizontal Delta G (k_B T) colorbar & KDE ridges.
 """
 
 from __future__ import annotations
@@ -28,11 +42,12 @@ import matplotlib.patheffects as pe
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
-from matplotlib.colors import LinearSegmentedColormap
+from matplotlib.colors import LinearSegmentedColormap, Normalize
 from matplotlib.lines import Line2D
-from matplotlib.patches import Circle, FancyArrowPatch, Patch, PathPatch, Polygon, Rectangle
+from matplotlib.patches import Circle, Ellipse, FancyArrowPatch, Patch, PathPatch, Polygon, Rectangle, Wedge
 from matplotlib.path import Path as MplPath
 from PIL import Image
+from scipy.spatial import ConvexHull
 from scipy.stats import gaussian_kde
 
 SCRIPT_DIR = Path(__file__).resolve().parent
@@ -116,12 +131,12 @@ def despine(ax, grid: bool = False) -> None:
 def panel_hdr(ax, letter: str, title: str, x_let: float = -0.14, x_tit: float = 0.0, y: float = 1.07) -> None:
     ax.text(
         x_let, y, letter,
-        transform=ax.transAxes, fontsize=16.8, fontweight="bold",
+        transform=ax.transAxes, fontsize=17.0, fontweight="bold",
         color=F4P["ink"], ha="left", va="baseline", clip_on=False, zorder=12,
     )
     ax.text(
         x_tit, y, title,
-        transform=ax.transAxes, fontsize=12.4, fontweight="bold",
+        transform=ax.transAxes, fontsize=12.5, fontweight="bold",
         color=F4P["ink"], ha="left", va="baseline", clip_on=False, zorder=12,
     )
 
@@ -331,11 +346,15 @@ def embed_rgba_3d_card(
     txt_col: str,
     target_data: tuple[float, float] | None = None,
     rad: float = 0.14,
+    anchor_axes: tuple[float, float] | None = None,
 ) -> None:
     x0, y0, w, h = box_axes
     if target_data is not None:
-        ax_cx = x0 + 0.5 * w
-        ax_cy = y0 + (0.04 if target_data[1] < 0.5 else 0.5 * h)
+        if anchor_axes is not None:
+            ax_cx, ax_cy = anchor_axes
+        else:
+            ax_cx = x0 + 0.5 * w
+            ax_cy = y0 + (0.04 if target_data[1] < 0.5 else 0.5 * h)
         p_disp = ax.transAxes.transform((ax_cx, ax_cy))
         p_data = ax.transData.inverted().transform(p_disp)
         ax.add_patch(
@@ -347,8 +366,8 @@ def embed_rgba_3d_card(
                 mutation_scale=9.5,
                 lw=1.15,
                 color=edge_col,
-                alpha=0.82,
-                shrinkA=3.0,
+                alpha=0.84,
+                shrinkA=2.0,
                 shrinkB=4.0,
                 zorder=8,
             )
@@ -365,12 +384,29 @@ def embed_rgba_3d_card(
     tl.set_path_effects([pe.withStroke(linewidth=2.8, foreground="white")])
 
 
-def draw_frameless_workflow(fig, gs_slot) -> None:
-    """Panel A: Pure-white FRAMELESS Nature-style 4-stage 3D molecular pipeline.
+def draw_smooth_community_halo(ax, pts: np.ndarray, color: str, pad: float = 0.032, alpha: float = 0.11) -> None:
+    """Draw a soft organic rounded community territory cloud behind a family's nodes."""
+    if len(pts) == 1:
+        ax.add_patch(Ellipse((float(pts[0, 0]), float(pts[0, 1])), 2.8 * pad, 3.0 * pad, facecolor=color, edgecolor=color, lw=0.8, alpha=alpha, zorder=1))
+        return
+    if len(pts) == 2:
+        mid = pts.mean(axis=0)
+        d = pts[1] - pts[0]
+        ang = float(np.degrees(np.arctan2(d[1], d[0])))
+        dist = float(np.linalg.norm(d))
+        ax.add_patch(Ellipse((float(mid[0]), float(mid[1])), dist + 2.5 * pad, 2.5 * pad, angle=ang, facecolor=color, edgecolor=color, lw=0.8, alpha=alpha, zorder=1))
+        return
+    # Sample boundary circle offsets around every node and take smooth convex hull
+    angles = np.linspace(0, 2 * np.pi, 16, endpoint=False)
+    ring_offsets = np.column_stack([pad * 1.05 * np.cos(angles), pad * 0.95 * np.sin(angles)])
+    cloud = (pts[:, None, :] + ring_offsets[None, :, :]).reshape(-1, 2)
+    hull = ConvexHull(cloud)
+    hpts = cloud[hull.vertices]
+    ax.add_patch(Polygon(hpts, closed=True, facecolor=color, edgecolor=color, lw=0.8, alpha=alpha, zorder=1))
 
-    Zero rectangular boxes or top bars! Tall portrait RGBA 3D complexes stand directly
-    on the open white page at ~55% larger physical size, linked by sleek curved arrows.
-    """
+
+def draw_frameless_workflow(fig, gs_slot) -> None:
+    """Panel A: Frameless Nature/Cell 4-stage 3D molecular pipeline with unified timeline spine."""
     ax = fig.add_subplot(gs_slot)
     ax.set_xlim(0.0, 1.0)
     ax.set_ylim(0.0, 1.0)
@@ -378,106 +414,120 @@ def draw_frameless_workflow(fig, gs_slot) -> None:
     ax.patch.set_alpha(0.0)
     fx_w = [pe.withStroke(linewidth=3.0, foreground="white")]
 
-    ax.text(-0.042, 1.03, "A", transform=ax.transAxes, fontsize=17.5, fontweight="bold", color=F4P["ink"], ha="left", va="baseline", clip_on=False)
-    ax.text(0.000, 1.03, "Design & selection workflow", transform=ax.transAxes, fontsize=12.8, fontweight="bold", color=F4P["ink"], ha="left", va="baseline", clip_on=False)
+    ax.text(-0.042, 1.035, "A", transform=ax.transAxes, fontsize=17.5, fontweight="bold", color=F4P["ink"], ha="left", va="baseline", clip_on=False)
+    ax.text(0.000, 1.035, "Design & selection workflow", transform=ax.transAxes, fontsize=12.8, fontweight="bold", color=F4P["ink"], ha="left", va="baseline", clip_on=False)
 
-    # Frameless numbered step headers (solid circular pill + bold stage title)
+    # Unified horizontal timeline progress track behind the 4 numbered badges
+    ax.plot([0.025, 0.805], [0.935, 0.935], color="#E2E8F0", lw=2.2, solid_capstyle="round", zorder=1)
+
     steps = [
-        (0.010, "#0F4D92", "1", "0-Cys generation"),
-        (0.275, "#1D69A6", "2", "Core-locked redesign"),
-        (0.545, "#009E73", "3", "MD & 9XEA dimer"),
-        (0.790, "#6D28D9", "4", "MILP 20-lead panel"),
+        (0.005, "#0F4D92", "1", "0-Cys generation"),
+        (0.268, "#1D69A6", "2", "Core-locked redesign"),
+        (0.548, "#009E73", "3", "MD & 9XEA dimer"),
+        (0.790, "#6D28D9", "4", "MILP 20-lead folds"),
     ]
     for sx, scol, snum, stit in steps:
-        ax.scatter([sx + 0.013], [0.935], s=255, color=scol, edgecolors="none", zorder=6)
-        ax.text(sx + 0.013, 0.933, snum, fontsize=10.2, fontweight="bold", color="white", ha="center", va="center", zorder=7)
-        ax.text(sx + 0.032, 0.933, stit, fontsize=11.0, fontweight="bold", color=scol, ha="left", va="center", zorder=7)
+        ax.scatter([sx + 0.014], [0.935], s=265, color=scol, edgecolors="white", linewidths=1.5, zorder=6)
+        ax.text(sx + 0.014, 0.933, snum, fontsize=10.2, fontweight="bold", color="white", ha="center", va="center", zorder=7)
+        t_st = ax.text(sx + 0.033, 0.933, stit, fontsize=10.8, fontweight="bold", color=scol, ha="left", va="center", zorder=7)
+        t_st.set_path_effects([pe.withStroke(linewidth=4.0, foreground="white")])
 
-    # Stage 1: Large open-canvas 0-Cys ensemble on IL-7Ra + glycans
-    ins1 = ax.inset_axes([0.000, 0.035, 0.235, 0.835], zorder=4)
+    # Stage 1: 0-Cys ensemble on IL-7Ra + glycans with crisp non-overlapping margin pointers
+    ins1 = ax.inset_axes([0.000, 0.080, 0.215, 0.805], zorder=4)
     ins1.patch.set_alpha(0.0)
     ins1.set_axis_off()
     img1 = load_protein_rgba(V2_ASSETS / "fig1_stage1_ensemble.png", pad=4)
     ins1.imshow(img1, interpolation="lanczos")
     h1, w1 = img1.shape[:2]
-    ins1.set_xlim(-w1 * 0.26, w1 * 1.18)
-    ins1.set_ylim(h1 * 1.06, -h1 * 0.04)
-    t1a = ins1.text(-w1 * 0.24, h1 * 0.16, "IL-7Rα", fontsize=9.8, fontweight="bold", color="#334155", ha="left", va="center")
+    ins1.set_xlim(-w1 * 0.42, w1 * 1.12)
+    ins1.set_ylim(h1 * 1.12, -h1 * 0.05)
+
+    t1a = ins1.text(-w1 * 0.40, h1 * 0.16, "IL-7Rα", fontsize=9.6, fontweight="bold", color="#334155", ha="left", va="center")
     t1a.set_path_effects(fx_w)
-    t1b = ins1.text(-w1 * 0.24, h1 * 0.56, "N29/N131", fontsize=9.6, fontweight="bold", color="#6A3D9A", ha="left", va="center")
+    ins1.plot([w1 * 0.04, w1 * 0.36], [h1 * 0.16, h1 * 0.18], color="#64748B", lw=1.05)
+
+    t1b = ins1.text(-w1 * 0.40, h1 * 0.56, "N29/N131", fontsize=9.4, fontweight="bold", color="#6A3D9A", ha="left", va="center")
     t1b.set_path_effects(fx_w)
-    t1c = ins1.text(w1 * 0.72, h1 * 1.03, "0-Cys folds", fontsize=9.8, fontweight="bold", color="#0F4D92", ha="center", va="bottom")
+    ins1.plot([w1 * 0.14, w1 * 0.40], [h1 * 0.56, h1 * 0.58], color="#6A3D9A", lw=1.05)
+
+    t1c = ins1.text(w1 * 0.68, h1 * 1.10, "0-Cys folds", fontsize=9.6, fontweight="bold", color="#0F4D92", ha="center", va="bottom")
     t1c.set_path_effects(fx_w)
 
-    # Stage 2: Large open-canvas Core < 8 A vs Shell >= 8 A two-zone complex
-    ins2 = ax.inset_axes([0.268, 0.035, 0.235, 0.835], zorder=4)
+    # Stage 2: Core < 8 A vs Shell >= 8 A two-zone complex (callouts placed in clean air above/below!)
+    ins2 = ax.inset_axes([0.276, 0.080, 0.215, 0.805], zorder=4)
     ins2.patch.set_alpha(0.0)
     ins2.set_axis_off()
     img2 = load_protein_rgba(V2_ASSETS / "fig1_stage2_shell.png", pad=4)
     ins2.imshow(img2, interpolation="lanczos")
     h2, w2 = img2.shape[:2]
-    ins2.set_xlim(-w2 * 0.14, w2 * 1.16)
-    ins2.set_ylim(h2 * 1.06, -h2 * 0.04)
-    t2a = ins2.text(-w2 * 0.12, h2 * 0.86, "Core < 8 Å", fontsize=9.8, fontweight="bold", color="#0F4D92", ha="left", va="center")
-    t2a.set_path_effects(fx_w)
-    t2b = ins2.text(w2 * 1.14, h2 * 0.14, "Shell ≥ 8 Å", fontsize=9.8, fontweight="bold", color="#B45309", ha="right", va="center")
-    t2b.set_path_effects(fx_w)
+    ins2.set_xlim(-w2 * 0.12, w2 * 1.15)
+    ins2.set_ylim(h2 * 1.12, -h2 * 0.10)
 
-    # Stage 3: Large open-canvas full-length 9XEA transmembrane homodimer + soft lipid ribbon
-    ins3 = ax.inset_axes([0.535, 0.025, 0.220, 0.855], zorder=4)
+    t2b = ins2.text(w2 * 0.96, -h2 * 0.05, "Shell ≥ 8 Å", fontsize=9.6, fontweight="bold", color="#B45309", ha="center", va="top")
+    t2b.set_path_effects(fx_w)
+    ins2.plot([w2 * 0.86, w2 * 0.73], [h2 * 0.03, h2 * 0.16], color="#D97706", lw=1.1)
+
+    t2a = ins2.text(w2 * 0.55, h2 * 1.10, "Core < 8 Å", fontsize=9.6, fontweight="bold", color="#0F4D92", ha="center", va="bottom")
+    t2a.set_path_effects(fx_w)
+    ins2.plot([w2 * 0.55, w2 * 0.58], [h2 * 1.00, h2 * 0.86], color="#0F4D92", lw=1.1)
+
+    # Stage 3: Full-length 9XEA transmembrane homodimer + soft lipid bilayer ribbon
+    ins3 = ax.inset_axes([0.542, 0.060, 0.195, 0.825], zorder=4)
     ins3.patch.set_alpha(0.0)
     ins3.set_axis_off()
     mem_rgba = load_protein_rgba(REND / "panel_membrane.png", pad=4)
     hm, wm = mem_rgba.shape[:2]
     y_leaf = hm * 0.76
-    ins3.add_patch(Rectangle((-wm * 0.24, y_leaf), wm * 1.48, hm * 0.17, facecolor="#F5E8D3", edgecolor="none", alpha=0.72, zorder=1))
-    ins3.plot([-wm * 0.24, wm * 1.24], [y_leaf, y_leaf], color="#9A7240", lw=1.45, ls=(0, (3.2, 1.6)), zorder=2)
+    ins3.add_patch(Rectangle((-wm * 0.22, y_leaf), wm * 1.44, hm * 0.17, facecolor="#F5E8D3", edgecolor="none", alpha=0.74, zorder=1))
+    ins3.plot([-wm * 0.22, wm * 1.22], [y_leaf, y_leaf], color="#9A7240", lw=1.45, ls=(0, (3.2, 1.6)), zorder=2)
     ins3.imshow(mem_rgba, interpolation="lanczos", zorder=3)
-    ins3.set_xlim(-wm * 0.34, wm * 1.44)
+    ins3.set_xlim(-wm * 0.32, wm * 1.50)
     ins3.set_ylim(hm * 1.04, -hm * 0.03)
-    t3a = ins3.text(-wm * 0.32, hm * 0.84, "9XEA", fontsize=9.8, fontweight="bold", color="#855E31", ha="left", va="center", zorder=5)
+    t3a = ins3.text(-wm * 0.30, hm * 0.84, "9XEA", fontsize=9.6, fontweight="bold", color="#855E31", ha="left", va="center", zorder=5)
     t3a.set_path_effects(fx_w)
-    ins3.add_patch(FancyArrowPatch((wm * 1.05, y_leaf), (wm * 1.05, hm * 0.36), arrowstyle="<->", mutation_scale=10.5, lw=1.45, color="#0F4D92", zorder=5))
-    t3b = ins3.text(wm * 1.10, hm * 0.56, "+55.4 Å", fontsize=9.8, fontweight="bold", color="#0F4D92", ha="left", va="center", zorder=5)
+    ins3.add_patch(FancyArrowPatch((wm * 1.04, y_leaf), (wm * 1.04, hm * 0.36), arrowstyle="<->", mutation_scale=10.5, lw=1.45, color="#0F4D92", zorder=5))
+    t3b = ins3.text(wm * 1.10, hm * 0.56, "+55.4 Å", fontsize=9.6, fontweight="bold", color="#0F4D92", ha="left", va="center", zorder=5)
     t3b.set_path_effects(fx_w)
 
-    # Stage 4: Open-canvas staggered trio of non-redundant 3D lead complexes (no box!)
-    trio = [
-        ("cpx_C1.png", "Lead C1", "#0F4D92", 0.785, 0.505, 0.115, 0.365),
-        ("cpx_C42.png", "C42", "#047857", 0.892, 0.445, 0.112, 0.355),
-        ("cpx_C26.png", "C26", "#6D28D9", 0.832, 0.040, 0.120, 0.365),
+    # Stage 4: Clean 2x2 jewel gallery of 4 diverse standalone 3D miniprotein folds (thumbs/!)
+    # Zero overlap, zero right-edge clipping, and zero duplication with Panel D's bound complexes!
+    folds_2x2 = [
+        ("C1.png",  "Lead C1", "#0F4D92", 0.794, 0.480),
+        ("C42.png", "C42",     "#0369A1", 0.903, 0.480),
+        ("C26.png", "C26",     "#C25E00", 0.794, 0.055),
+        ("C16.png", "C16",     "#047857", 0.903, 0.055),
     ]
-    for fn, lbl, col_q, qx, qy, qw, qh in trio:
-        insq = ax.inset_axes([qx, qy + 0.048, qw, qh - 0.050], zorder=4)
+    for fn, lbl, col_q, qx, qy in folds_2x2:
+        insq = ax.inset_axes([qx, qy + 0.055, 0.093, 0.330], zorder=4)
         insq.patch.set_alpha(0.0)
         insq.set_axis_off()
-        insq.imshow(load_protein_rgba(V2_ASSETS / fn, pad=4), interpolation="lanczos")
-        tq = ax.text(qx + 0.5 * qw, qy + 0.002, lbl, fontsize=9.8, fontweight="bold", color=col_q, ha="center", va="bottom", zorder=6)
+        insq.imshow(load_protein_rgba(THUMBS / fn, pad=4), interpolation="lanczos")
+        tq = ax.text(qx + 0.0465, qy + 0.004, lbl, fontsize=9.4, fontweight="bold", color=col_q, ha="center", va="bottom", zorder=6)
         tq.set_path_effects(fx_w)
 
-    # Three sleek open-canvas directional arrows linking 1 -> 2 -> 3 -> 4
+    # Three spacious inter-stage curved arrows sitting in clean open air between stages
     arrows = [
-        (0.222, 0.278, "3,513 → 393", "#0F4D92"),
-        (0.492, 0.546, "393 → 84", "#1D69A6"),
-        (0.742, 0.794, "53 → 20", "#009E73"),
+        (0.214, 0.274, "3,513 → 393", "#0F4D92"),
+        (0.488, 0.542, "393 → 84", "#1D69A6"),
+        (0.730, 0.788, "84 → 53 → 20", "#009E73"),
     ]
     for ax0, ax1, atxt, acol in arrows:
         ax.add_patch(
             FancyArrowPatch(
-                (ax0, 0.46), (ax1, 0.46),
-                connectionstyle="arc3,rad=-0.12",
+                (ax0, 0.485), (ax1, 0.485),
+                connectionstyle="arc3,rad=-0.10",
                 arrowstyle="-|>,head_length=0.38,head_width=0.24",
-                mutation_scale=13.5, lw=2.2, color=acol, zorder=7,
+                mutation_scale=13.0, lw=2.1, color=acol, zorder=7,
             )
         )
-        ta = ax.text(0.5 * (ax0 + ax1), 0.515, atxt, fontsize=9.8, fontweight="bold", color=acol, ha="center", va="bottom", zorder=8)
+        ta = ax.text(0.5 * (ax0 + ax1), 0.540, atxt, fontsize=9.4, fontweight="bold", color=acol, ha="center", va="bottom", zorder=8)
         ta.set_path_effects(fx_w)
 
 
-def draw_milp_conflict_panel(ax, g84_df: pd.DataFrame, sim84: np.ndarray) -> None:
-    """Panel C: Frameless pure-white 0-1 MILP conflict network G=(P, E_sim)."""
-    ax.set_xlim(0.04, 0.59)
-    ax.set_ylim(0.03, 0.96)
+def draw_milp_conflict_panel(ax, g84_df: pd.DataFrame, sim84: np.ndarray, cid_to_did: dict[int, str]) -> None:
+    """Panel C: Community-halo 0-1 MILP conflict network G=(P, E_sim) revealing the 143-edge web."""
+    ax.set_xlim(0.03, 0.60)
+    ax.set_ylim(0.02, 0.96)
     ax.set_axis_off()
     ax.patch.set_alpha(0.0)
     fx_w = [pe.withStroke(linewidth=2.8, foreground="white")]
@@ -486,11 +536,11 @@ def draw_milp_conflict_panel(ax, g84_df: pd.DataFrame, sim84: np.ndarray) -> Non
     n = len(g84_df)
     fam_centers = {
         "PXDesign": np.array([0.21, 0.54]),
-        "Surface redesign": np.array([0.38, 0.29]),
-        "BindCraft": np.array([0.50, 0.45]),
-        "Mosaic-Boltz2": np.array([0.41, 0.72]),
-        "Mosaic-Protenix": np.array([0.52, 0.63]),
-        "RFdiffusion3": np.array([0.11, 0.28]),
+        "Surface redesign": np.array([0.39, 0.30]),
+        "BindCraft": np.array([0.52, 0.46]),
+        "Mosaic-Boltz2": np.array([0.41, 0.74]),
+        "Mosaic-Protenix": np.array([0.53, 0.66]),
+        "RFdiffusion3": np.array([0.11, 0.25]),
     }
     fams = g84_df["family"].tolist()
     pos = np.zeros((n, 2), dtype=float)
@@ -500,30 +550,35 @@ def draw_milp_conflict_panel(ax, g84_df: pd.DataFrame, sim84: np.ndarray) -> Non
     for fm, idxs in by_fam.items():
         m_f = len(idxs)
         for rank_k, idx_i in enumerate(idxs):
-            r_sp = (0.022 + 0.120 * np.sqrt((rank_k + 0.5) / max(m_f, 1))) if fm == "PXDesign" else (0.018 + 0.058 * np.sqrt((rank_k + 0.4) / max(m_f, 1)))
+            # Wider phyllotaxis spread so intra-family conflict cliques are clearly visible!
+            r_sp = (0.028 + 0.145 * np.sqrt((rank_k + 0.5) / max(m_f, 1))) if fm == "PXDesign" else (0.022 + 0.082 * np.sqrt((rank_k + 0.4) / max(m_f, 1)))
             th_sp = rank_k * 2.39996 + (0.4 if fm == "Surface redesign" else 0.0)
-            pos[idx_i] = fam_centers[fm] + r_sp * np.array([1.05 * np.cos(th_sp), 0.92 * np.sin(th_sp)])
+            pos[idx_i] = fam_centers[fm] + r_sp * np.array([1.06 * np.cos(th_sp), 0.94 * np.sin(th_sp)])
 
     edges = [(i, j) for i in range(n) for j in range(i + 1, n) if sim84[i, j] >= 0.50]
-    for _ in range(45):
+    for _ in range(55):
         disp = np.zeros_like(pos)
         for i in range(n):
             diff = pos[i] - pos
             dist = np.linalg.norm(diff, axis=1)
-            close = (dist > 0) & (dist < 0.028)
+            close = (dist > 0) & (dist < 0.035)
             if np.any(close):
-                disp[i] += np.sum(((0.028 - dist[close])[:, None] * 0.36) * (diff[close] / dist[close][:, None]), axis=0)
-            disp[i] += 0.12 * (fam_centers[fams[i]] - pos[i])
+                disp[i] += np.sum(((0.035 - dist[close])[:, None] * 0.42) * (diff[close] / dist[close][:, None]), axis=0)
+            disp[i] += 0.08 * (fam_centers[fams[i]] - pos[i])
         for i, j in edges:
             dvec = pos[j] - pos[i]
-            disp[i] += 0.045 * dvec
-            disp[j] -= 0.045 * dvec
-        pos += np.clip(disp, -0.008, 0.008)
-        pos[:, 0] = np.clip(pos[:, 0], 0.070, 0.558)
-        pos[:, 1] = np.clip(pos[:, 1], 0.175, 0.800)
+            disp[i] += 0.018 * dvec
+            disp[j] -= 0.018 * dvec
+        pos += np.clip(disp, -0.009, 0.009)
+        pos[:, 0] = np.clip(pos[:, 0], 0.068, 0.565)
+        pos[:, 1] = np.clip(pos[:, 1], 0.170, 0.815)
 
-    ax.text(0.16, 0.94, r"$\max \sum u_i x_i$", fontsize=10.6, fontweight="bold", color="#0F4D92", ha="center", va="top")
-    ax.text(0.44, 0.94, r"$x_i + x_j \leq 1\;\;(\mathcal{E}_{\mathrm{sim}})$", fontsize=10.6, fontweight="bold", color="#BE123C", ha="center", va="top")
+    # Soft translucent family territory halos
+    for fm, idxs in by_fam.items():
+        draw_smooth_community_halo(ax, pos[idxs], FAM_COLORS[fm], pad=0.027, alpha=0.10)
+
+    ax.text(0.16, 0.945, r"$\max \sum u_i x_i$", fontsize=10.6, fontweight="bold", color="#0F4D92", ha="center", va="top")
+    ax.text(0.44, 0.945, r"$x_i + x_j \leq 1\;\;(\mathcal{E}_{\mathrm{sim}})$", fontsize=10.6, fontweight="bold", color="#BE123C", ha="center", va="top")
 
     sel_mask = g84_df["selected"].to_numpy(dtype=bool)
     for i, j in edges:
@@ -532,57 +587,59 @@ def draw_milp_conflict_panel(ax, g84_df: pd.DataFrame, sim84: np.ndarray) -> Non
             [pos[i, 0], pos[j, 0]], [pos[i, 1], pos[j, 1]],
             color="#F43F5E" if touches_sel else "#FDA4AF",
             lw=1.05 if touches_sel else 0.75,
-            ls=(0, (2.4, 1.6)),
-            alpha=0.70 if touches_sel else 0.45,
+            ls=(0, (2.2, 1.5)),
+            alpha=0.68 if touches_sel else 0.48,
             zorder=2,
         )
 
     pruned_idx = np.flatnonzero(~sel_mask)
-    ax.scatter(pos[pruned_idx, 0], pos[pruned_idx, 1], s=44, facecolor="white", edgecolor="#94A3B8", lw=1.0, zorder=3)
+    ax.scatter(pos[pruned_idx, 0], pos[pruned_idx, 1], s=42, facecolor="white", edgecolor="#94A3B8", lw=1.0, zorder=3)
 
     dids = g84_df["design_id"].tolist()
     u_vals = g84_df["u"].to_numpy(dtype=float)
     hero_tags = {
-        "boltz2_core_L96_b011_r0__mpnn_surf_6": ("Lead C1", (24, 14), "#0F4D92"),
-        "il7ra_wide_L92_rank_1": ("C42", (-26, 22), "#047857"),
-        "bindcraft_il7ra_s42_b1_d7": ("C26", (16, -18), "#6D28D9"),
-        "boltz2_core_L80_b002_r0__ng_14": ("C2", (-24, -18), "#B45309"),
+        cid_to_did[1]:  ("Lead C1", (24, -18), "#0F4D92"),
+        cid_to_did[42]: ("C42",     (-24, 22), "#047857"),
+        cid_to_did[26]: ("C26",     (0, 23),   "#6D28D9"),
+        cid_to_did[2]:  ("C2",      (-26, -16), "#B45309"),
     }
     for i in np.flatnonzero(sel_mask):
         did_i = dids[i]
         fcol = FAM_COLORS[fams[i]]
-        if did_i == "boltz2_core_L96_b011_r0__mpnn_surf_6":
-            ax.scatter([pos[i, 0]], [pos[i, 1]], s=230, marker="*", facecolor="#0F4D92", edgecolor="#E69F00", lw=1.4, zorder=6)
+        if did_i == cid_to_did[1]:
+            ax.scatter([pos[i, 0]], [pos[i, 1]], s=235, marker="*", facecolor="#0F4D92", edgecolor="#E69F00", lw=1.4, zorder=6)
         else:
-            sz = 68 + 95 * np.clip((u_vals[i] - 0.78) / 0.10, 0.0, 1.0)
+            sz = 68 + 90 * np.clip((u_vals[i] - 0.78) / 0.10, 0.0, 1.0)
             ax.scatter([pos[i, 0]], [pos[i, 1]], s=sz, facecolor=fcol, edgecolor="#0F172A", lw=0.95, zorder=5)
         if did_i in hero_tags:
             hlbl, (dx_h, dy_h), hcol = hero_tags[did_i]
+            ha_h = "center" if abs(dx_h) <= 6 else ("left" if dx_h > 0 else "right")
             ann = ax.annotate(
                 hlbl, xy=(float(pos[i, 0]), float(pos[i, 1])),
                 xytext=(dx_h, dy_h), textcoords="offset points",
                 fontsize=9.8, fontweight="bold", color=hcol,
-                ha="left" if dx_h > 0 else "right", va="center",
-                arrowprops={"arrowstyle": "-", "lw": 1.0, "color": hcol}, zorder=7,
+                ha=ha_h, va="center",
+                arrowprops={"arrowstyle": "-", "lw": 1.05, "color": hcol}, zorder=7,
             )
             ann.set_path_effects(fx_w)
 
     for txt_f, fx_p, fy_p, fc_p in (
-        ("PXDesign", 0.21, 0.750, "#1D69A6"),
-        ("Boltz-2", 0.41, 0.835, "#009E73"),
-        ("Surface", 0.39, 0.130, "#B45309"),
-        ("BindCraft", 0.52, 0.305, "#6D28D9"),
-        ("RFd3", 0.11, 0.170, "#C0392B"),
+        ("PXDesign", 0.23, 0.695, "#1D69A6"),
+        ("Boltz-2", 0.41, 0.840, "#009E73"),
+        ("Protenix", 0.53, 0.750, "#2563EB"),
+        ("Surface", 0.39, 0.118, "#B45309"),
+        ("BindCraft", 0.53, 0.355, "#6D28D9"),
+        ("RFd3", 0.11, 0.145, "#C0392B"),
     ):
         tf = ax.text(fx_p, fy_p, txt_f, fontsize=9.8, fontweight="bold", color=fc_p, ha="center", va="center", zorder=7)
         tf.set_path_effects(fx_w)
 
-    ax.scatter([0.070], [0.055], s=60, facecolor="#0F4D92", edgecolor="#0F172A", lw=0.9, zorder=5)
-    ax.text(0.088, 0.055, r"$x_i = 1$ (20)", fontsize=9.8, fontweight="bold", color=F4P["ink"], ha="left", va="center")
-    ax.scatter([0.265], [0.055], s=44, facecolor="white", edgecolor="#94A3B8", lw=1.0, zorder=5)
-    ax.text(0.283, 0.055, r"$x_i = 0$", fontsize=9.8, color="#475569", ha="left", va="center")
-    ax.plot([0.400, 0.432], [0.055, 0.055], color="#F43F5E", lw=1.25, ls=(0, (2.4, 1.6)))
-    ax.text(0.440, 0.055, rf"$\mathcal{{E}}_{{\mathrm{{sim}}}}$ ({len(edges)})", fontsize=9.8, color="#BE123C", ha="left", va="center")
+    ax.scatter([0.068], [0.045], s=60, facecolor="#0F4D92", edgecolor="#0F172A", lw=0.9, zorder=5)
+    ax.text(0.086, 0.045, r"$x_i = 1$ (20)", fontsize=9.8, fontweight="bold", color=F4P["ink"], ha="left", va="center")
+    ax.scatter([0.265], [0.045], s=44, facecolor="white", edgecolor="#94A3B8", lw=1.0, zorder=5)
+    ax.text(0.283, 0.045, r"$x_i = 0$", fontsize=9.8, color="#475569", ha="left", va="center")
+    ax.plot([0.400, 0.432], [0.045, 0.045], color="#F43F5E", lw=1.25, ls=(0, (2.4, 1.6)))
+    ax.text(0.440, 0.045, rf"$\mathcal{{E}}_{{\mathrm{{sim}}}}$ ({len(edges)})", fontsize=9.8, color="#BE123C", ha="left", va="center")
 
 
 def build() -> None:
@@ -613,12 +670,12 @@ def build() -> None:
     exp_merged, ours_51 = load_consensus_peak_tables()
     x_triad, y_clamp = load_c1_md_reaction_coords()
 
-    # Spacious 10.0 x 16.4 in 4-tier portrait mosaic -> 35-50% larger rendered fonts on GitHub!
-    fig = plt.figure(figsize=(10.0, 16.4), dpi=300, facecolor="white")
+    # Flagship 10.2 x 16.6 in 4-tier asymmetric portrait mosaic
+    fig = plt.figure(figsize=(10.2, 16.6), dpi=300, facecolor="white")
     gs_outer = fig.add_gridspec(
         4, 1,
-        height_ratios=[1.16, 1.00, 1.08, 0.98],
-        left=0.078, right=0.972, top=0.966, bottom=0.042,
+        height_ratios=[1.18, 1.04, 1.08, 1.00],
+        left=0.076, right=0.972, top=0.966, bottom=0.042,
         hspace=0.31,
     )
 
@@ -628,42 +685,55 @@ def build() -> None:
     draw_frameless_workflow(fig, gs_outer[0])
 
     # ==================================================================
-    # Tier 2 (Asymmetric 42% : 58%): Polar Core-Lock Spatial Mask (B)
-    #                                + 0-1 MILP Conflict Network (C)
+    # Tier 2 (Asymmetric 41% : 59%): Circos-Polar Spatial Core-Lock Map (B)
+    #                                + Community-Halo MILP Network (C)
     # ==================================================================
-    gs_t2 = gs_outer[1].subgridspec(1, 2, width_ratios=[0.94, 1.32], wspace=0.20)
+    gs_t2 = gs_outer[1].subgridspec(1, 2, width_ratios=[0.92, 1.34], wspace=0.20)
 
-    # --- Panel B: De-cluttered 2D Polar Concentric Core-Lock Mask (Lead C1) ---
+    # --- Panel B: Circos-Polar H1-H4 Helix & < 8.0 A Spatial Core-Lock Map ---
     ax_b = fig.add_subplot(gs_t2[0, 0])
     ax_b.set_aspect("equal")
-    r_lim = 23.5
+    r_lim = 25.8
     ax_b.set_xlim(-r_lim, r_lim)
     ax_b.set_ylim(-r_lim, r_lim)
     ax_b.set_axis_off()
-    panel_hdr(ax_b, "B", "Core-lock spatial mask", x_let=-0.11, x_tit=0.02, y=1.07)
+    panel_hdr(ax_b, "B", "Core-lock spatial mask", x_let=-0.10, x_tit=0.02, y=1.07)
 
-    ax_b.add_patch(Circle((0, 0), 21.0, facecolor="#F0FDF4", edgecolor="#CBD5E1", lw=0.9, alpha=0.70, zorder=0))
-    ax_b.add_patch(Circle((0, 0), 8.0, facecolor="#EFF6FF", edgecolor="#0F4D92", lw=1.65, ls=(0, (3.2, 1.6)), zorder=1))
+    # Outer solvent shell disk + inner < 8.0 A locked core disk
+    ax_b.add_patch(Circle((0, 0), 20.3, facecolor="#F0FDF4", edgecolor="#CBD5E1", lw=0.9, alpha=0.72, zorder=0))
+    ax_b.add_patch(Circle((0, 0), 14.1, fill=False, edgecolor="#CBD5E1", lw=0.75, ls=":", zorder=1))
+    ax_b.add_patch(Circle((0, 0), 8.0, facecolor="#EFF6FF", edgecolor="#0F4D92", lw=1.7, ls=(0, (3.2, 1.6)), zorder=1))
     ax_b.scatter([0], [0], s=85, marker="P", color="#B45309", edgecolor="white", lw=0.8, zorder=6)
 
-    ax_b.text(0.6, 21.3, "20 Å", fontsize=9.6, fontweight="bold", color="#64748B", ha="left", va="bottom")
-    t_lk = ax_b.text(6.2, 6.2, "8.0 Å", fontsize=9.8, fontweight="bold", color="#0F4D92", ha="left", va="bottom", zorder=7)
+    # Outer Circos alpha-helix architecture ring (H1-H4 of Lead C1, 1-96 aa)
+    ax_b.add_patch(Wedge((0, 0), 23.25, 0, 360, width=1.4, facecolor="#E2E8F0", edgecolor="none", alpha=0.72, zorder=2))
+    h_spans = [("H1", 4, 24, "#0F4D92"), ("H2", 29, 48, "#1D69A6"), ("H3", 53, 72, "#1D69A6"), ("H4", 76, 94, "#0F4D92")]
+    for h_lbl, hs, he, h_col in h_spans:
+        th1_deg = 360.0 * (hs / 96.0)
+        th2_deg = 360.0 * (he / 96.0)
+        ax_b.add_patch(Wedge((0, 0), 24.45, th1_deg, th2_deg, width=3.55, facecolor=h_col, edgecolor="white", lw=0.9, zorder=3))
+        tm_rad = np.deg2rad(0.5 * (th1_deg + th2_deg))
+        ax_b.text(22.55 * np.cos(tm_rad), 22.55 * np.sin(tm_rad), h_lbl, fontsize=8.2, fontweight="bold", color="white", ha="center", va="center", zorder=5)
+
+    t_lk = ax_b.text(6.1, 6.1, "8.0 Å", fontsize=9.6, fontweight="bold", color="#0F4D92", ha="left", va="bottom", zorder=7)
     t_lk.set_path_effects(fx_w)
 
     for ang_deg in range(0, 360, 60):
         ar = np.deg2rad(ang_deg)
-        ax_b.plot([8.0 * np.cos(ar), 21.0 * np.cos(ar)], [8.0 * np.sin(ar), 21.0 * np.sin(ar)], color="#E2E8F0", lw=0.7, zorder=0)
+        ax_b.plot([8.0 * np.cos(ar), 20.3 * np.cos(ar)], [8.0 * np.sin(ar), 20.3 * np.sin(ar)], color="#E2E8F0", lw=0.7, zorder=0)
 
     for resi_m, d_rec, _d_epi, is_mut in c1_mask_rows:
         th = 2.0 * np.pi * (resi_m / 96.0)
-        rr = min(d_rec, 20.4)
+        rr = min(d_rec, 19.4)
         px_r, py_r = rr * np.cos(th), rr * np.sin(th)
         if is_mut:
+            # Radial golden spoke from mutation site out to the H1-H4 sequence track!
+            ax_b.plot([px_r, 20.9 * np.cos(th)], [py_r, 20.9 * np.sin(th)], color="#D97706", lw=0.95, alpha=0.72, zorder=4)
             ax_b.scatter([px_r], [py_r], s=82, facecolor="#E69F00", edgecolor="#0F172A", lw=1.1, zorder=6)
         elif d_rec < 8.0:
             ax_b.scatter([px_r], [py_r], s=34, facecolor="#0F4D92", edgecolor="white", lw=0.5, alpha=0.92, zorder=4)
         else:
-            ax_b.scatter([px_r], [py_r], s=26, facecolor="#94A3B8", edgecolor="white", lw=0.4, alpha=0.62, zorder=3)
+            ax_b.scatter([px_r], [py_r], s=25, facecolor="#94A3B8", edgecolor="white", lw=0.4, alpha=0.60, zorder=3)
 
     ax_b.legend(
         handles=[
@@ -671,15 +741,18 @@ def build() -> None:
             Line2D([0], [0], marker="o", color="none", markerfacecolor="#E69F00", markeredgecolor="#0F172A", markersize=7.2, label="Shell mut. (10)"),
         ],
         loc="lower center", bbox_to_anchor=(0.5, -0.07), ncol=2, frameon=False,
-        fontsize=9.8, columnspacing=0.9, handletextpad=0.3,
+        fontsize=9.6, columnspacing=0.9, handletextpad=0.3,
     )
 
+    by_cid_51 = {int(r["cluster_id"]): r for _, r in ours_51.iterrows()}
+    cid_to_did = {cid_i: str(row_i["design_id"]) for cid_i, row_i in by_cid_51.items()}
+
     ax_c_milp = fig.add_subplot(gs_t2[0, 1])
-    draw_milp_conflict_panel(ax_c_milp, g84_df, sim84)
+    draw_milp_conflict_panel(ax_c_milp, g84_df, sim84, cid_to_did)
 
     # ==================================================================
     # Tier 3 (Reversed Asymmetric 58% : 42%): Consensus Peak & 3D Folds (D)
-    #                                         + 5-Predictor Radar (E)
+    #                                         + Shaded 5-Predictor Radar (E)
     # ==================================================================
     gs_t3 = gs_outer[2].subgridspec(1, 2, width_ratios=[1.34, 0.96], wspace=0.24)
 
@@ -709,20 +782,20 @@ def build() -> None:
     ax_d_pk.set_yticks([0.2, 0.4, 0.6, 0.8])
     ax_d_pk.set_xlabel("3-model mean ipSAE", fontsize=11.2, fontweight="bold")
     ax_d_pk.set_ylabel("3-model min ipSAE", fontsize=11.2, fontweight="bold")
-    panel_hdr(ax_d_pk, "D", "Consensus peak & 3D folds", x_let=-0.14, x_tit=0.0, y=1.065)
+    panel_hdr(ax_d_pk, "D", "Consensus peak & 3D complexes", x_let=-0.14, x_tit=0.0, y=1.065)
 
-    by_cid_51 = {int(r["cluster_id"]): r for _, r in ours_51.iterrows()}
-    for cid_k, fn_k, box_k, lbl_k, ecol_k, tcol_k, rad_k in (
-        (1,  "cpx_C1.png",  (0.015, 0.635, 0.235, 0.345), "Lead C1", "#0F4D92", "#0F4D92", -0.14),
-        (26, "cpx_C26.png", (0.270, 0.650, 0.235, 0.330), "C26",     "#7E579A", "#6B21A8", -0.14),
-        (42, "cpx_C42.png", (0.015, 0.275, 0.230, 0.335), "C42",     "#009E73", "#065F46",  0.12),
-        (2,  "cpx_C2.png",  (0.735, 0.025, 0.245, 0.340), "C2",      "#D97706", "#92400E",  0.15),
+    for cid_k, fn_k, box_k, lbl_k, ecol_k, tcol_k, rad_k, anc_k in (
+        (1,  "cpx_C1.png",  (0.015, 0.640, 0.235, 0.340), "Lead C1", "#0F4D92", "#0F4D92", -0.09, (0.240, 0.915)),
+        (26, "cpx_C26.png", (0.280, 0.535, 0.230, 0.325), "C26",     "#7E579A", "#6B21A8", -0.10, (0.500, 0.735)),
+        (42, "cpx_C42.png", (0.015, 0.265, 0.230, 0.335), "C42",     "#009E73", "#065F46",  0.11, (0.235, 0.445)),
+        (2,  "cpx_C2.png",  (0.735, 0.025, 0.245, 0.340), "C2",      "#D97706", "#92400E",  0.15, (0.840, 0.355)),
     ):
         rw_k = by_cid_51[cid_k]
         embed_rgba_3d_card(
             ax_d_pk, V2_ASSETS / fn_k, box_k, lbl_k, ecol_k, tcol_k,
             target_data=(float(rw_k["mean3"]), float(rw_k["min3"])),
             rad=rad_k,
+            anchor_axes=anc_k,
         )
 
     ax_d_pk.legend(
@@ -731,7 +804,7 @@ def build() -> None:
         borderpad=0.32, handlelength=1.0, labelspacing=0.22, fontsize=9.5,
     ).set_zorder(10)
 
-    # --- Panel E: Spacious 5-Predictor Polar Radar Pentagon ---
+    # --- Panel E: Shaded Concentric 5-Predictor Polar Pentagon Radar ---
     ax_e_rad = fig.add_subplot(gs_t3[0, 1])
     ax_e_rad.set_aspect("equal")
     ax_e_rad.set_xlim(-1.46, 1.46)
@@ -748,15 +821,14 @@ def build() -> None:
         rr = np.clip((vals - r_min) / (r_max - r_min), 0.06, 1.0)
         return np.column_stack([rr * np.cos(angles), rr * np.sin(angles)])
 
-    for lv in (0.75, 0.85, 0.95):
-        pts_ring = to_xy(np.full(len(pred_cols), lv))
-        ax_e_rad.add_patch(Polygon(pts_ring, closed=True, fill=False, edgecolor="#CBD5E1", lw=0.9, ls="--" if lv == 0.75 else "-", zorder=1))
-        if lv in (0.75, 0.95):
-            ax_e_rad.text(0.04, (lv - r_min) / (r_max - r_min) + 0.02, f"{lv:.2f}", fontsize=9.2, fontweight="bold", color="#64748B", ha="left", va="bottom")
+    # Subtle alternating concentric pentagon shading
+    ax_e_rad.add_patch(Polygon(to_xy(np.full(5, 0.95)), closed=True, facecolor="#F8FAFC", edgecolor="#CBD5E1", lw=0.9, zorder=0))
+    ax_e_rad.add_patch(Polygon(to_xy(np.full(5, 0.85)), closed=True, facecolor="white", edgecolor="#CBD5E1", lw=0.8, zorder=0))
+    ax_e_rad.add_patch(Polygon(to_xy(np.full(5, 0.75)), closed=True, facecolor="#F8FAFC", edgecolor="#94A3B8", lw=1.1, ls=(0, (3.0, 1.8)), zorder=1))
 
     for ang, lbl in zip(angles, pred_lbls):
         ax_e_rad.plot([0, np.cos(ang)], [0, np.sin(ang)], color="#CBD5E1", lw=0.9, zorder=1)
-        ax_e_rad.text(1.24 * np.cos(ang), 1.20 * np.sin(ang), lbl, fontsize=10.2, fontweight="bold", color=F4P["ink"], ha="center", va="center")
+        ax_e_rad.text(1.25 * np.cos(ang), 1.21 * np.sin(ang), lbl, fontsize=10.2, fontweight="bold", color=F4P["ink"], ha="center", va="center")
 
     mat_p = sel_df[pred_cols].to_numpy(dtype=float)
     q25_p, q50_p, q75_p = np.percentile(mat_p, [25, 50, 75], axis=0)
@@ -776,7 +848,13 @@ def build() -> None:
 
     ax_e_rad.add_patch(Polygon(xy_c1, closed=True, facecolor="#0F4D92", alpha=0.14, edgecolor="none", zorder=4))
     ax_e_rad.add_patch(Polygon(xy_c1, closed=True, fill=False, edgecolor="#0F4D92", lw=2.4, zorder=5))
-    ax_e_rad.scatter(xy_c1[:, 0], xy_c1[:, 1], s=60, marker="*", facecolor="#0F4D92", edgecolor="#E69F00", lw=0.8, zorder=6)
+    ax_e_rad.scatter(xy_c1[:, 0], xy_c1[:, 1], s=64, marker="*", facecolor="#0F4D92", edgecolor="#E69F00", lw=0.85, zorder=6)
+
+    # Collision-free radial scale labels placed in clean interior/outer positions
+    t_r75 = ax_e_rad.text(0.0, -0.20, "0.75", fontsize=8.9, fontweight="bold", color="#64748B", ha="center", va="center", zorder=7)
+    t_r75.set_path_effects(fx_w)
+    t_r95 = ax_e_rad.text(-0.34, 0.88, "0.95", fontsize=8.9, fontweight="bold", color="#64748B", ha="right", va="center", zorder=7)
+    t_r95.set_path_effects(fx_w)
 
     ax_e_rad.legend(
         handles=[
@@ -790,17 +868,17 @@ def build() -> None:
 
     # ==================================================================
     # Tier 4 (Asymmetric 52% : 48%): 10 ns MD Stability Raincloud (F)
-    #                                + 2D Boltzmann Free-Energy Basin (G)
+    #                                + Pure-White-Fade Boltzmann Basin (G)
     # ==================================================================
     gs_t4 = gs_outer[3].subgridspec(1, 2, width_ratios=[1.08, 1.00], wspace=0.27)
 
-    # --- Panel F: 10 ns Explicit-Solvent MD Raincloud + Transparent 3D Monomer Fold ---
+    # --- Panel F: 10 ns Explicit-Solvent MD Raincloud + Clean Floating 3D Lead C1 ---
     ax_f_md = fig.add_subplot(gs_t4[0, 0])
     despine(ax_f_md, grid=True)
     ax_f_md.yaxis.grid(False)
-    ax_f_md.axvspan(0.35, 2.00, color="#F0FDF4", alpha=0.68, zorder=0)
-    ax_f_md.axvline(2.00, color="#047857", lw=1.25, ls=(0, (3.0, 1.6)), zorder=2)
-    ax_f_md.text(1.96, 2.43, "< 2.0 Å", fontsize=10.0, fontweight="bold", color="#047857", ha="right", va="bottom")
+    ax_f_md.axvspan(0.35, 2.00, color="#F0FDF4", alpha=0.65, zorder=0)
+    ax_f_md.axvline(2.00, color="#047857", lw=1.3, ls=(0, (3.0, 1.6)), zorder=2)
+    ax_f_md.text(1.96, 2.45, "< 2.0 Å", fontsize=10.0, fontweight="bold", color="#047857", ha="right", va="bottom")
 
     tiers = [
         ("Last 2 ns", "md_binder_rmsd_last2ns_A", "#3B82F6"),
@@ -808,9 +886,12 @@ def build() -> None:
         ("Core Cα", "md_binder_internal_rmsd_A", "#0F4D92"),
     ]
     rng_e = np.random.default_rng(42)
-    xg = np.linspace(0.40, 2.25, 160)
     for yi, (_tlbl, col_m, col_v) in enumerate(tiers):
         vals = sel_df[col_m].to_numpy(dtype=float)
+        # Truncate KDE support cleanly around 95th-percentile span so tails never touch the 3D protein!
+        x_lo_k = max(0.42, float(vals.min()) - 0.22)
+        x_hi_k = min(1.54, float(np.percentile(vals, 95)) + 0.22)
+        xg = np.linspace(x_lo_k, x_hi_k, 140)
         kde = gaussian_kde(vals, bw_method=0.42)
         dens = kde(xg)
         dens = 0.40 * dens / max(dens.max(), 1e-6)
@@ -823,25 +904,33 @@ def build() -> None:
 
         v_c1 = float(sel_df.loc[sel_df["cluster_raw"].eq(1), col_m].iloc[0])
         v_c42 = float(sel_df.loc[sel_df["cluster_raw"].eq(42), col_m].iloc[0])
-        ax_f_md.scatter([v_c1], [yi + 0.04], s=115, marker="*", facecolor="#0F4D92", edgecolor="#E69F00", lw=1.0, zorder=6)
-        ax_f_md.scatter([v_c42], [yi + 0.04], s=40, marker="o", facecolor="#009E73", edgecolor="white", lw=0.8, zorder=6)
+        ax_f_md.scatter([v_c1], [yi + 0.04], s=118, marker="*", facecolor="#0F4D92", edgecolor="#E69F00", lw=1.0, zorder=6)
+        ax_f_md.scatter([v_c42], [yi + 0.04], s=42, marker="o", facecolor="#009E73", edgecolor="white", lw=0.8, zorder=6)
 
-    ins_c1 = ax_f_md.inset_axes([0.62, 0.42, 0.27, 0.48], zorder=5)
+    ins_c1 = ax_f_md.inset_axes([0.665, 0.34, 0.265, 0.54], zorder=5)
     ins_c1.patch.set_alpha(0.0)
     ins_c1.set_axis_off()
     ins_c1.imshow(load_protein_rgba(THUMBS / "C1.png", pad=4), interpolation="lanczos")
-    t_c1f = ax_f_md.text(0.755, 0.38, "Lead C1", transform=ax_f_md.transAxes, fontsize=9.8, fontweight="bold", color="#0F4D92", ha="center", va="top", zorder=6)
+    t_c1f = ax_f_md.text(0.7975, 0.30, "Lead C1", transform=ax_f_md.transAxes, fontsize=9.8, fontweight="bold", color="#0F4D92", ha="center", va="top", zorder=6)
     t_c1f.set_path_effects(fx_w)
+
+    ax_f_md.legend(
+        handles=[
+            Line2D([0], [0], marker="*", color="none", markerfacecolor="#0F4D92", markeredgecolor="#E69F00", markersize=8.5, label="Lead C1"),
+            Line2D([0], [0], marker="o", color="none", markerfacecolor="#009E73", markeredgecolor="white", markersize=6.5, label="C42"),
+        ],
+        loc="upper left", bbox_to_anchor=(0.01, 0.99), frameon=False, fontsize=9.2, handletextpad=0.25, labelspacing=0.2,
+    )
 
     ax_f_md.set_yticks([0, 1, 2])
     ax_f_md.set_yticklabels([t[0] for t in tiers], fontsize=10.2, fontweight="bold")
-    ax_f_md.set_xlim(0.42, 2.28)
+    ax_f_md.set_xlim(0.42, 2.24)
     ax_f_md.set_xticks([0.5, 1.0, 1.5, 2.0])
-    ax_f_md.set_ylim(-0.36, 2.62)
+    ax_f_md.set_ylim(-0.36, 2.64)
     ax_f_md.set_xlabel("Binder Cα RMSD (Å)", fontsize=11.2, fontweight="bold")
     panel_hdr(ax_f_md, "F", "10 ns MD stability", x_let=-0.22, x_tit=0.0, y=1.065)
 
-    # --- Panel G: Adapted Fig 3E — 10 ns MD 2D Boltzmann Free-Energy Surface (Delta G) ---
+    # --- Panel G: Pure-White-Fade 2D Boltzmann Free-Energy Basin (Delta G) + Colorbar ---
     gs_g = gs_t4[0, 1].subgridspec(2, 2, height_ratios=[0.18, 0.82], width_ratios=[0.83, 0.17], hspace=0.05, wspace=0.05)
     ax_gt = fig.add_subplot(gs_g[0, 0])
     ax_gm = fig.add_subplot(gs_g[1, 0], sharex=ax_gt)
@@ -849,29 +938,41 @@ def build() -> None:
 
     x_lo, x_hi = max(2.4, float(x_triad.min()) - 0.35), min(4.8, float(x_triad.max()) + 0.40)
     y_lo, y_hi = max(2.1, float(y_clamp.min()) - 0.35), min(4.7, float(y_clamp.max()) + 0.45)
-    gx_g, gy_g = np.mgrid[x_lo:x_hi:90j, y_lo:y_hi:90j]
+    gx_g, gy_g = np.mgrid[x_lo:x_hi:100j, y_lo:y_hi:100j]
     kde_fe = gaussian_kde(np.vstack([x_triad, y_clamp]), bw_method=0.34)
     pz = kde_fe(np.vstack([gx_g.ravel(), gy_g.ravel()])).reshape(gx_g.shape)
-    pz = np.maximum(pz / max(float(pz.max()), 1e-12), 1e-3)
+    pz = np.maximum(pz / max(float(pz.max()), 1e-12), 1e-4)
     dg_kbt = -np.log(pz)
 
-    cmap_fe = LinearSegmentedColormap.from_list("boltz_fe", ["#0B2545", "#1D4ED8", "#38BDF8", "#BAE6FD", "#F8FAFC"])
-    levels_fe = [0.0, 0.5, 1.0, 1.6, 2.3, 3.2, 4.2]
-    ax_gm.contourf(gx_g, gy_g, np.clip(dg_kbt, 0.0, 4.19), levels=levels_fe, cmap=cmap_fe, alpha=0.86, zorder=1)
-    ax_gm.contour(gx_g, gy_g, dg_kbt, levels=[0.5, 1.2, 2.2, 3.2], colors="#0F172A", linewidths=0.65, alpha=0.46, zorder=2)
+    # Fade high Delta G seamlessly into PURE WHITE (#FFFFFF) so the basin glows organically!
+    cmap_fe = LinearSegmentedColormap.from_list("boltz_fe_w", ["#0B2545", "#1D4ED8", "#38BDF8", "#BAE6FD", "#EFF6FF", "#FFFFFF"])
+    norm_fe = Normalize(vmin=0.0, vmax=4.0)
+    levels_fe = [0.0, 0.4, 0.85, 1.35, 1.95, 2.65, 3.4, 4.0]
+    ax_gm.contourf(gx_g, gy_g, np.clip(dg_kbt, 0.0, 3.99), levels=levels_fe, cmap=cmap_fe, norm=norm_fe, alpha=0.95, zorder=1)
+    ax_gm.contour(gx_g, gy_g, dg_kbt, levels=[0.5, 1.2, 2.1, 3.1], colors="#1E3A8A", linewidths=0.65, alpha=0.42, zorder=2)
     ax_gm.scatter(x_triad[::2], y_clamp[::2], s=10, facecolor="white", edgecolor="#0F4D92", lw=0.45, alpha=0.65, zorder=3)
 
     min_idx = np.unravel_index(np.argmin(dg_kbt), dg_kbt.shape)
     mx_fe, my_fe = float(gx_g[min_idx]), float(gy_g[min_idx])
-    ax_gm.scatter([mx_fe], [my_fe], s=160, marker="*", facecolor="#E69F00", edgecolor="#0B2545", lw=1.1, zorder=6)
+    ax_gm.scatter([mx_fe], [my_fe], s=170, marker="*", facecolor="#E69F00", edgecolor="#0B2545", lw=1.15, zorder=6)
     tw = ax_gm.annotate(
-        "< 1 kBT", xy=(mx_fe, my_fe), xytext=(14, 15), textcoords="offset points",
+        r"$<1\ k_{\mathrm{B}}T$", xy=(mx_fe, my_fe), xytext=(18, 18), textcoords="offset points",
         fontsize=10.0, fontweight="bold", color="#0B2545",
-        arrowprops={"arrowstyle": "-", "lw": 1.0, "color": "#0B2545"}, zorder=7,
+        arrowprops={"arrowstyle": "-", "lw": 1.05, "color": "#0B2545"}, zorder=7,
     )
     tw.set_path_effects(fx_w)
 
-    despine(ax_gm, grid=False)
+    # Sleek embedded horizontal Delta G colorbar in upper-right open corner of ax_gm
+    cax_g = ax_gm.inset_axes([0.55, 0.90, 0.41, 0.048], zorder=8)
+    cb_g = fig.colorbar(plt.cm.ScalarMappable(norm=norm_fe, cmap=cmap_fe), cax=cax_g, orientation="horizontal")
+    cax_g.grid(False)
+    cb_g.outline.set_linewidth(0.75)
+    cb_g.outline.set_edgecolor("#94A3B8")
+    cb_g.set_ticks([0, 2, 4])
+    cb_g.ax.tick_params(labelsize=8.6, length=2.0, pad=1.5)
+    cax_g.text(-0.08, 0.5, r"$\Delta G$ ($k_{\mathrm{B}}T$)", transform=cax_g.transAxes, fontsize=8.8, fontweight="bold", color=F4P["ink"], ha="right", va="center")
+
+    despine(ax_gm, grid=True)
     ax_gm.set_xlim(x_lo, x_hi)
     ax_gm.set_ylim(y_lo, y_hi)
     ax_gm.set_xticks([2.8, 3.2, 3.6, 4.0])
@@ -881,14 +982,14 @@ def build() -> None:
 
     xx_gt = np.linspace(x_lo, x_hi, 120)
     dgt = gaussian_kde(x_triad, bw_method=0.32)(xx_gt)
-    ax_gt.fill_between(xx_gt, 0, dgt, color="#1D4ED8", alpha=0.30)
+    ax_gt.fill_between(xx_gt, 0, dgt, color="#1D4ED8", alpha=0.28)
     ax_gt.plot(xx_gt, dgt, color="#0B2545", lw=1.25)
     ax_gt.set_axis_off()
     panel_hdr(ax_gt, "G", "MD free energy (ΔG)", x_let=-0.22, x_tit=0.0, y=1.26)
 
     yy_gr = np.linspace(y_lo, y_hi, 120)
     dgr = gaussian_kde(y_clamp, bw_method=0.32)(yy_gr)
-    ax_gr.fill_betweenx(yy_gr, 0, dgr, color="#0284C7", alpha=0.30)
+    ax_gr.fill_betweenx(yy_gr, 0, dgr, color="#0284C7", alpha=0.28)
     ax_gr.plot(dgr, yy_gr, color="#0B2545", lw=1.25)
     ax_gr.set_axis_off()
 
