@@ -481,10 +481,10 @@ def draw_frameless_workflow(fig, gs_slot) -> None:
     ax.plot([0.008, 0.985], [0.915, 0.915], color="#D4D4D8", lw=0.80, zorder=1)
 
     steps = [
-        (0.008, "1. 0-Cys generation"),
-        (0.276, "2. Core-locked redesign"),
-        (0.544, "3. MD & 9XEA dimer"),
-        (0.790, "4. MILP portfolio (20)"),
+        (0.004, "1. 0-Cys library (3,513)"),
+        (0.268, "2. Core-lock & 4-model gate"),
+        (0.538, "3. AF2-IG, MD & 9XEA"),
+        (0.794, "4. 0–1 MILP panel (20)"),
     ]
     for sx, stit in steps:
         t_st = ax.text(sx, 0.955, stit, fontsize=10.8, fontweight="normal", color=F4P["ink"], ha="left", va="center", zorder=7)
@@ -563,9 +563,9 @@ def draw_frameless_workflow(fig, gs_slot) -> None:
         tq.set_path_effects(fx_w)
 
     arrows = [
-        (0.214, 0.272, "3,513 → 393"),
-        (0.490, 0.542, "393 → 84"),
-        (0.725, 0.780, "84 → 53 → 20"),
+        (0.214, 0.272, "3,513 → 528"),
+        (0.490, 0.542, "528 → 84 → 53"),
+        (0.728, 0.784, "53 → 20"),
     ]
     for ax0, ax1, atxt in arrows:
         ax.add_patch(

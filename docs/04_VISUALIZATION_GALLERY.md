@@ -7,7 +7,7 @@
 ## 1. 主图与方法图子图定量说明及原子级测量
 
 ### 图 1 | `main_fig0_pipeline_architecture.png`（A–I）
-- **面板 A**：四阶段计算设计与多级筛选流程，依次展示无半胱氨酸初始库生成（`n = 3,513 → 393`）、`< 8.0 Å` 界面核心冻结下的 `≥ 8.0 Å` 远端表面精修（`393 → 84`）、10 ns 显式溶剂 MD 与 `9XEA` 全长跨膜二聚体膜面相容性校验（`84 → 53`，距膜外叶 `+55.4 Å`）及 `0–1 MILP` 多样性约束优选（`n = 20`）。
+- **面板 A**：四阶段计算设计与多级筛选流程，依次展示无半胱氨酸初始库生成与初筛（`3,513 → 528`）、`< 8.0 Å` 核心锁定精修与四模型一致筛选及聚类（`528 → 84 → 53`）、`AF2-initial-guess`（`50/53`）、10 ns 显式溶剂 MD 与 `9XEA` 跨膜二聚体膜面净空校验（`+55.4 Å`）以及 `0–1 MILP` 组合优选（`53 → 20`）。
 - **面板 B–C**：先导分子 `Lead C1`（`96 aa`，`H1–H4` 四螺旋束）中 `< 8.0 Å` 固定界面核心与 10 个 `≥ 8.0 Å` 远端精修位点的径向空间分布（B），以及 84 个四模型达标候选在成对全局序列一致性 `≥ 50%` 互斥约束（143 条冲突边）下的独立集优选网络 `G = (P, E_sim)`（C）。
 - **面板 D–E**：20 个入选分子经完全连锁层次聚类排序的 `20 × 20` 成对全局序列一致性下三角矩阵及相对无约束贪心前 20 名的 190 对序列差异度分布对比（D，入选组差异度 `52%–80%`，中位数 `68%`）；统一物理比例尺下按四螺旋束（`4H`，`n = 10`，`70–96 aa`）与三螺旋束（`3H`，`n = 10`，`62–92 aa`）分组排列的全部 20 个预测单体主链结构（E）。
 - **面板 F–I**：51 个非冗余簇与 20 个入选分子在三模型（`ESMFold2`、`Protenix`、`Boltz-2`）`ipSAE` 均值–最小值空间的分布及四个代表复合物结构（F）；五种独立结构预测模型上的跨模型置信度中位数与四分位区间（G）；`310 K`、`0.15 M NaCl`（`Amber14/TIP3P`）下 10 ns 显式溶剂 MD 的螺旋核心、全程均值与末 2 ns 骨架 `Cα RMSD` 分布（H，全部 `< 2.0 Å`；逐分子统计见 [`md_summary.csv`](../runs/portfolio_nov30/p1_md_openmm/md_summary.csv)）；以及 `Lead C1` 在热点三联体距离与极性钳制距离上的二维构象自由能投影（I，主势阱深度 `< 1 k_B T`）。
@@ -74,7 +74,9 @@
 | 图 2 | `docs/figures/main_fig1_evolution_ingenuity.png` | `docs/figures/main_fig1_evolution_ingenuity.pdf` |
 | 图 3 | `docs/figures/main_fig2_hero_atomic_binding.png` | `docs/figures/main_fig2_hero_atomic_binding.pdf` |
 | 图 4 | `docs/figures/main_fig3_peak_valley_map.png` | `docs/figures/main_fig3_peak_valley_map.pdf` |
-| 图 M1 | `docs/figures/method_fig_math_framework.png` | `docs/figures/method_fig_math_framework.pdf` |
+| 图 5 | `docs/figures/main_fig4_exclusion_analysis.png` | `docs/figures/main_fig4_exclusion_analysis.pdf` |
+| 图 M1 | `docs/figures/method_fig1_simplex_optimization.png` | `docs/figures/method_fig1_simplex_optimization.pdf` |
+| 图 M2 | `docs/figures/method_fig2_milp_selection.png` | `docs/figures/method_fig2_milp_selection.pdf` |
 | 图 S1 | `docs/figures/supplementary/supp_fig1_target_pdb_rationale.png` | `docs/figures/supplementary/supp_fig1_target_pdb_rationale.pdf` |
 | 图 S2 | `docs/figures/supplementary/supp_fig2_four_model_landscape.png` | `docs/figures/supplementary/supp_fig2_four_model_landscape.pdf` |
 | 图 S3 | `docs/figures/supplementary/supp_fig3_multipdb_receptor_plasticity.png` | `docs/figures/supplementary/supp_fig3_multipdb_receptor_plasticity.pdf` |

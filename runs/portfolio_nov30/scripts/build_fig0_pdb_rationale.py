@@ -113,14 +113,30 @@ def render_pymol() -> None:
 import sys
 sys.path.insert(0, r"{SCRIPT_DIR}")
 from pymol import cmd
-import f4p_style
-
 cmd.reinitialize()
 cmd.load(r"{SUPER}", "sup")
 cmd.hide("everything", "all")
 cmd.remove("hydro")
 cmd.dss("all")
-f4p_style.apply_studio_pymol_style(cmd, surface_transparency=0.45)
+cmd.bg_color("white")
+cmd.set("ray_opaque_background", 0)
+cmd.set("opaque_background", 0)
+cmd.set("ray_trace_mode", 0)
+cmd.set("ambient_occlusion_mode", 1)
+cmd.set("ambient_occlusion_scale", 12)
+cmd.set("ambient_occlusion_smooth", 10)
+cmd.set("light_count", 4)
+cmd.set("ambient", 0.42)
+cmd.set("direct", 0.55)
+cmd.set("reflect", 0.35)
+cmd.set("spec_reflect", 0.18)
+cmd.set("spec_power", 80)
+cmd.set("shininess", 18)
+cmd.set("ray_shadows", 0)
+cmd.set("depth_cue", 0)
+cmd.set("antialias", 2)
+cmd.set("orthoscopic", 1)
+cmd.set("transparency", 0.45)
 
 cmd.set("cartoon_fancy_helices", 1)
 cmd.set("cartoon_smooth_loops", 1)
@@ -145,8 +161,10 @@ cmd.color("c_apo_b", "chain E")
 cmd.color("c_holo",  "chain B")
 cmd.color("c_ant",   "chain C")
 cmd.color("c_tslp",  "chain D")
+cmd.cartoon("tube", "chain A+E+C+D")
+cmd.set("cartoon_tube_radius", 0.20, "sup")
 cmd.set("cartoon_transparency", 0.0, "chain B")
-cmd.set("cartoon_transparency", 0.32, "chain A+E+C+D")
+cmd.set("cartoon_transparency", 0.52, "chain A+E+C+D")
 
 cmd.show("cartoon", "chain L+M")
 cmd.hide("everything", "chain N")
@@ -169,7 +187,7 @@ view = "(chain A+B+E and resi 35-168) or chain L or chain M"
 cmd.center(view)
 cmd.zoom(view, 2.2)
 cmd.png(r"{RAY}", width=2800, height=1560, dpi=300, ray=1)
-f4p_style.tight_crop_png(r"{RAY}", pad=16, white_thresh=250)
+
 '''
     script = PANEL / "_supp_fig1_pymol_render.py"
     script.write_text(pymol_py)
@@ -191,7 +209,7 @@ def draw(metrics: pd.DataFrame) -> tuple[Path, Path]:
         width_ratios=[1.02, 1.08],
         height_ratios=[1.0, 1.08],
         left=0.075, right=0.980, top=0.915, bottom=0.092,
-        wspace=0.33, hspace=0.45,
+        wspace=0.40, hspace=0.46,
     )
     ax_a = fig.add_subplot(gs[0, 0])
     ax_b = fig.add_subplot(gs[0, 1])
@@ -225,18 +243,18 @@ def draw(metrics: pd.DataFrame) -> tuple[Path, Path]:
             zorder=5 if is_tpl else 3, alpha=0.92,
         )
 
-    ax_a.plot([2.185, 2.185], [46.5, 64.5], color="#71717A", lw=0.80, zorder=2)
-    ax_a.plot([2.170, 2.185], [46.5, 46.5], color="#71717A", lw=0.80, zorder=2)
-    ax_a.plot([2.170, 2.185], [64.5, 64.5], color="#71717A", lw=0.80, zorder=2)
-    ax_a.text(2.202, 55.5, "7OPB A–C /\n3UP1 B", fontsize=9.5, color=F4P["ink"], ha="left", va="center", linespacing=1.10)
+    ax_a.plot([2.210, 2.210], [47.0, 63.5], color="#71717A", lw=0.80, zorder=2)
+    ax_a.plot([2.192, 2.210], [47.0, 47.0], color="#71717A", lw=0.80, zorder=2)
+    ax_a.plot([2.192, 2.210], [63.5, 63.5], color="#71717A", lw=0.80, zorder=2)
+    ax_a.text(2.230, 55.5, "7OPB A–C\n3UP1 B", fontsize=9.3, color=F4P["ink"], ha="left", va="center", linespacing=1.12)
 
     callouts = [
-        ("3UP1", "A", "3UP1 A", 2.28, 25.0, F4P["ink"]),
-        ("5J11", "B", "5J11 B", 2.33, 103.0, F4P["ink"]),
-        ("3DI2", "B", "3DI2 B/D", 2.75, 24.0, F4P["ink"]),
-        ("3DI3", "B", "3DI3 B *", 2.50, 68.5, "#0F4D92"),
-        ("6P50", "C", "6P50 C", 2.48, 114.0, F4P["ink"]),
-        ("6P67", "K", "6P67 G–K", 2.53, 168.0, F4P["ink"]),
+        ("3UP1", "A", "3UP1 A", 2.34, 22.0, F4P["ink"]),
+        ("5J11", "B", "5J11 B", 2.34, 106.0, F4P["ink"]),
+        ("3DI2", "B", "3DI2 B/D", 2.74, 22.0, F4P["ink"]),
+        ("3DI3", "B", "3DI3 B *", 2.56, 68.5, "#0F4D92"),
+        ("6P50", "C", "6P50 C", 2.52, 122.0, F4P["ink"]),
+        ("6P67", "K", "6P67 G–K", 2.54, 174.0, F4P["ink"]),
     ]
     for pdb, chain, text, tx, ty, col in callouts:
         hit = xray[(xray["pdb_id"] == pdb) & (xray["il7ra_chain"] == chain)]

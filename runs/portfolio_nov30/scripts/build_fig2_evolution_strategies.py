@@ -1345,9 +1345,31 @@ def build() -> None:
     ax_e_bg.set_title("Outer-shell redesign", loc="left", pad=8, color="#262626", fontsize=12.2, fontweight="normal")
     panel_letter(ax_e_bg, "E", x=-0.042, y=1.04)
 
-    ins_e1 = ax_e_bg.inset_axes([0.025, 0.215, 0.45, 0.665], zorder=3)
+    ins_e1 = ax_e_bg.inset_axes([0.015, 0.215, 0.465, 0.665], zorder=3)
     ins_e1.patch.set_alpha(0.0)
     show_structure(ins_e1, images_rgba["c1"])
+    ih1, iw1 = images_rgba["c1"].shape[:2]
+    ins_e1.set_xlim(-iw1 * 0.04, iw1 * 1.32)
+    ins_e1.set_ylim(ih1 * 1.03, -ih1 * 0.03)
+    c1_callouts = [
+        ("Lys31",        (648.0, 122.0), (475.0,  95.0), "right"),
+        ("Glu30, Glu34", (678.0, 218.0), (1035.0, 145.0), "left"),
+        ("Lys38",        (728.0, 290.0), (1035.0, 252.0), "left"),
+        ("Glu75",        (812.0, 326.0), (1035.0, 348.0), "left"),
+        ("Lys46",        (760.0, 445.0), (1035.0, 452.0), "left"),
+        ("Glu56, Glu57", (898.0, 650.0), (1035.0, 628.0), "left"),
+        ("Lys3, Ser1",   (792.0, 778.0), (1035.0, 772.0), "left"),
+    ]
+    for lbl_m, xy_m, txt_m, ha_m in c1_callouts:
+        ann_m = ins_e1.annotate(
+            lbl_m,
+            xy=xy_m, xytext=txt_m, textcoords="data",
+            fontsize=9.4, fontweight="normal", color=INK,
+            ha=ha_m, va="center", annotation_clip=False,
+            arrowprops={"arrowstyle": "-|>,head_length=0.22,head_width=0.12", "color": "#52525B", "lw": 0.80, "shrinkA": 2, "shrinkB": 5},
+            zorder=7,
+        )
+        ann_m.set_path_effects([pe.withStroke(linewidth=2.4, foreground="white")])
 
     ins_e2 = ax_e_bg.inset_axes([0.525, 0.215, 0.45, 0.665], zorder=3)
     ins_e2.patch.set_alpha(0.0)
@@ -1365,7 +1387,7 @@ def build() -> None:
             xy=(gx, gy), xytext=(gx - iw * 0.16, min(ih - 8, gy + ih * 0.15)),
             textcoords="data", fontsize=10.4, fontweight="normal", color=INK,
             ha="right", va="top", annotation_clip=False,
-            arrowprops={"arrowstyle": "-", "color": "#52525B", "lw": 0.85, "shrinkA": 2, "shrinkB": 4},
+            arrowprops={"arrowstyle": "-|>,head_length=0.22,head_width=0.12", "color": "#52525B", "lw": 0.85, "shrinkA": 2, "shrinkB": 5},
         )
         ann_n12.set_path_effects([pe.withStroke(linewidth=2.6, foreground="white")])
 
@@ -1387,9 +1409,16 @@ def build() -> None:
             )
         )
         ins_trk.text(0.5 * (hs + he), 0.28, f"H{idx_h}", fontsize=10.0, fontweight="normal", color="white", ha="center", va="center", zorder=4)
+    ins_trk.set_ylim(-0.22, 1.24)
     for mr in MUT_C1:
-        ins_trk.scatter([mr], [0.76], s=44, facecolor=GOLD, edgecolor=INK, lw=0.75, zorder=5)
-        ins_trk.plot([mr, mr], [0.48, 0.70], color="#78716C", lw=0.80, zorder=3)
+        ins_trk.scatter([mr], [0.74], s=42, facecolor=GOLD, edgecolor=INK, lw=0.75, zorder=5)
+        ins_trk.plot([mr, mr], [0.48, 0.68], color="#78716C", lw=0.80, zorder=3)
+    trk_labels = [
+        (2.0, "1,3"), (30.5, "30,31"), (34.0, "34"), (38.0, "38"),
+        (46.0, "46"), (56.5, "56,57"), (75.0, "75"),
+    ]
+    for lx, ltxt in trk_labels:
+        ins_trk.text(lx, 0.96, ltxt, fontsize=8.8, fontweight="normal", color="#52525B", ha="center", va="bottom", zorder=6)
     ins_trk.text(0.5, -0.08, "1", fontsize=9.8, fontweight="normal", color="#52525B", ha="left", va="top")
     ins_trk.text(96.0, -0.08, "96 aa", fontsize=9.8, fontweight="normal", color="#52525B", ha="right", va="top")
 
